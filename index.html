@@ -47,6 +47,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;gap:8px}
 .pick{margin-top:10px;width:100%;min-height:48px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:12px;font-weight:700;cursor:pointer}
 .pick:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .none{margin-top:12px;width:100%;min-height:48px;border:1px dashed var(--mute);background:transparent;color:var(--ink);border-radius:12px;cursor:pointer}
+.card img{display:block;width:100%;max-height:220px;object-fit:contain;background:#fff;border-radius:10px;margin-bottom:10px;border:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none}
 .note{margin-top:28px;font-size:13px;color:var(--mute)}
 </style>
@@ -75,7 +76,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;gap:8px}
 const K = new URLSearchParams(location.search).get('k') || '';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let last = null;
+let last = null, lastFoto = null, lastGel = '';
 try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } catch (e) {}
 $('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
@@ -92,7 +93,7 @@ function render(d) {
   $('res').innerHTML = list.map((r, i) => {
     const v = r.voorraad == null ? 'voorraad ?' : 'voorraad ' + r.voorraad;
     const z = Math.max(0, Math.min(100, Number(r.zekerheid) || 0));
-    return '<div class="card"><div class="top"><div><div class="name">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.groep ? ' · ' + esc(r.groep) : '') + '</div></div><span class="stock' + (Number(r.voorraad) < 0 ? ' neg' : '') + '">' + esc(v) + '</span></div>' +
+    return '<div class="card">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="Foto van ' + esc(r.code) + '" loading="lazy">' : '') + '<div class="top"><div><div class="name">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.groep ? ' · ' + esc(r.groep) : '') + '</div></div><span class="stock' + (Number(r.voorraad) < 0 ? ' neg' : '') + '">' + esc(v) + '</span></div>' +
       '<div class="meter" title="zekerheid ' + z + '%"><i style="width:' + z + '%"></i></div><div class="why">' + z + '% zeker · ' + esc(r.reden) + '</div>' +
       '<button class="pick" data-i="' + i + '">Dit is het</button></div>';
   }).join('') + '<button class="none" id="none">Geen van deze</button>';
@@ -103,14 +104,15 @@ async function zoek(q) {
   try { render(await post('magazijn-zoek', { q })); }
   catch (e) { $('st').textContent = 'Zoeken lukte niet: ' + e.message; }
 }
-$('f').addEventListener('submit', e => { e.preventDefault(); zoek($('q').value); });
+$('f').addEventListener('submit', e => { e.preventDefault(); lastFoto = null; $('gel').textContent = ''; zoek($('q').value); });
 $('res').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || !last) return;
   const keuze = b.id === 'none' ? null : last.resultaten[Number(b.dataset.i)];
   b.disabled = true;
   try {
-    const d = await post('magazijn-bevestig', { q: last.q, zoek_id: last.zoek_id, exact_id: keuze ? keuze.exact_id : null, naam: $('who').value });
-    toast(!keuze ? 'Genoteerd: geen van deze. Dat helpt om het te verbeteren.' : (d && d.inleren ? 'Onthouden: "' + last.q + '" = ' + keuze.code : 'Voorstel genoteerd. Frederik of Walter keurt het nog goed.'));
+    const d = await post('magazijn-bevestig', { q: last.q, zoek_id: last.zoek_id, exact_id: keuze ? keuze.exact_id : null, naam: $('who').value, foto: keuze && lastFoto ? lastFoto : undefined, gelezen: lastGel });
+    toast(!keuze ? 'Genoteerd: geen van deze. Dat helpt om het te verbeteren.' : (d && d.inleren ? 'Onthouden: "' + last.q + '" = ' + keuze.code + (d.foto ? ' (met foto)' : '') : 'Voorstel genoteerd' + (d && d.foto ? ', met foto' : '') + '. Frederik of Walter keurt het nog goed.'));
+    lastFoto = null; $('gel').textContent = '';
     $('res').innerHTML = ''; $('st').textContent = ''; $('q').value = ''; $('q').focus();
   } catch (e) { b.disabled = false; toast('Bewaren lukte niet: ' + e.message); }
 });
@@ -125,7 +127,7 @@ async function stuurOpname(blob) {
   try {
     const d = await post('magazijn-spraak', { audio: b64, mime: blob.type || 'audio/webm' });
     if (!d.tekst) { $('st').textContent = 'Ik verstond niets. Tik op de microfoon en spreek iets dichter bij de gsm.'; return; }
-    $('q').value = d.tekst; zoek(d.tekst);
+    lastFoto = null; $('q').value = d.tekst; zoek(d.tekst);
   } catch (e) { $('st').textContent = 'Omzetten lukte niet: ' + e.message; }
 }
 $('mic').addEventListener('click', async () => {
@@ -189,8 +191,10 @@ $('foto').addEventListener('change', async () => {
   $('st').textContent = 'Foto lezen…';
   try {
     const blob = await verklein(f);
-    const d = await post('magazijn-foto', { foto: await naarBase64(blob), mime: 'image/jpeg' });
+    const b64 = await naarBase64(blob);
+    const d = await post('magazijn-foto', { foto: b64, mime: 'image/jpeg' });
     if (!d.tekst) { $('st').textContent = 'Ik kon niets herkennen op de foto. Trek een scherpe foto van het etiket, met genoeg licht.'; return; }
+    lastFoto = b64; lastGel = d.gelezen || '';
     if (d.gelezen) $('gel').textContent = 'Op de foto gelezen: ' + d.gelezen;
     $('q').value = d.tekst; zoek(d.tekst);
   } catch (e) { $('st').textContent = 'Foto lezen lukte niet: ' + e.message; }
