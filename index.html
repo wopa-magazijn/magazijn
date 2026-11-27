@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artikel zoeken (test)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rustig werkinstrument voor het magazijn, grote knoppen
+   IDEA: een magazijnlabel: zwart op wit, één signaalkleur
+   PICTURE: het zoekvak en de resultaten zelf
+   COLOUR and TYPE: wit, inkt #14181f, signaaloranje #e8590c; Hanken Grotesk
+   LAYOUT: één kolom, zoekvak bovenaan, kaarten eronder */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--acc:#e8590c;--ok:light-dark(#1f7a3d,#5fd38a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:30px;line-height:1.1;margin:4px 0 4px}
+.sub{color:var(--mute);font-size:15px;margin:0 0 18px}
+.who{display:flex;gap:8px;align-items:center;margin-bottom:14px;font-size:15px;color:var(--mute)}
+select,input,button{font:inherit;font-size:17px}
+select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+form{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:8px}
+#q{padding:14px 14px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);min-height:56px}
+#q:focus{outline:3px solid var(--acc);outline-offset:1px}
+.btn{min-height:56px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;padding:0 18px}
+#mic{background:var(--acc);color:#fff;font-size:24px}
+#mic.on{animation:p 1s infinite}
+@keyframes p{50%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){#mic.on{animation:none;outline:4px solid var(--acc)}}
+#go{grid-column:1/-1}
+.status{margin:14px 0 6px;color:var(--mute);font-size:15px;min-height:22px}
+.res{display:grid;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.name{font-weight:700;font-size:18px;line-height:1.3}
+.code{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.stock{white-space:nowrap;font-weight:700;font-size:15px;padding:4px 10px;border-radius:99px;border:1px solid var(--line)}
+.stock.neg{color:var(--acc)}
+.meter{height:6px;background:var(--line);border-radius:6px;margin:10px 0 6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ok)}
+.why{font-size:15px;color:var(--mute)}
+.pick{margin-top:10px;width:100%;min-height:48px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:12px;font-weight:700;cursor:pointer}
+.pick:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.none{margin-top:12px;width:100%;min-height:48px;border:1px dashed var(--mute);background:transparent;color:var(--ink);border-radius:12px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none}
+.note{margin-top:28px;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>Artikel zoeken</h1>
+<p class="sub">Testversie. Typ of spreek in zoals je het in het magazijn zou zeggen.</p>
+<div class="who"><label for="who">Wie test er?</label>
+<select id="who"><option>Frederik Steegen</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Walter</option><option>Frederick Abeels</option></select></div>
+<form id="f" autocomplete="off">
+<input id="q" placeholder="bv. solis 8 kilowatt driefasig" aria-label="Wat zoek je?">
+<button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
+<button id="go" class="btn">Zoeken</button>
+</form>
+<div class="status" id="st"></div>
+<div class="res" id="res"></div>
+<p class="note">Exact Online wordt alleen gelezen. Wat je bevestigt, wordt bewaard in de eigen database van het magazijnsysteem.</p>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const K = new URLSearchParams(location.search).get('k') || '';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let last = null;
+try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } catch (e) {}
+$('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
+async function post(path, body) {
+  const r = await fetch('https://wopariemst1.app.n8n.cloud/webhook/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) });
+  if (!r.ok) throw new Error('Server gaf fout ' + r.status);
+  return r.json();
+}
+function render(d) {
+  last = d;
+  const list = d.resultaten || [];
+  if (!list.length) { $('res').innerHTML = ''; $('st').textContent = 'Niets gevonden voor "' + d.q + '".'; return; }
+  $('st').textContent = list.length + ' voorstellen voor "' + d.q + '"';
+  $('res').innerHTML = list.map((r, i) => {
+    const v = r.voorraad == null ? 'voorraad ?' : 'voorraad ' + r.voorraad;
+    const z = Math.max(0, Math.min(100, Number(r.zekerheid) || 0));
+    return '<div class="card"><div class="top"><div><div class="name">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.groep ? ' · ' + esc(r.groep) : '') + '</div></div><span class="stock' + (Number(r.voorraad) < 0 ? ' neg' : '') + '">' + esc(v) + '</span></div>' +
+      '<div class="meter" title="zekerheid ' + z + '%"><i style="width:' + z + '%"></i></div><div class="why">' + z + '% zeker · ' + esc(r.reden) + '</div>' +
+      '<button class="pick" data-i="' + i + '">Dit is het</button></div>';
+  }).join('') + '<button class="none" id="none">Geen van deze</button>';
+}
+async function zoek(q) {
+  q = (q || '').trim(); if (q.length < 2) return;
+  $('st').textContent = 'Zoeken…'; $('res').innerHTML = '';
+  try { render(await post('magazijn-zoek', { q })); }
+  catch (e) { $('st').textContent = 'Zoeken lukte niet: ' + e.message; }
+}
+$('f').addEventListener('submit', e => { e.preventDefault(); zoek($('q').value); });
+$('res').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || !last) return;
+  const keuze = b.id === 'none' ? null : last.resultaten[Number(b.dataset.i)];
+  b.disabled = true;
+  try {
+    const d = await post('magazijn-bevestig', { q: last.q, zoek_id: last.zoek_id, exact_id: keuze ? keuze.exact_id : null, naam: $('who').value });
+    toast(!keuze ? 'Genoteerd: geen van deze. Dat helpt om het te verbeteren.' : (d && d.inleren ? 'Onthouden: "' + last.q + '" = ' + keuze.code : 'Voorstel genoteerd. Frederik of Walter keurt het nog goed.'));
+    $('res').innerHTML = ''; $('st').textContent = ''; $('q').value = ''; $('q').focus();
+  } catch (e) { b.disabled = false; toast('Bewaren lukte niet: ' + e.message); }
+});
+let mr = null, chunks = [], timer = null;
+const micOff = () => { $('mic').classList.remove('on'); clearTimeout(timer); };
+function pickMime() { for (const m of ['audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/webm']) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} } return ''; }
+async function stuurOpname(blob) {
+  $('st').textContent = 'Omzetten naar tekst…';
+  const b64 = await new Promise((ok, nok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = nok; r.readAsDataURL(blob); });
+  try {
+    const d = await post('magazijn-spraak', { audio: b64, mime: blob.type || 'audio/webm' });
+    if (!d.tekst) { $('st').textContent = 'Ik verstond niets. Probeer opnieuw, iets dichter bij de gsm.'; return; }
+    $('q').value = d.tekst; zoek(d.tekst);
+  } catch (e) { $('st').textContent = 'Omzetten lukte niet: ' + e.message; }
+}
+$('mic').addEventListener('click', async () => {
+  if (mr && mr.state === 'recording') { mr.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast('Opnemen werkt niet in deze browser. Open de link in Chrome of Safari.'); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { toast('Geen toegang tot de microfoon. Sta de microfoon toe voor deze site.'); return; }
+  const mime = pickMime();
+  try { mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); } catch (e) { mr = new MediaRecorder(stream); }
+  chunks = [];
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); micOff(); const blob = new Blob(chunks, { type: mr.mimeType || mime || 'audio/webm' }); if (blob.size < 1000) { $('st').textContent = 'Opname was te kort. Tik, spreek, en tik opnieuw.'; return; } stuurOpname(blob); };
+  mr.start();
+  $('mic').classList.add('on');
+  $('st').textContent = 'Ik luister… spreek nu en tik opnieuw op de microfoon als je klaar bent.';
+  timer = setTimeout(() => { if (mr && mr.state === 'recording') mr.stop(); }, 10000);
+});
+}
+</script>
+</body>
+</html>
