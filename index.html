@@ -68,6 +68,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;gap:8px}
 <div class="status" id="st"></div>
 <p class="gelezen" id="gel"></p>
 <div class="res" id="res"></div>
+<p class="note"><a id="fb" href="fotos.html">📷 Foto's beheren</a> (voor Frederik en Walter)</p>
 <p class="note">Exact Online wordt alleen gelezen. Wat je bevestigt, wordt bewaard in de eigen database van het magazijnsysteem.</p>
 </main>
 <div class="toast" id="toast"></div>
@@ -77,6 +78,7 @@ const K = new URLSearchParams(location.search).get('k') || '';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let last = null, lastFoto = null, lastGel = '';
+$('fb').href = 'fotos.html?k=' + encodeURIComponent(K);
 try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } catch (e) {}
 $('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
