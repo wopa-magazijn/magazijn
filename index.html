@@ -237,7 +237,7 @@ $('foto').addEventListener('change', async () => {
     const d = await post('magazijn-foto', { foto: b64, mime: 'image/jpeg' });
     if (!d.tekst) { $('st').textContent = 'Ik kon niets herkennen op de foto. Trek een scherpe foto van het etiket, met genoeg licht.'; return; }
     lastFoto = b64; lastGel = d.gelezen || '';
-    if (d.gelezen) $('gel').textContent = 'Op de foto gelezen: ' + d.gelezen;
+    $('gel').textContent = [d.wat ? 'Dit lijkt: ' + d.wat : '', d.gelezen ? 'Op de foto gelezen: ' + d.gelezen : ''].filter(Boolean).join(' · ');
     $('q').value = d.tekst; zoek(d.tekst);
   } catch (e) { $('st').textContent = 'Foto lezen lukte niet: ' + e.message; }
 });
