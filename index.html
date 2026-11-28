@@ -130,7 +130,7 @@ function render(d) {
     const z = Math.max(0, Math.min(100, Number(r.zekerheid) || 0));
     return '<div class="card">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="Foto van ' + esc(r.code) + '" loading="lazy">' : '') + '<div class="top"><div><div class="name">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.groep ? ' · ' + esc(r.groep) : '') + '</div></div><span class="stock' + (Number(r.voorraad) < 0 ? ' neg' : '') + '">' + esc(v) + '</span></div>' +
       '<div class="meter" title="zekerheid ' + z + '%"><i style="width:' + z + '%"></i></div><div class="why">' + z + '% zeker · ' + esc(r.reden) + '</div>' +
-      '<button class="pick" data-i="' + i + '">' + (breed ? 'Kies dit' : 'Dit is het') + '</button></div>';
+      '<button class="pick" data-i="' + i + '">' + (breed ? 'Kies' : 'Dit is het') + '</button></div>';
   }).join('') + '<button class="none" id="none">Geen van deze</button>';
   tekenAlle();
 }
