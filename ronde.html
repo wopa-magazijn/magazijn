@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotoronde</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e8590c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Magazijn">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--acc:#e8590c;--ok:light-dark(#1f7a3d,#5fd38a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:20px 16px 90px}
+h1{font-size:30px;line-height:1.1;margin:4px 0}
+.sub{color:var(--mute);font-size:15px;margin:0 0 14px}
+.who{display:flex;gap:8px;align-items:center;margin-bottom:12px;font-size:15px;color:var(--mute)}
+select,button,input{font:inherit;font-size:17px}
+select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.big{width:100%;min-height:64px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:700;font-size:20px;cursor:pointer}
+.teller{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;font-size:15px;color:var(--mute)}
+.teller b{color:var(--ink)}
+.kaart{border:1px solid var(--line);border-radius:14px;margin-top:12px;overflow:hidden;background:var(--card)}
+.kop{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:12px}
+.kop img{width:96px;height:96px;object-fit:cover;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.gel{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.st{font-weight:700}
+.vs{display:grid;gap:6px;padding:0 12px 12px}
+.v{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.v .o{font-weight:600;line-height:1.3}
+.v .c{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.v button{min-height:44px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700;padding:0 12px;cursor:pointer}
+.rij{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.rij input{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+.rij button,.acts button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;cursor:pointer}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
+.leeg{color:var(--mute);font-size:15px;margin-top:16px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>Fotoronde</h1>
+<p class="sub">Loop door het magazijn en trek foto's van etiketten, zoveel je wil. Ze worden op de gsm bewaard (ook zonder netwerk) en op de achtergrond gelezen. Daarna tik je per foto het juiste artikel aan. <a id="terug" href="./">Naar zoeken</a></p>
+<div class="who"><label for="who">Wie ben je?</label>
+<select id="who"><option>Frederik Steegen</option><option>Walter</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option></select></div>
+<button class="big" id="cam">📷 Foto trekken</button>
+<input type="file" id="foto" accept="image/*" capture="environment" hidden>
+<div class="teller" id="teller"></div>
+<div id="lijst"></div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const N8N = 'https://wopariemst1.app.n8n.cloud/webhook/';
+const K = (() => { let k = new URLSearchParams(location.search).get('k') || ''; try { if (k) localStorage.setItem('wopa_k', k); else k = localStorage.getItem('wopa_k') || ''; } catch (e) {} return k; })();
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+$('terug').href = './?k=' + encodeURIComponent(K);
+try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } catch (e) {}
+$('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
+async function post(path, body) {
+  const r = await fetch(N8N + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) });
+  if (!r.ok) throw new Error('fout ' + r.status);
+  return r.json();
+}
+
+// --- opslag op het toestel (IndexedDB), zodat niets verloren gaat zonder netwerk ---
+let db;
+const open = () => new Promise((ok, nok) => { const r = indexedDB.open('wopa_ronde', 1); r.onupgradeneeded = () => r.result.createObjectStore('fotos', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => nok(r.error); });
+const tx = (mode, fn) => new Promise((ok, nok) => { const t = db.transaction('fotos', mode); const s = t.objectStore('fotos'); const res = fn(s); t.oncomplete = () => ok(res && res.result); t.onerror = () => nok(t.error); });
+const alle = () => new Promise((ok, nok) => { const r = db.transaction('fotos').objectStore('fotos').getAll(); r.onsuccess = () => ok(r.result.sort((a, b) => b.id - a.id)); r.onerror = () => nok(r.error); });
+const bewaar = f => tx('readwrite', s => s.put(f));
+const wis = id => tx('readwrite', s => s.delete(id));
+
+async function verklein(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, nok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = nok; i.src = url; });
+    const sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+  } finally { URL.revokeObjectURL(url); }
+}
+
+$('cam').addEventListener('click', () => $('foto').click());
+$('foto').addEventListener('change', async () => {
+  const f = $('foto').files && $('foto').files[0]; $('foto').value = '';
+  if (!f) return;
+  try {
+    const b64 = await verklein(f);
+    await bewaar({ id: Date.now(), foto: b64, status: 'wacht' });
+    toast('Foto bewaard. Trek gerust de volgende.');
+    await teken(); verwerk();
+  } catch (e) { toast('Foto bewaren lukte niet: ' + e.message); }
+});
+
+// --- op de achtergrond lezen en voorstellen zoeken ---
+let bezig = false;
+async function verwerk() {
+  if (bezig || !navigator.onLine) return;
+  bezig = true;
+  try {
+    for (const f of await alle()) {
+      if (f.status !== 'wacht') continue;
+      try {
+        const d = await post('magazijn-foto', { foto: f.foto, mime: 'image/jpeg' });
+        f.gelezen = d.gelezen || ''; f.tekst = d.tekst || '';
+        if (f.tekst) { const z = await post('magazijn-zoek', { q: f.tekst }); f.q = z.q; f.zoek_id = z.zoek_id; f.voorstellen = (z.resultaten || []).slice(0, 3); }
+        else f.voorstellen = [];
+        f.status = 'klaar';
+      } catch (e) { f.fout = String(e.message || e); }
+      await bewaar(f); await teken();
+      if (f.fout) break; // netwerk weg: later opnieuw
+    }
+  } finally { bezig = false; }
+}
+window.addEventListener('online', verwerk);
+setInterval(verwerk, 30000);
+
+async function teken() {
+  const l = await alle();
+  const w = l.filter(f => f.status === 'wacht').length, k = l.filter(f => f.status === 'klaar').length;
+  $('teller').innerHTML = '<span><b>' + l.length + '</b> foto\'s op deze gsm</span><span>· <b>' + w + '</b> nog te lezen</span><span>· <b>' + k + '</b> klaar om te koppelen</span>' + (navigator.onLine ? '' : '<span>· geen netwerk, ik lees ze later</span>');
+  $('lijst').innerHTML = l.length ? l.map(f => {
+    const kop = '<div class="kop"><img src="data:image/jpeg;base64,' + f.foto + '" alt="Foto"><div><div class="st">' + (f.status === 'wacht' ? 'Nog te lezen…' : (f.voorstellen && f.voorstellen.length ? 'Welk artikel is dit?' : 'Niets herkend')) + '</div><div class="gel">' + esc(f.gelezen ? 'Gelezen: ' + f.gelezen : '') + '</div></div></div>';
+    const vs = (f.voorstellen || []).map((r, i) => '<div class="v"><span><span class="o">' + esc(r.omschrijving) + '</span><br><span class="c">' + esc(r.code) + ' · ' + esc(Math.round(Number(r.zekerheid) || 0)) + '% zeker</span></span><button data-a="kies" data-id="' + f.id + '" data-i="' + i + '">Dit is het</button></div>').join('');
+    const zoek = f.status === 'klaar' ? '<form class="rij" data-id="' + f.id + '"><input placeholder="Ander artikel zoeken" value="' + esc(f.zelf || '') + '"><button>Zoeken</button></form>' : '';
+    return '<div class="kaart">' + kop + '<div class="vs">' + vs + zoek + '<div class="acts"><button data-a="wis" data-id="' + f.id + '">Overslaan en wissen</button></div></div></div>';
+  }).join('') : '<p class="leeg">Nog geen foto\'s. Tik op de oranje knop om te beginnen.</p>';
+}
+$('lijst').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, id = Number(form.dataset.id), q = form.querySelector('input').value.trim();
+  if (q.length < 2) return;
+  const f = (await alle()).find(x => x.id === id); if (!f) return;
+  try { const z = await post('magazijn-zoek', { q }); f.q = z.q; f.zoek_id = z.zoek_id; f.voorstellen = (z.resultaten || []).slice(0, 5); f.zelf = q; await bewaar(f); await teken(); }
+  catch (err) { toast('Zoeken lukte niet: ' + err.message); }
+});
+$('lijst').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const id = Number(b.dataset.id);
+  if (b.dataset.a === 'wis') { if (confirm('Deze foto wissen?')) { await wis(id); await teken(); } return; }
+  const f = (await alle()).find(x => x.id === id); if (!f) return;
+  const r = f.voorstellen[Number(b.dataset.i)];
+  b.disabled = true;
+  try {
+    const d = await post('magazijn-bevestig', { q: f.q, zoek_id: f.zoek_id, exact_id: r.exact_id, naam: $('who').value, foto: f.foto, gelezen: f.gelezen || '' });
+    await wis(id); await teken();
+    toast((d && d.inleren ? 'Gekoppeld aan ' : 'Voorstel genoteerd voor ') + r.code + (d && d.foto ? ', met foto.' : '.'));
+  } catch (err) { b.disabled = false; toast('Bewaren lukte niet: ' + err.message); }
+});
+
+open().then(x => { db = x; teken(); verwerk(); }).catch(e => { $('lijst').textContent = 'Deze browser kan geen foto\'s bewaren: ' + e.message; });
+}
+</script>
+</body>
+</html>
