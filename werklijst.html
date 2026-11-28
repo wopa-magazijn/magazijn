@@ -74,10 +74,14 @@ a{color:inherit}
 <div class="bar" style="position:static"><input id="ncNaam" placeholder="Naam, bv. Condenspompen" style="flex:1;min-width:180px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"><select id="ncOuder"><option value="">Als hoofdcategorie</option></select><button class="btn acc" id="ncMaak">Maken</button></div></details>
 <div id="inhoud"></div>
 
-<h2>3. Foto's goedkeuren</h2>
+<h2>3. Stockfoto-voorstellen</h2>
+<p class="sub">Productfoto's die het systeem online vond, al bijgesneden op een witte achtergrond. Tik <b>Gebruiken</b> als het de juiste foto is; ze wordt dan meteen de catalogusfoto van het artikel.</p>
+<div id="stock"><p class="leeg">Laden…</p></div>
+
+<h2>4. Foto's goedkeuren</h2>
 <div id="fotos"></div>
 
-<h2>4. Later</h2>
+<h2>5. Later</h2>
 <div id="later"></div>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -211,8 +215,47 @@ $('fotos').addEventListener('click', async e => {
     fotoKlaar[box.dataset.id] = 1;
   } catch (err) { toast('Lukte niet: ' + err.message); box.querySelectorAll('button').forEach(x => x.disabled = false); }
 });
+async function bijsnijden(url, box) {
+  const img = await new Promise((ok, nok) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => nok(new Error('foto laadt niet')); i.src = url; });
+  const W = img.naturalWidth, H = img.naturalHeight;
+  let [y0, x0, y1, x1] = Array.isArray(box) && box.length === 4 ? box : [0, 0, 1000, 1000];
+  let sx = x0 / 1000 * W, sy = y0 / 1000 * H, sw = (x1 - x0) / 1000 * W, sh = (y1 - y0) / 1000 * H;
+  if (sw < 20 || sh < 20) { sx = 0; sy = 0; sw = W; sh = H; }
+  const m = 0.04 * Math.max(sw, sh); sx = Math.max(0, sx - m); sy = Math.max(0, sy - m); sw = Math.min(W - sx, sw + 2 * m); sh = Math.min(H - sy, sh + 2 * m);
+  const c = document.createElement('canvas'); c.width = 1000; c.height = 1000; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 1000, 1000);
+  const sc = 920 / Math.max(sw, sh), dw = sw * sc, dh = sh * sc;
+  g.drawImage(img, sx, sy, sw, sh, (1000 - dw) / 2, (1000 - dh) / 2, dw, dh);
+  return c;
+}
+let stock = [];
+async function laadStock() {
+  try {
+    const d = await post('magazijn-stockfoto-lijst', {});
+    stock = d.items || [];
+    if (!stock.length) { $('stock').innerHTML = '<p class="leeg">Geen voorstellen open. Nieuwe zoeken gebeurt in pakketten van 25.</p>'; return; }
+    $('stock').innerHTML = '<p class="leeg">' + d.totaal + ' voorstellen open' + (d.totaal > stock.length ? ' (de eerste ' + stock.length + ' staan hieronder)' : '') + '.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">' + stock.map((v, i) => '<div class="groep" style="margin:0" id="sv' + i + '"><div id="cv' + i + '" style="aspect-ratio:1;background:#fff;display:grid;place-items:center;color:#999;font-size:13px">laden…</div><div style="padding:10px"><b style="font-size:15px">' + esc(v.omschrijving) + '</b><br><span class="c">' + esc(v.code) + '</span>' + (v.pagina ? '<br><span class="c">bron: ' + esc((v.pagina.match(/^https?:\/\/([^\/]+)/) || [])[1] || '') + '</span>' : '') + '<div class="sk" data-i="' + i + '" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + (data && data.mag ? '<button class="btn acc" data-s="gebruikt">Gebruiken</button><button class="btn ghost" data-s="afgewezen">Niet goed</button>' : '') + '</div></div></div>').join('') + '</div>';
+    stock.forEach(async (v, i) => { try { const c = await bijsnijden(v.url, v.box); c.style.width = '100%'; c.style.height = '100%'; const el = $('cv' + i); el.innerHTML = ''; el.appendChild(c); v.canvas = c; } catch (e) { $('cv' + i).textContent = 'foto laadt niet'; } });
+  } catch (e) { $('stock').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('stock').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-s]'); if (!b) return;
+  const box = b.closest('.sk'), v = stock[Number(box.dataset.i)], st = b.dataset.s;
+  box.querySelectorAll('button').forEach(x => x.disabled = true);
+  try {
+    if (st === 'gebruikt') {
+      if (!v.canvas) throw new Error('foto nog niet geladen');
+      const foto = v.canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
+      const r = await post('magazijn-foto-toevoegen', { exact_id: v.exact_id, soort: 'catalogus', foto });
+      if (!r.ok) throw new Error('opslaan lukte niet');
+    }
+    const r2 = await post('magazijn-stockfoto-actie', { id: v.id, status: st });
+    if (!r2.ok) throw new Error('geen rechten');
+    box.innerHTML = '<span class="z" style="color:var(--ok);font-size:15px">' + (st === 'gebruikt' ? '✓ Gebruikt als catalogusfoto' : '✕ Afgewezen') + '</span>';
+  } catch (err) { toast('Lukte niet: ' + err.message); box.querySelectorAll('button').forEach(x => x.disabled = false); }
+});
 async function laad() {
-  try { data = await post('magazijn-werklijst', {}); teken(); }
+  try { data = await post('magazijn-werklijst', {}); teken(); if (!laad.stockGeladen) { laad.stockGeladen = 1; laadStock(); } }
   catch (e) { $('st').textContent = K ? 'Laden lukte niet: ' + e.message : 'Open de app één keer via de link met je toegangscode.'; }
 }
 laad();
