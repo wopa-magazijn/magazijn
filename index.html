@@ -52,6 +52,15 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;gap:8px}
 .why{font-size:15px;color:var(--mute)}
 .pick{margin-top:10px;width:100%;min-height:48px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:12px;font-weight:700;cursor:pointer}
 .pick:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.h2{font-size:20px;margin:24px 0 4px}
+.chips2{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip2{min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 12px;font-size:15px;cursor:pointer}
+.chip2.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip2 small{opacity:.75}
+.lijst2{display:grid;gap:6px}
+.rij2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card)}
+.o2{font-weight:600;line-height:1.3}
+.kies{min-height:44px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:10px;font-weight:700;padding:0 14px;cursor:pointer}
 .none{margin-top:12px;width:100%;min-height:48px;border:1px dashed var(--mute);background:transparent;color:var(--ink);border-radius:12px;cursor:pointer}
 .card img{display:block;width:100%;max-height:220px;object-fit:contain;background:#fff;border-radius:10px;margin-bottom:10px;border:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none}
@@ -74,6 +83,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;gap:8px}
 <div class="status" id="st"></div>
 <p class="gelezen" id="gel"></p>
 <div class="res" id="res"></div>
+<div id="alle"></div>
 <p class="note"><a id="ro" href="ronde.html">📸 Fotoronde</a>: veel etiketten na elkaar fotograferen en daarna koppelen · <a id="wl" href="werklijst.html">✅ Werklijst</a>: voorstellen nakijken en goedkeuren · <a id="fb" href="fotos.html">🗂️ Artikels beheren</a>: foto's, namen en categorieën (voor Frederik en Walter)</p>
 <p class="note">Exact Online wordt alleen gelezen. Wat je bevestigt, wordt bewaard in de eigen database van het magazijnsysteem.</p>
 </main>
@@ -96,18 +106,32 @@ async function post(path, body) {
   if (!r.ok) throw new Error('Server gaf fout ' + r.status);
   return r.json();
 }
+let fM = '', fK = '';
+function rij(r, i) { return '<div class="rij2"><span><span class="o2">' + esc(r.omschrijving) + '</span><br><span class="code">' + esc(r.code) + (r.groep ? ' · ' + esc(r.groep) : '') + '</span></span><button class="kies" data-a="' + i + '">Kies</button></div>'; }
+function tekenAlle() {
+  const a = (last && last.alle) || []; if (a.length < 2) { const el = $('alle'); if (el) el.innerHTML = ''; return; }
+  const tel = (key) => { const m = {}; a.forEach(r => { const v = key(r); if (v != null && v !== '') m[v] = (m[v] || 0) + 1; }); return m; };
+  const merken = tel(r => r.merk), kws = tel(r => r.kw);
+  const chips = (m, act, soort, fmt) => Object.keys(m).sort((x, y) => soort === 'k' ? Number(x) - Number(y) : m[y] - m[x]).map(v => '<button class="chip2' + (String(act) === String(v) ? ' on' : '') + '" data-f="' + soort + '" data-v="' + esc(v) + '">' + esc(fmt(v)) + ' <small>' + m[v] + '</small></button>').join('');
+  const zicht = a.map((r, i) => [r, i]).filter(([r]) => (!fM || r.merk === fM) && (!fK || String(r.kw) === String(fK)));
+  $('alle').innerHTML = '<h2 class="h2">Alles wat past (' + a.length + ')</h2><p class="code">Tik op een merk of vermogen om te verfijnen. Tik nogmaals om de filter weg te halen.</p>' +
+    '<div class="chips2">' + chips(merken, fM, 'm', v => v) + '</div>' + (Object.keys(kws).length > 1 ? '<div class="chips2">' + chips(kws, fK, 'k', v => v + ' kW') + '</div>' : '') +
+    '<p class="code">' + zicht.length + ' getoond</p><div class="lijst2">' + zicht.map(([r, i]) => rij(r, i)).join('') + '</div>';
+}
 function render(d) {
-  last = d;
+  last = d; fM = ''; fK = '';
   const list = d.resultaten || [];
-  if (!list.length) { $('res').innerHTML = ''; $('st').textContent = 'Niets gevonden voor "' + d.q + '".'; return; }
-  $('st').textContent = list.length + ' voorstellen voor "' + d.q + '"';
+  if (!list.length) { $('res').innerHTML = ''; $('alle').innerHTML = ''; $('st').textContent = 'Niets gevonden voor "' + d.q + '".'; return; }
+  const breed = (d.alle || []).length > 1;
+  $('st').textContent = breed ? 'Algemene vraag: ' + (d.alle.length) + ' artikels passen bij "' + d.q + '". Hier de beste voorstellen, de volledige lijst staat eronder.' : list.length + ' voorstellen voor "' + d.q + '"';
   $('res').innerHTML = list.map((r, i) => {
     const v = r.voorraad == null ? 'voorraad ?' : 'voorraad ' + r.voorraad;
     const z = Math.max(0, Math.min(100, Number(r.zekerheid) || 0));
     return '<div class="card">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="Foto van ' + esc(r.code) + '" loading="lazy">' : '') + '<div class="top"><div><div class="name">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.groep ? ' · ' + esc(r.groep) : '') + '</div></div><span class="stock' + (Number(r.voorraad) < 0 ? ' neg' : '') + '">' + esc(v) + '</span></div>' +
       '<div class="meter" title="zekerheid ' + z + '%"><i style="width:' + z + '%"></i></div><div class="why">' + z + '% zeker · ' + esc(r.reden) + '</div>' +
-      '<button class="pick" data-i="' + i + '">Dit is het</button></div>';
+      '<button class="pick" data-i="' + i + '">' + (breed ? 'Kies dit' : 'Dit is het') + '</button></div>';
   }).join('') + '<button class="none" id="none">Geen van deze</button>';
+  tekenAlle();
 }
 async function zoek(q) {
   q = (q || '').trim(); if (q.length < 2) return;
@@ -116,17 +140,22 @@ async function zoek(q) {
   catch (e) { $('st').textContent = 'Zoeken lukte niet: ' + e.message; }
 }
 $('f').addEventListener('submit', e => { e.preventDefault(); lastFoto = null; $('gel').textContent = ''; zoek($('q').value); });
-$('res').addEventListener('click', async e => {
+async function kiesKlik(e) {
+  const f = e.target.closest('button[data-f]');
+  if (f) { if (f.dataset.f === 'm') fM = fM === f.dataset.v ? '' : f.dataset.v; else fK = fK === f.dataset.v ? '' : f.dataset.v; tekenAlle(); return; }
   const b = e.target.closest('button'); if (!b || !last) return;
-  const keuze = b.id === 'none' ? null : last.resultaten[Number(b.dataset.i)];
+  const breed = (last.alle || []).length > 1;
+  const keuze = b.id === 'none' ? null : (b.dataset.a != null ? last.alle[Number(b.dataset.a)] : last.resultaten[Number(b.dataset.i)]);
   b.disabled = true;
   try {
-    const d = await post('magazijn-bevestig', { q: last.q, zoek_id: last.zoek_id, exact_id: keuze ? keuze.exact_id : null, naam: $('who').value, foto: keuze && lastFoto ? lastFoto : undefined, gelezen: lastGel });
-    toast(!keuze ? 'Genoteerd: geen van deze. Dat helpt om het te verbeteren.' : (d && d.inleren ? 'Onthouden: "' + last.q + '" = ' + keuze.code + (d.foto ? ' (met foto)' : '') : 'Voorstel genoteerd' + (d && d.foto ? ', met foto' : '') + '. Frederik of Walter keurt het nog goed.'));
+    const d = await post('magazijn-bevestig', { q: last.q, zoek_id: last.zoek_id, exact_id: keuze ? keuze.exact_id : null, naam: $('who').value, foto: keuze && lastFoto ? lastFoto : undefined, gelezen: lastGel, leren: !breed });
+    toast(!keuze ? 'Genoteerd: geen van deze. Dat helpt om het te verbeteren.' : breed ? 'Gekozen: ' + keuze.code + '. Niet ingeleerd, want de vraag was algemeen.' : (d && d.inleren ? 'Onthouden: "' + last.q + '" = ' + keuze.code + (d.foto ? ' (met foto)' : '') : 'Voorstel genoteerd' + (d && d.foto ? ', met foto' : '') + '. Frederik of Walter keurt het nog goed.'));
     lastFoto = null; $('gel').textContent = '';
-    $('res').innerHTML = ''; $('st').textContent = ''; $('q').value = ''; $('q').focus();
+    $('res').innerHTML = ''; $('alle').innerHTML = ''; $('st').textContent = ''; $('q').value = ''; $('q').focus();
   } catch (e) { b.disabled = false; toast('Bewaren lukte niet: ' + e.message); }
-});
+}
+$('res').addEventListener('click', kiesKlik);
+$('alle').addEventListener('click', kiesKlik);
 let mr = null, chunks = [], timer = null, raf = null, actx = null;
 const micOff = () => { $('mic').classList.remove('on'); clearTimeout(timer); if (raf) cancelAnimationFrame(raf); raf = null; if (actx) { try { actx.close(); } catch (e) {} actx = null; } };
 function pickMime() { for (const m of ['audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/webm']) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} } return ''; }
