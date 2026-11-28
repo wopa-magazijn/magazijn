@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Foto's beheren</title>
+<title>Artikels beheren</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e8590c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -62,6 +62,16 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .cand img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;display:block}
 .cand .meta{padding:6px 8px;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
 .cand button{width:100%;min-height:40px;border:0;border-top:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer}
+.mic{min-height:52px;min-width:56px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:22px;cursor:pointer}
+.mic.on{animation:p 1s infinite}
+@keyframes p{50%{opacity:.55}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 10px;font-size:15px}
+.chip.w{border-style:dashed}
+.chip button{border:0;background:transparent;color:var(--mute);font-size:16px;cursor:pointer;padding:0 2px}
+.chip button.ok{color:var(--ok)}
+.rij{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:6px}
+.rij input,.rij select{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
 .note{margin-top:28px;font-size:13px;color:var(--mute)}
 a{color:inherit}
@@ -69,12 +79,13 @@ a{color:inherit}
 </head>
 <body>
 <main>
-<h1>Foto's beheren</h1>
-<p class="sub">Kies een artikel en voeg foto's toe. Alleen Frederik en Walter kunnen foto's goedkeuren of verwijderen. <a href="./" id="terug">Naar zoeken</a></p>
+<h1>Artikels beheren</h1>
+<p class="sub">Kies een artikel (typ of spreek in) en beheer foto's, namen en categorieën. Alleen Frederik en Walter kunnen foto's goedkeuren of verwijderen. <a href="./" id="terug">Naar zoeken</a></p>
 <div class="who"><label for="who">Wie ben je?</label>
 <select id="who"><option>Frederik Steegen</option><option>Walter</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option></select></div>
-<form id="f" autocomplete="off">
+<form id="f" autocomplete="off" style="grid-template-columns:minmax(0,1fr) 56px auto">
 <input id="q" placeholder="Artikel zoeken, bv. teconex 16A of solis 8 kw" aria-label="Artikel zoeken">
+<button type="button" class="mic" id="micZoek" aria-label="Inspreken om te zoeken">🎤</button>
 <button class="btn">Zoeken</button>
 </form>
 <div class="status" id="st"></div>
@@ -86,6 +97,17 @@ a{color:inherit}
   <h2>Foto's van dit artikel</h2>
   <div class="status" id="fst"></div>
   <div class="grid" id="fotos"></div>
+
+  <h2>Namen waarop het herkend wordt</h2>
+  <p class="sub" style="margin:0">Hoe mensen dit artikel noemen of inspreken. Stippellijn = voorstel dat nog goedgekeurd moet worden.</p>
+  <div class="chips" id="namen"></div>
+  <div class="rij"><input id="nieuweNaam" placeholder="bv. teco zestien ampère tweepolig" aria-label="Nieuwe naam"><button type="button" class="mic" id="micNaam" aria-label="Naam inspreken">🎤</button><button type="button" class="btn" id="naamBewaar">Toevoegen</button></div>
+
+  <h2>Categorieën (wat de techniekers zien)</h2>
+  <div class="chips" id="cats"></div>
+  <div class="rij" style="grid-template-columns:minmax(0,1fr) auto"><select id="catKies" aria-label="Categorie kiezen"></select><button type="button" class="btn" id="catBewaar">Toevoegen</button></div>
+  <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--mute)">Nieuwe categorie maken</summary>
+  <div class="rij" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto"><input id="catNaam" placeholder="Naam" aria-label="Naam nieuwe categorie"><select id="catOuder" aria-label="Onder welke hoofdcategorie"></select><button type="button" class="btn" id="catNieuw">Maken</button></div></details>
 
   <h2>Foto toevoegen</h2>
   <div class="add">
@@ -134,6 +156,83 @@ async function post(path, body) {
 const soort = () => document.querySelector('input[name="soort"]:checked').value;
 let lijst = [], gekozen = null, beeld = null, kader = null;
 
+// ---- inspreken (stopt vanzelf bij stilte) ----
+function mime() { for (const m of ['audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/webm']) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} } return ''; }
+let opname = null;
+async function neemOp(knop, klaar) {
+  if (opname) { opname.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast('Opnemen werkt niet in deze browser.'); return; }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { toast('Geen toegang tot de microfoon. Sta de microfoon toe voor deze site.'); return; }
+  const mt = mime(); let mr; try { mr = mt ? new MediaRecorder(stream, { mimeType: mt }) : new MediaRecorder(stream); } catch (e) { mr = new MediaRecorder(stream); }
+  const delen = []; let sprak = false, ctx = null, raf = null, ok = false;
+  opname = mr; knop.classList.add('on');
+  const stop = () => { if (raf) cancelAnimationFrame(raf); try { ctx && ctx.close(); } catch (e) {} stream.getTracks().forEach(t => t.stop()); knop.classList.remove('on'); opname = null; };
+  mr.ondataavailable = e => { if (e.data && e.data.size) delen.push(e.data); };
+  mr.onstop = async () => {
+    stop();
+    if (ok && !sprak) { toast('Ik hoorde niets. Tik en spreek meteen.'); return; }
+    const blob = new Blob(delen, { type: mr.mimeType || mt || 'audio/webm' });
+    if (blob.size < 1000) { toast('Opname was te kort.'); return; }
+    toast('Omzetten naar tekst…');
+    const b64 = await new Promise((a, n) => { const r = new FileReader(); r.onload = () => a(String(r.result).split(',')[1] || ''); r.onerror = n; r.readAsDataURL(blob); });
+    try { const d = await post('magazijn-spraak', { audio: b64, mime: blob.type || 'audio/webm' }); if (!d.tekst) { toast('Ik verstond niets.'); return; } klaar(d.tekst); }
+    catch (e) { toast('Omzetten lukte niet: ' + e.message); }
+  };
+  mr.start(250);
+  try {
+    ctx = new (window.AudioContext || window.webkitAudioContext)(); const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
+    const buf = new Float32Array(an.fftSize), t0 = performance.now(); let stil = t0, ruis = 0.01; ok = true;
+    const tick = () => { if (mr.state !== 'recording') return; an.getFloatTimeDomainData(buf); let s2 = 0; for (const v of buf) s2 += v * v; const rms = Math.sqrt(s2 / buf.length), nu = performance.now();
+      if (nu - t0 < 300) ruis = Math.max(ruis, rms); if (rms > Math.max(0.02, ruis * 2.2)) { sprak = true; stil = nu; }
+      if ((sprak && nu - stil > 1300) || (!sprak && nu - t0 > 5000)) { mr.stop(); return; } raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+  } catch (e) { ok = false; }
+  setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, 12000);
+}
+$('micZoek').addEventListener('click', () => neemOp($('micZoek'), t => { $('q').value = t; $('f').requestSubmit(); }));
+$('micNaam').addEventListener('click', () => neemOp($('micNaam'), t => { $('nieuweNaam').value = t; $('nieuweNaam').focus(); }));
+
+// ---- namen en categorieën ----
+let info = null;
+async function laadInfo() {
+  $('namen').innerHTML = '<span class="code">Laden…</span>'; $('cats').innerHTML = '';
+  try {
+    info = await post('magazijn-artikel-info', { exact_id: gekozen.exact_id });
+    const namen = (info.kennis || []);
+    $('namen').innerHTML = namen.length ? namen.map(n => '<span class="chip' + (n.zekerheid === 'laag' ? ' w' : '') + '" title="' + esc(n.soort + (n.leverancier ? ' · ' + n.leverancier : '')) + '">' + (n.soort !== 'spraaknaam' ? '<span class="code">' + esc(n.soort === 'leverancierscode' ? 'code' : n.soort) + ':</span>' : '') + esc(n.waarde) + (n.zekerheid === 'laag' ? '<button class="ok" data-k="goedkeuren" data-id="' + n.id + '" aria-label="Goedkeuren">✓</button>' : '') + '<button data-k="verwijderen" data-id="' + n.id + '" aria-label="Verwijderen">✕</button></span>').join('') : '<span class="code">Nog geen namen. Spreek of typ hieronder hoe jullie dit artikel noemen.</span>';
+    const alle = info.alle || [], mijn = new Set((info.cats || []).map(Number));
+    $('cats').innerHTML = mijn.size ? alle.filter(c => mijn.has(Number(c.id))).map(c => '<span class="chip">' + esc(c.pad) + '<button data-c="' + c.id + '" aria-label="Weghalen">✕</button></span>').join('') : '<span class="code">Nog geen categorie.</span>';
+    $('catKies').innerHTML = '<option value="">Kies een categorie…</option>' + alle.filter(c => !mijn.has(Number(c.id))).map(c => '<option value="' + c.id + '">' + esc(c.pad) + '</option>').join('');
+    $('catOuder').innerHTML = '<option value="">Als hoofdcategorie</option>' + alle.filter(c => !c.ouder).map(c => '<option value="' + c.id + '">onder ' + esc(c.naam) + '</option>').join('');
+  } catch (e) { $('namen').innerHTML = '<span class="code">Laden lukte niet: ' + esc(e.message) + '</span>'; }
+}
+$('namen').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  if (b.dataset.k === 'verwijderen' && !confirm('Deze naam verwijderen?')) return;
+  try { const d = await post('magazijn-kennis-actie', { actie: b.dataset.k, id: Number(b.dataset.id) }); toast(d.ok ? 'Gedaan.' : 'Alleen Frederik of Walter mag dit doen.'); laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
+});
+$('naamBewaar').addEventListener('click', async () => {
+  const w = $('nieuweNaam').value.trim(); if (w.length < 2) return;
+  try { const d = await post('magazijn-kennis-actie', { actie: 'toevoegen', exact_id: gekozen.exact_id, waarde: w }); toast(d.ok ? 'Naam ingeleerd.' : 'Voorstel genoteerd. Frederik of Walter keurt het nog goed.'); $('nieuweNaam').value = ''; laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
+});
+$('cats').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-c]'); if (!b) return;
+  try { const d = await post('magazijn-categorie-actie', { actie: 'ontkoppelen', exact_id: gekozen.exact_id, categorie_id: Number(b.dataset.c) }); toast(d.ok ? 'Categorie weggehaald.' : 'Alleen Frederik of Walter mag dit doen.'); laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
+});
+$('catBewaar').addEventListener('click', async () => {
+  const c = Number($('catKies').value); if (!c) return;
+  try { const d = await post('magazijn-categorie-actie', { actie: 'koppelen', exact_id: gekozen.exact_id, categorie_id: c }); toast(d.ok ? 'Categorie toegevoegd.' : 'Alleen Frederik of Walter mag dit doen.'); laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
+});
+$('catNieuw').addEventListener('click', async () => {
+  const n = $('catNaam').value.trim(); if (n.length < 2) return;
+  try {
+    const d = await post('magazijn-categorie-actie', { actie: 'nieuw', naam_categorie: n, ouder_id: Number($('catOuder').value) || null });
+    if (!d.ok) { toast('Alleen Frederik of Walter mag dit doen.'); return; }
+    if (d.id) await post('magazijn-categorie-actie', { actie: 'koppelen', exact_id: gekozen.exact_id, categorie_id: Number(d.id) });
+    $('catNaam').value = ''; toast('Categorie gemaakt en gekoppeld.'); laadInfo();
+  } catch (err) { toast('Lukte niet: ' + err.message); }
+});
+
 // zoeken: dezelfde slimme zoekfunctie als de zoekpagina
 $('f').addEventListener('submit', async e => {
   e.preventDefault();
@@ -154,7 +253,7 @@ function kies(a) {
   gekozen = a; $('res').innerHTML = ''; $('st').textContent = '';
   $('sel').hidden = false; $('selNaam').textContent = a.omschrijving; $('selCode').textContent = a.code;
   $('cands').innerHTML = ''; $('ost').textContent = ''; sluitPreview();
-  laadFotos(); $('sel').scrollIntoView({ behavior: 'smooth' });
+  laadFotos(); laadInfo(); $('sel').scrollIntoView({ behavior: 'smooth' });
 }
 async function laadFotos() {
   $('fst').textContent = 'Laden…'; $('fotos').innerHTML = '';
