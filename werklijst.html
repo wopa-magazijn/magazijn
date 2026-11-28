@@ -115,7 +115,7 @@ function teken() {
   }).join('') : '<p class="leeg">Alles nagekeken. 🎉</p>';
   document.querySelectorAll('.groep').forEach(tel);
   const keep = $('bekijk').value; $('bekijk').innerHTML = '<option value="">Kies een categorie…</option>' + opts; $('bekijk').value = keep;
-  $('fotos').innerHTML = d.fotos.length ? d.fotos.map(f => '<a class="lnk" href="fotos.html?k=' + encodeURIComponent(K) + '&q=' + encodeURIComponent(f.code) + '">' + esc(f.omschrijving) + '<br><small>' + esc(f.code) + ' · ' + esc(f.aantal) + ' foto wacht · tik om te openen</small></a>').join('') : '<p class="leeg">Geen foto\'s die wachten.</p>';
+  tekenFotos();
   $('later').innerHTML = '<p class="leeg">TODO-artikels opruimen (' + esc(d.todo) + ') en ontbrekende prijzen (' + esc(d.zonder_prijs) + ') komen hier als volgende werklijst.</p>';
 }
 function tel(g) { const n = g.querySelectorAll('input[type=checkbox]:checked').length; const t = g.querySelector('.tel'); if (t) t.textContent = n; }
@@ -175,6 +175,33 @@ $('inhoud').addEventListener('click', async e => {
   b.disabled = true;
   try { const r = await post('magazijn-categorie-inhoud', body); if (!r.ok) throw new Error('geen rechten'); toast(r.aantal + ' artikels ' + (body.actie === 'verplaats' ? 'verplaatst.' : 'uit de categorie gehaald.')); await laadInhoud(); }
   catch (err) { toast('Lukte niet: ' + err.message); b.disabled = false; }
+});
+let fotoKlaar = {};
+async function tekenFotos() {
+  const lijst = (data.fotos || []);
+  if (!lijst.length && !Object.keys(fotoKlaar).length) { $('fotos').innerHTML = '<p class="leeg">Geen foto\'s die wachten.</p>'; return; }
+  if (!lijst.length) return;
+  $('fotos').innerHTML = '<p class="leeg">Foto\'s laden…</p>';
+  const blokken = await Promise.all(lijst.map(async a => {
+    let fotos = [];
+    try { fotos = ((await post('magazijn-fotos-lijst', { exact_id: a.exact_id })).fotos || []).filter(f => !f.goedgekeurd); } catch (e) {}
+    return '<div class="groep" style="margin-top:10px"><div style="padding:12px 14px"><b>' + esc(a.omschrijving) + '</b><br><span class="c">' + esc(a.code) + '</span></div>' +
+      fotos.map(f => '<div class="item" style="grid-template-columns:120px minmax(0,1fr)"><img src="' + esc(f.url || '') + '" alt="" style="width:120px;height:120px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid var(--line)"><span><span class="c">' + esc(f.soort) + (f.bron ? ' · ' + esc(f.bron) : '') + '</span><div class="fk" data-id="' + f.id + '" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' +
+        (data.mag ? '<button class="btn acc" data-fa="goedkeuren">Goedkeuren</button><button class="btn ghost" data-fa="hoofdfoto">Hoofdfoto</button><button class="btn ghost" data-fa="verwijderen">Verwijderen</button>' : '') + '</div></span></div>').join('') + '</div>';
+  }));
+  $('fotos').innerHTML = blokken.join('');
+}
+$('fotos').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-fa]'); if (!b) return;
+  const box = b.closest('.fk'), a = b.dataset.fa;
+  if (a === 'verwijderen' && !confirm('Deze foto verwijderen?')) return;
+  box.querySelectorAll('button').forEach(x => x.disabled = true);
+  try {
+    const r = await post('magazijn-foto-actie', { id: Number(box.dataset.id), actie: a });
+    if (!r.ok) throw new Error('geen rechten');
+    box.innerHTML = '<span class="z" style="color:var(--ok);font-size:15px">' + (a === 'verwijderen' ? '✕ Verwijderd' : a === 'hoofdfoto' ? '✓ Goedgekeurd als hoofdfoto' : '✓ Goedgekeurd') + '</span>';
+    fotoKlaar[box.dataset.id] = 1;
+  } catch (err) { toast('Lukte niet: ' + err.message); box.querySelectorAll('button').forEach(x => x.disabled = false); }
 });
 async function laad() {
   try { data = await post('magazijn-werklijst', {}); teken(); }
