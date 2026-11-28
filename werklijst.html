@@ -67,10 +67,15 @@ a{color:inherit}
 <p class="sub">Gemini stelde per artikel een eigen categorie voor. Open een groep, haal het vinkje weg bij wat niet klopt en tik <b>Goedkeuren</b>. Wat je niet aanvinkt, blijft gewoon op de lijst staan.</p>
 <div id="cats"></div>
 
-<h2>2. Foto's goedkeuren</h2>
+<h2>2. Bekijk een categorie</h2>
+<p class="sub">Kies een categorie om alle artikels te zien die er al in zitten, ook de artikels die automatisch ingedeeld werden. Vink aan wat er niet in hoort en verplaats het in één keer.</p>
+<div class="bar" style="position:static;border:0;padding:0"><select id="bekijk"><option value="">Kies een categorie…</option></select></div>
+<div id="inhoud"></div>
+
+<h2>3. Foto's goedkeuren</h2>
 <div id="fotos"></div>
 
-<h2>3. Later</h2>
+<h2>4. Later</h2>
 <div id="later"></div>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -109,6 +114,7 @@ function teken() {
     return '<details class="groep" data-g="' + gi + '"' + (open.has(g.pad) ? ' open' : '') + '><summary><span>' + esc(g.pad) + '</span><span class="n">' + esc(g.aantal) + '</span></summary>' + (knoppen ? '<div class="bar">' + knoppen + '</div>' : '') + items + '</details>';
   }).join('') : '<p class="leeg">Alles nagekeken. 🎉</p>';
   document.querySelectorAll('.groep').forEach(tel);
+  const keep = $('bekijk').value; $('bekijk').innerHTML = '<option value="">Kies een categorie…</option>' + opts; $('bekijk').value = keep;
   $('fotos').innerHTML = d.fotos.length ? d.fotos.map(f => '<a class="lnk" href="fotos.html?k=' + encodeURIComponent(K) + '&q=' + encodeURIComponent(f.code) + '">' + esc(f.omschrijving) + '<br><small>' + esc(f.code) + ' · ' + esc(f.aantal) + ' foto wacht · tik om te openen</small></a>').join('') : '<p class="leeg">Geen foto\'s die wachten.</p>';
   $('later').innerHTML = '<p class="leeg">TODO-artikels opruimen (' + esc(d.todo) + ') en ontbrekende prijzen (' + esc(d.zonder_prijs) + ') komen hier als volgende werklijst.</p>';
 }
@@ -142,6 +148,33 @@ $('cats').addEventListener('change', async e => {
   if (!confirm(ids.length + ' aangevinkte artikels in "' + naam + '" zetten?')) { s.value = ''; return; }
   try { const r = await post('magazijn-werklijst-actie', { actie: 'anders', ids, categorie_id: Number(s.value) }); if (!r.ok) throw new Error('geen rechten'); toast(r.aantal + ' artikels in ' + naam + ' gezet.'); await laad(); }
   catch (err) { toast('Lukte niet: ' + err.message); }
+});
+let inhoud = null;
+async function laadInhoud() {
+  const cid = $('bekijk').value; if (!cid) { $('inhoud').innerHTML = ''; return; }
+  $('inhoud').innerHTML = '<p class="leeg">Laden…</p>';
+  try {
+    inhoud = await post('magazijn-categorie-inhoud', { actie: 'lijst', categorie_id: Number(cid) });
+    const opts = data.alle.filter(c => String(c.id) !== cid).map(c => '<option value="' + c.id + '">' + esc(c.pad) + '</option>').join('');
+    const knoppen = inhoud.mag ? '<div class="bar"><select id="naar"><option value="">Verplaats aangevinkte naar…</option>' + opts + '</select><button class="btn acc" id="verpl">Verplaatsen (<span id="tel2">0</span>)</button><button class="btn ghost" id="weg">Uit deze categorie halen</button><button class="btn ghost" id="alles2">Alles aan/uit</button></div>' : '';
+    $('inhoud').innerHTML = '<div class="groep" style="margin-top:10px"><div style="padding:12px 14px;font-weight:700">' + inhoud.items.length + ' artikels in deze categorie</div>' + knoppen + inhoud.items.map(i => '<label class="item"><input type="checkbox" data-x="' + esc(i.exact_id) + '"><span><span class="o">' + esc(i.omschrijving) + '</span><br><span class="c">' + esc(i.code) + ' · Exact: ' + esc(i.groep || '-') + '</span></span></label>').join('') + '</div>';
+  } catch (e) { $('inhoud').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('bekijk').addEventListener('change', laadInhoud);
+$('inhoud').addEventListener('change', () => { const t = $('tel2'); if (t) t.textContent = $('inhoud').querySelectorAll('input[type=checkbox]:checked').length; });
+$('inhoud').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const boxes = [...$('inhoud').querySelectorAll('input[type=checkbox]')];
+  if (b.id === 'alles2') { const aan = boxes.some(x => !x.checked); boxes.forEach(x => x.checked = aan); $('tel2').textContent = boxes.filter(x => x.checked).length; return; }
+  const ids = boxes.filter(x => x.checked).map(x => x.dataset.x);
+  if (!ids.length) { toast('Vink eerst artikels aan.'); return; }
+  let body;
+  if (b.id === 'verpl') { const naar = $('naar').value; if (!naar) { toast('Kies eerst naar welke categorie.'); return; } body = { actie: 'verplaats', categorie_id: Number($('bekijk').value), naar_id: Number(naar), exact_ids: ids }; }
+  else if (b.id === 'weg') { if (!confirm(ids.length + ' artikels uit deze categorie halen? Ze komen dan zonder categorie te staan.')) return; body = { actie: 'weghalen', categorie_id: Number($('bekijk').value), exact_ids: ids }; }
+  else return;
+  b.disabled = true;
+  try { const r = await post('magazijn-categorie-inhoud', body); if (!r.ok) throw new Error('geen rechten'); toast(r.aantal + ' artikels ' + (body.actie === 'verplaats' ? 'verplaatst.' : 'uit de categorie gehaald.')); await laadInhoud(); }
+  catch (err) { toast('Lukte niet: ' + err.message); b.disabled = false; }
 });
 async function laad() {
   try { data = await post('magazijn-werklijst', {}); teken(); }
