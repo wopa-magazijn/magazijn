@@ -164,10 +164,18 @@ async function laadInhoud() {
     inhoud = await post('magazijn-categorie-inhoud', { actie: 'lijst', categorie_id: Number(cid) });
     const opts = data.alle.filter(c => String(c.id) !== cid).map(c => '<option value="' + c.id + '">' + esc(c.pad) + '</option>').join('');
     const knoppen = inhoud.mag ? '<div class="bar"><select id="naar"><option value="">Verplaats aangevinkte naar…</option>' + opts + '</select><button class="btn acc" id="verpl">Verplaatsen (<span id="tel2">0</span>)</button><button class="btn ghost" id="weg">Uit deze categorie halen</button><button class="btn ghost" id="alles2">Alles aan/uit</button></div>' : '';
-    $('inhoud').innerHTML = '<div class="groep" style="margin-top:10px"><div style="padding:12px 14px;font-weight:700">' + inhoud.items.length + ' artikels in deze categorie</div>' + knoppen + inhoud.items.map(i => '<label class="item"><input type="checkbox" data-x="' + esc(i.exact_id) + '"><span><span class="o">' + esc(i.omschrijving) + '</span><br><span class="c">' + esc(i.code) + ' · Exact: ' + esc(i.groep || '-') + '</span></span></label>').join('') + '</div>';
+    const hoofden = data.alle.filter(c => !c.pad.includes('›') && String(c.id) !== cid).map(c => '<option value="' + c.id + '">' + esc(c.pad) + '</option>').join('');
+    const beheer = inhoud.mag ? '<div class="bar" style="position:static"><button class="btn ghost" id="cHernoem">Hernoemen</button>' + (!inhoud.hoofd ? '<select id="cOuder"><option value="">Onder andere hoofdcategorie…</option>' + hoofden + '</select>' : '') + '<button class="btn ghost" id="cWeg" style="color:#c92a2a">Categorie verwijderen</button></div>' : '';
+    $('inhoud').innerHTML = '<div class="groep" style="margin-top:10px"><div style="padding:12px 14px;font-weight:700">' + inhoud.items.length + ' artikels in deze categorie' + (inhoud.subs > 0 ? ' · ' + inhoud.subs + ' subcategorieën' : '') + '</div>' + beheer + knoppen + inhoud.items.map(i => '<label class="item"><input type="checkbox" data-x="' + esc(i.exact_id) + '"><span><span class="o">' + esc(i.omschrijving) + '</span><br><span class="c">' + esc(i.code) + ' · Exact: ' + esc(i.groep || '-') + '</span></span></label>').join('') + '</div>';
   } catch (e) { $('inhoud').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 $('bekijk').addEventListener('change', laadInhoud);
+$('inhoud').addEventListener('change', async e => {
+  if (e.target.id !== 'cOuder' || !e.target.value) return;
+  const cid = Number($('bekijk').value);
+  if (!confirm('Deze subcategorie onder "' + e.target.options[e.target.selectedIndex].text + '" zetten?')) { e.target.value = ''; return; }
+  try { const r = await post('magazijn-categorie-inhoud', { actie: 'ouder', categorie_id: cid, ouder_id: Number(e.target.value) }); if (!r.ok || !r.aantal) throw new Error('niet gelukt'); toast('Verplaatst.'); await laad(); $('bekijk').value = String(cid); await laadInhoud(); } catch (err) { toast('Lukte niet: ' + err.message); }
+});
 $('ncMaak').addEventListener('click', async () => {
   const n = $('ncNaam').value.trim(); if (n.length < 2) { toast('Geef een naam.'); return; }
   try { const r = await post('magazijn-categorie-actie', { actie: 'nieuw', naam_categorie: n, ouder_id: $('ncOuder').value ? Number($('ncOuder').value) : null }); if (!r.ok) throw new Error('geen rechten'); $('ncNaam').value = ''; toast('Categorie "' + n + '" gemaakt. Je kan ze nu kiezen bij verplaatsen en bij de voorstellen.'); await laad(); }
@@ -176,6 +184,23 @@ $('ncMaak').addEventListener('click', async () => {
 $('inhoud').addEventListener('change', () => { const t = $('tel2'); if (t) t.textContent = $('inhoud').querySelectorAll('input[type=checkbox]:checked').length; });
 $('inhoud').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
+  const cid = Number($('bekijk').value), cnaam = $('bekijk').options[$('bekijk').selectedIndex].text;
+  if (b.id === 'cHernoem') {
+    const n = prompt('Nieuwe naam voor "' + cnaam + '":', cnaam.split('›').pop().trim()); if (!n || n.trim().length < 2) return;
+    try { const r = await post('magazijn-categorie-inhoud', { actie: 'hernoem', categorie_id: cid, nieuwe_naam: n.trim() }); if (!r.ok) throw new Error('geen rechten'); toast('Hernoemd.'); await laad(); $('bekijk').value = String(cid); await laadInhoud(); } catch (err) { toast('Lukte niet: ' + err.message); }
+    return;
+  }
+  if (b.id === 'cWeg') {
+    let naar = null;
+    if (inhoud.subs > 0) { toast('Verwijder of verplaats eerst de subcategorieën.'); return; }
+    if (inhoud.items.length) {
+      const sel = $('naar'); naar = sel && sel.value ? Number(sel.value) : null;
+      if (!naar) { toast('Er zitten nog ' + inhoud.items.length + ' artikels in. Kies eerst bij "Verplaats aangevinkte naar…" waar ze naartoe moeten, en tik dan opnieuw op Verwijderen.'); return; }
+    }
+    if (!confirm('Categorie "' + cnaam + '" verwijderen?' + (naar ? ' De ' + inhoud.items.length + ' artikels gaan naar "' + $('naar').options[$('naar').selectedIndex].text + '".' : ''))) return;
+    try { const r = await post('magazijn-categorie-inhoud', { actie: 'verwijder', categorie_id: cid, naar_id: naar }); if (!r.ok) throw new Error('geen rechten'); if (!r.aantal) throw new Error('niet verwijderd'); toast('Categorie verwijderd.'); $('bekijk').value = ''; $('inhoud').innerHTML = ''; await laad(); } catch (err) { toast('Lukte niet: ' + err.message); }
+    return;
+  }
   const boxes = [...$('inhoud').querySelectorAll('input[type=checkbox]')];
   if (b.id === 'alles2') { const aan = boxes.some(x => !x.checked); boxes.forEach(x => x.checked = aan); $('tel2').textContent = boxes.filter(x => x.checked).length; return; }
   const ids = boxes.filter(x => x.checked).map(x => x.dataset.x);
