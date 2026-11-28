@@ -80,7 +80,7 @@ a{color:inherit}
 <body>
 <main>
 <h1>Artikels beheren</h1>
-<p class="sub">Kies een artikel (typ of spreek in) en beheer foto's, namen en categorieën. Alleen Frederik en Walter kunnen foto's goedkeuren of verwijderen. <a href="./" id="terug">Naar zoeken</a></p>
+<p class="sub">Kies een artikel (typ of spreek in) en beheer foto's, namen, leverancierscodes en categorieën. Alleen Frederik en Walter kunnen foto's goedkeuren of verwijderen. <a href="./" id="terug">Naar zoeken</a></p>
 <div class="who"><label for="who">Wie ben je?</label>
 <select id="who"><option>Frederik Steegen</option><option>Walter</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option></select></div>
 <form id="f" autocomplete="off" style="grid-template-columns:minmax(0,1fr) 56px auto">
@@ -102,6 +102,12 @@ a{color:inherit}
   <p class="sub" style="margin:0">Hoe mensen dit artikel noemen of inspreken. Stippellijn = voorstel dat nog goedgekeurd moet worden.</p>
   <div class="chips" id="namen"></div>
   <div class="rij"><input id="nieuweNaam" placeholder="bv. teco zestien ampère tweepolig" aria-label="Nieuwe naam"><button type="button" class="mic" id="micNaam" aria-label="Naam inspreken">🎤</button><button type="button" class="btn" id="naamBewaar">Toevoegen</button></div>
+
+  <h2>Leverancierscodes</h2>
+  <p class="sub" style="margin:0">De code die elke leverancier voor dit artikel gebruikt. Codes uit Exact komen er elke nacht vanzelf bij.</p>
+  <div class="chips" id="codes"></div>
+  <div class="rij"><input id="levNaam" list="levLijst" placeholder="Leverancier, bv. Rexel" aria-label="Leverancier"><input id="levCode" placeholder="Hun artikelcode" aria-label="Code van de leverancier"><button type="button" class="btn" id="codeBewaar">Toevoegen</button></div>
+  <datalist id="levLijst"><option>CEBEO</option><option>Rexel</option><option>Teconex</option><option>GPC</option><option>Palmaers Vakhandel</option><option>Beijer Ref</option><option>MaxiCool</option><option>Van Oirschot</option><option>SOBE-LOG</option><option>iinno energy</option></datalist>
 
   <h2>Categorieën (wat de techniekers zien)</h2>
   <div class="chips" id="cats"></div>
@@ -198,7 +204,9 @@ async function laadInfo() {
   $('namen').innerHTML = '<span class="code">Laden…</span>'; $('cats').innerHTML = '';
   try {
     info = await post('magazijn-artikel-info', { exact_id: gekozen.exact_id });
-    const namen = (info.kennis || []);
+    const alleK = (info.kennis || []); const isCode = n => n.soort === 'leverancierscode' || n.soort === 'ean';
+    const namen = alleK.filter(n => !isCode(n)), codes = alleK.filter(isCode);
+    $('codes').innerHTML = codes.length ? codes.map(n => '<span class="chip' + (n.zekerheid === 'laag' ? ' w' : '') + '"><b>' + esc(n.leverancier || (n.soort === 'ean' ? 'EAN' : '?')) + '</b> ' + esc(n.waarde) + (n.zekerheid === 'laag' ? '<button class="ok" data-k="goedkeuren" data-id="' + n.id + '" aria-label="Goedkeuren">✓</button>' : '') + '<button data-k="verwijderen" data-id="' + n.id + '" aria-label="Verwijderen">✕</button></span>').join('') : '<span class="code">Nog geen leverancierscodes.</span>';
     $('namen').innerHTML = namen.length ? namen.map(n => '<span class="chip' + (n.zekerheid === 'laag' ? ' w' : '') + '" title="' + esc(n.soort + (n.leverancier ? ' · ' + n.leverancier : '')) + '">' + (n.soort !== 'spraaknaam' ? '<span class="code">' + esc(n.soort === 'leverancierscode' ? 'code' : n.soort) + ':</span>' : '') + esc(n.waarde) + (n.zekerheid === 'laag' ? '<button class="ok" data-k="goedkeuren" data-id="' + n.id + '" aria-label="Goedkeuren">✓</button>' : '') + '<button data-k="verwijderen" data-id="' + n.id + '" aria-label="Verwijderen">✕</button></span>').join('') : '<span class="code">Nog geen namen. Spreek of typ hieronder hoe jullie dit artikel noemen.</span>';
     const alle = info.alle || [], mijn = new Set((info.cats || []).map(Number));
     $('cats').innerHTML = mijn.size ? alle.filter(c => mijn.has(Number(c.id))).map(c => '<span class="chip">' + esc(c.pad) + '<button data-c="' + c.id + '" aria-label="Weghalen">✕</button></span>').join('') : '<span class="code">Nog geen categorie.</span>';
@@ -206,10 +214,15 @@ async function laadInfo() {
     $('catOuder').innerHTML = '<option value="">Als hoofdcategorie</option>' + alle.filter(c => !c.ouder).map(c => '<option value="' + c.id + '">onder ' + esc(c.naam) + '</option>').join('');
   } catch (e) { $('namen').innerHTML = '<span class="code">Laden lukte niet: ' + esc(e.message) + '</span>'; }
 }
-$('namen').addEventListener('click', async e => {
+const kennisKlik = async e => {
   const b = e.target.closest('button[data-k]'); if (!b) return;
   if (b.dataset.k === 'verwijderen' && !confirm('Deze naam verwijderen?')) return;
   try { const d = await post('magazijn-kennis-actie', { actie: b.dataset.k, id: Number(b.dataset.id) }); toast(d.ok ? 'Gedaan.' : 'Alleen Frederik of Walter mag dit doen.'); laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
+};
+$('namen').addEventListener('click', kennisKlik); $('codes').addEventListener('click', kennisKlik);
+$('codeBewaar').addEventListener('click', async () => {
+  const lev = $('levNaam').value.trim(), code = $('levCode').value.trim(); if (lev.length < 2 || code.length < 2) { toast('Vul leverancier en code in.'); return; }
+  try { const d = await post('magazijn-kennis-actie', { actie: 'toevoegen', soort: 'leverancierscode', exact_id: gekozen.exact_id, waarde: code, leverancier: lev }); toast(d.ok ? 'Code bewaard.' : 'Voorstel genoteerd. Frederik of Walter keurt het nog goed.'); $('levCode').value = ''; laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
 });
 $('naamBewaar').addEventListener('click', async () => {
   const w = $('nieuweNaam').value.trim(); if (w.length < 2) return;
