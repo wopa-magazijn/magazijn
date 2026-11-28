@@ -114,7 +114,7 @@ async function verwerk() {
       if (f.status !== 'wacht') continue;
       try {
         const d = await post('magazijn-foto', { foto: f.foto, mime: 'image/jpeg' });
-        f.gelezen = d.gelezen || ''; f.tekst = d.tekst || '';
+        f.gelezen = d.gelezen || ''; f.wat = d.wat || ''; f.tekst = d.tekst || '';
         if (f.tekst) { const z = await post('magazijn-zoek', { q: f.tekst }); f.q = z.q; f.zoek_id = z.zoek_id; f.voorstellen = (z.resultaten || []).slice(0, 3); }
         else f.voorstellen = [];
         f.status = 'klaar';
@@ -132,7 +132,7 @@ async function teken() {
   const w = l.filter(f => f.status === 'wacht').length, k = l.filter(f => f.status === 'klaar').length;
   $('teller').innerHTML = '<span><b>' + l.length + '</b> foto\'s op deze gsm</span><span>· <b>' + w + '</b> nog te lezen</span><span>· <b>' + k + '</b> klaar om te koppelen</span>' + (navigator.onLine ? '' : '<span>· geen netwerk, ik lees ze later</span>');
   $('lijst').innerHTML = l.length ? l.map(f => {
-    const kop = '<div class="kop"><img src="data:image/jpeg;base64,' + f.foto + '" alt="Foto"><div><div class="st">' + (f.status === 'wacht' ? 'Nog te lezen…' : (f.voorstellen && f.voorstellen.length ? 'Welk artikel is dit?' : 'Niets herkend')) + '</div><div class="gel">' + esc(f.gelezen ? 'Gelezen: ' + f.gelezen : '') + '</div></div></div>';
+    const kop = '<div class="kop"><img src="data:image/jpeg;base64,' + f.foto + '" alt="Foto"><div><div class="st">' + (f.status === 'wacht' ? 'Nog te lezen…' : (f.voorstellen && f.voorstellen.length ? 'Welk artikel is dit?' : 'Niets herkend')) + '</div><div class="gel">' + esc([f.wat ? 'Dit lijkt: ' + f.wat : '', f.gelezen ? 'Gelezen: ' + f.gelezen : ''].filter(Boolean).join(' · ')) + '</div></div></div>';
     const vs = (f.voorstellen || []).map((r, i) => '<div class="v"><span><span class="o">' + esc(r.omschrijving) + '</span><br><span class="c">' + esc(r.code) + ' · ' + esc(Math.round(Number(r.zekerheid) || 0)) + '% zeker</span></span><button data-a="kies" data-id="' + f.id + '" data-i="' + i + '">Dit is het</button></div>').join('');
     const zoek = f.status === 'klaar' ? '<form class="rij" data-id="' + f.id + '"><input placeholder="Ander artikel zoeken" value="' + esc(f.zelf || '') + '"><button>Zoeken</button></form>' : '';
     return '<div class="kaart">' + kop + '<div class="vs">' + vs + zoek + '<div class="acts"><button data-a="wis" data-id="' + f.id + '">Overslaan en wissen</button></div></div></div>';
