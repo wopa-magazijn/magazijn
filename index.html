@@ -60,6 +60,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;gap:8px}
 .lijst2{display:grid;gap:6px}
 .rij2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card)}
 .o2{font-weight:600;line-height:1.3}
+.kies.ok,.pick.ok{background:var(--ok);border-color:var(--ok);color:#fff}
 .kies{min-height:44px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:10px;font-weight:700;padding:0 14px;cursor:pointer}
 .none{margin-top:12px;width:100%;min-height:48px;border:1px dashed var(--mute);background:transparent;color:var(--ink);border-radius:12px;cursor:pointer}
 .card img{display:block;width:100%;max-height:220px;object-fit:contain;background:#fff;border-radius:10px;margin-bottom:10px;border:1px solid var(--line)}
@@ -150,6 +151,7 @@ async function kiesKlik(e) {
   try {
     const d = await post('magazijn-bevestig', { q: last.q, zoek_id: last.zoek_id, exact_id: keuze ? keuze.exact_id : null, naam: $('who').value, foto: keuze && lastFoto ? lastFoto : undefined, gelezen: lastGel, leren: !breed });
     toast(!keuze ? 'Genoteerd: geen van deze. Dat helpt om het te verbeteren.' : breed ? 'Gekozen: ' + keuze.code + '. Niet ingeleerd, want de vraag was algemeen.' : (d && d.inleren ? 'Onthouden: "' + last.q + '" = ' + keuze.code + (d.foto ? ' (met foto)' : '') : 'Voorstel genoteerd' + (d && d.foto ? ', met foto' : '') + '. Frederik of Walter keurt het nog goed.'));
+    if (breed && keuze) { b.textContent = '✓ Gekozen'; b.classList.add('ok'); return; }
     lastFoto = null; $('gel').textContent = '';
     $('res').innerHTML = ''; $('alle').innerHTML = ''; $('st').textContent = ''; $('q').value = ''; $('q').focus();
   } catch (e) { b.disabled = false; toast('Bewaren lukte niet: ' + e.message); }
