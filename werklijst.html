@@ -271,11 +271,14 @@ $('stock').addEventListener('click', async e => {
     if (st === 'gebruikt') {
       if (!v.canvas) throw new Error('foto nog niet geladen');
       const foto = v.canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
-      const r = await post('magazijn-foto-toevoegen', { exact_id: v.exact_id, soort: 'catalogus', foto });
+      // 1 aanroep: foto bewaren + voorstel afsluiten (spaart een n8n-execution)
+      const r = await post('magazijn-foto-toevoegen', { exact_id: v.exact_id, soort: 'catalogus', foto, voorstel_id: v.id });
       if (!r.ok) throw new Error('opslaan lukte niet');
+      if (!r.goedgekeurd) throw new Error('geen rechten');
+    } else {
+      const r2 = await post('magazijn-stockfoto-actie', { id: v.id, status: st });
+      if (!r2.ok) throw new Error('geen rechten');
     }
-    const r2 = await post('magazijn-stockfoto-actie', { id: v.id, status: st });
-    if (!r2.ok) throw new Error('geen rechten');
     box.innerHTML = '<span class="z" style="color:var(--ok);font-size:15px">' + (st === 'gebruikt' ? '✓ Gebruikt als catalogusfoto' : '✕ Afgewezen') + '</span>';
   } catch (err) { toast('Lukte niet: ' + err.message); box.querySelectorAll('button').forEach(x => x.disabled = false); }
 });
