@@ -259,7 +259,7 @@ async function laadStock() {
     const d = await post('magazijn-stockfoto-lijst', {});
     stock = d.items || [];
     if (!stock.length) { $('stock').innerHTML = '<p class="leeg">Geen voorstellen open. Nieuwe zoeken gebeurt in pakketten van 25.</p>'; return; }
-    $('stock').innerHTML = '<p class="leeg">' + d.totaal + ' voorstellen open' + (d.totaal > stock.length ? ' (de eerste ' + stock.length + ' staan hieronder)' : '') + '.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">' + stock.map((v, i) => '<div class="groep" style="margin:0" id="sv' + i + '"><div id="cv' + i + '" style="aspect-ratio:1;background:#fff;display:grid;place-items:center;color:#999;font-size:13px">laden…</div><div style="padding:10px"><b style="font-size:15px">' + esc(v.omschrijving) + '</b><br><span class="c">' + esc(v.code) + '</span>' + (v.pagina ? '<br><span class="c">bron: ' + esc((v.pagina.match(/^https?:\/\/([^\/]+)/) || [])[1] || '') + '</span>' : '') + '<div class="sk" data-i="' + i + '" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + (data && data.mag ? '<button class="btn acc" data-s="gebruikt">Gebruiken</button><button class="btn ghost" data-s="afgewezen">Niet goed</button>' : '') + '</div></div></div>').join('') + '</div>';
+    $('stock').innerHTML = '<p class="leeg">' + d.totaal + ' voorstellen open' + (d.totaal > stock.length ? ' (de eerste ' + stock.length + ' staan hieronder)' : '') + '. ' + (data && data.mag ? '<button class="btn acc" onclick="zoomOpen(0)">▶ Snel keuren</button>' : '') + '</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">' + stock.map((v, i) => '<div class="groep" style="margin:0" id="sv' + i + '"><div id="cv' + i + '" style="aspect-ratio:1;background:#fff;display:grid;place-items:center;color:#999;font-size:13px">laden…</div><div style="padding:10px"><b style="font-size:15px">' + esc(v.omschrijving) + '</b><br><span class="c">' + esc(v.code) + '</span>' + (v.pagina ? '<br><span class="c">bron: ' + esc((v.pagina.match(/^https?:\/\/([^\/]+)/) || [])[1] || '') + '</span>' : '') + '<div class="sk" data-i="' + i + '" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + (data && data.mag ? '<button class="btn acc" data-s="gebruikt">Gebruiken</button><button class="btn ghost" data-s="afgewezen">Niet goed</button>' : '') + '</div></div></div>').join('') + '</div>';
     stock.forEach(async (v, i) => { try { const c = await bijsnijden(v.url, v.box); c.style.width = '100%'; c.style.height = '100%'; c.style.cursor = 'zoom-in'; c.title = 'Klik om in te zoomen'; c.onclick = () => zoomOpen(i); const el = $('cv' + i); el.innerHTML = ''; el.appendChild(c); v.canvas = c; } catch (e) { $('cv' + i).textContent = 'foto laadt niet'; } });
   } catch (e) { $('stock').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
@@ -292,7 +292,7 @@ zoomEl.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:
   '<div id="zbox" style="flex:1;overflow:auto;display:grid;place-items:center;touch-action:pan-x pan-y pinch-zoom"><img id="zimg" alt="" style="max-width:100%;max-height:100%;background:#fff;cursor:zoom-in;user-select:none"></div>' +
   '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;flex-wrap:wrap">' +
   '<button class="btn ghost" id="zvor" style="color:#fff;border-color:#fff6">‹ Vorige</button>' +
-  '<span id="zst" style="flex:1;text-align:center;font-size:14px"></span>' +
+  '<span id="zst" style="flex:1;text-align:center;font-size:14px"></span><span style="width:100%;order:9;text-align:center;font-size:12px;opacity:.7">Snel: Enter = gebruiken · N = niet goed · op gsm: veeg rechts = goed, links = niet goed</span>' +
   '<button class="btn acc" id="zok">Gebruiken</button><button class="btn ghost" id="zneen" style="color:#fff;border-color:#fff6">Niet goed</button>' +
   '<button class="btn ghost" id="zvol" style="color:#fff;border-color:#fff6">Volgende ›</button></div>';
 document.body.appendChild(zoomEl);
@@ -327,19 +327,21 @@ $('zimg').onclick = e => {
   zZoom = zZoom === 1 ? 3 : 1; zoomZet();
   if (zZoom > 1) requestAnimationFrame(() => { box.scrollLeft = fx * img.offsetWidth - box.clientWidth / 2; box.scrollTop = fy * img.offsetHeight - box.clientHeight / 2; });
 };
-async function zoomBeslis(st) {
+function zoomBeslis(st) {
   const knop = document.querySelector('.sk[data-i="' + zI + '"] button[data-s="' + st + '"]'); if (!knop) return;
-  $('zok').disabled = $('zneen').disabled = true;
-  knop.click();
-  for (let t = 0; t < 40; t++) { await new Promise(r => setTimeout(r, 150)); const sk = document.querySelector('.sk[data-i="' + zI + '"]'); if (sk && !sk.querySelector('button')) break; if (sk && sk.querySelector('button:not([disabled])') && t > 2) break; }
-  $('zok').disabled = $('zneen').disabled = false;
-  const sk = document.querySelector('.sk[data-i="' + zI + '"]');
-  if (sk && !sk.querySelector('button') && zI < stock.length - 1) zoomStap(1); else zoomToon();
+  knop.click(); // bewaart op de achtergrond; we wachten niet
+  const vlg = stock.findIndex((v, j) => j > zI && document.querySelector('.sk[data-i="' + j + '"] button'));
+  if (vlg >= 0) { zI = vlg; zoomToon(); } else { toast('Alles gekeurd in deze lijst'); zoomDicht(); }
 }
+let zTx = null, zTy = null;
+$('zbox').addEventListener('touchstart', e => { if (e.touches.length === 1 && zZoom === 1) { zTx = e.touches[0].clientX; zTy = e.touches[0].clientY; } else zTx = null; }, { passive: true });
+$('zbox').addEventListener('touchend', e => { if (zTx === null) return; const dx = e.changedTouches[0].clientX - zTx, dy = e.changedTouches[0].clientY - zTy; zTx = null; if (Math.abs(dx) > 90 && Math.abs(dx) > 2 * Math.abs(dy)) zoomBeslis(dx > 0 ? 'gebruikt' : 'afgewezen'); }, { passive: true });
 $('zok').onclick = () => zoomBeslis('gebruikt');
 $('zneen').onclick = () => zoomBeslis('afgewezen');
 document.addEventListener('keydown', e => {
   if (zoomEl.style.display !== 'flex') return;
+  if (e.key === 'Enter' || e.key === 'g' || e.key === 'G') { e.preventDefault(); zoomBeslis('gebruikt'); return; }
+  if (e.key === 'n' || e.key === 'N' || e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); zoomBeslis('afgewezen'); return; }
   if (e.key === 'Escape') zoomDicht();
   else if (e.key === 'ArrowRight') zoomStap(1);
   else if (e.key === 'ArrowLeft') zoomStap(-1);
