@@ -14,5 +14,46 @@
   document.head.appendChild(st);
   const n = document.createElement('nav'); n.id = 'swnav'; n.setAttribute('aria-label', 'Menu');
   n.innerHTML = '<b>SWIFT <span>by WOPA</span></b>' + items.map(([f, i, t]) => '<a href="' + f + q + '"' + ((hier === f || (hier === '' && f === 'index.html')) ? ' class="hier" aria-current="page"' : '') + '><i>' + i + '</i>' + t + '</a>').join('');
+  n.insertAdjacentHTML('beforeend', '<a href="#" id="swapp"><i>📲</i>App</a>');
   document.body.insertBefore(n, document.body.firstChild);
+
+  // --- app op het startscherm zetten ---
+  if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
+  if (!document.querySelector('link[rel=manifest]')) { const m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.appendChild(m); }
+  let prompt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; });
+  const isApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const gsm = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
+  const link = location.origin + location.pathname.replace(/[^/]*$/, '') + 'index.html' + q;
+  const st2 = document.createElement('style');
+  st2.textContent = '#swpan{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
+    '#swpan>div{background:#fff;color:#14181f;border-radius:16px;max-width:420px;width:100%;padding:18px;font-size:16px;line-height:1.5}#swpan h2{margin:0 0 8px;font-size:21px;color:#2a347c}' +
+    '#swpan button{min-height:48px;border:0;border-radius:12px;padding:0 16px;font:inherit;font-weight:700;cursor:pointer}#swpan .h{background:#2a347c;color:#fff;width:100%;margin:8px 0}#swpan .s{background:#eef0f4;color:#14181f;width:100%;margin-top:8px}' +
+    '#swpan ol{padding-left:22px;margin:6px 0}#swqr{display:flex;justify-content:center;margin:8px 0}#swqr svg{width:240px;height:240px}';
+  document.head.appendChild(st2);
+  const pan = document.createElement('div'); pan.id = 'swpan'; pan.innerHTML = '<div role="dialog" aria-label="App installeren"></div>'; document.body.appendChild(pan);
+  const box = pan.firstChild;
+  function qr() {
+    const doe = () => { try { const c = qrcode(0, 'M'); c.addData(link); c.make(); document.getElementById('swqr').innerHTML = c.createSvgTag({ cellSize: 6, margin: 2 }); } catch (e) { document.getElementById('swqr').textContent = 'QR-code maken lukte niet.'; } };
+    if (window.qrcode) return doe();
+    const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; sc.onload = doe; document.head.appendChild(sc);
+  }
+  function toon() {
+    let h = '<h2>📲 SWIFT als app</h2>';
+    if (!k) h += '<p style="color:#7a2e05;font-weight:600">Deze browser heeft de toegangscode nog niet. Open eerst de link met de code (of scan de QR-code vanaf een toestel dat al werkt).</p>';
+    if (isApp) h += '<p>Je gebruikt SWIFT al als app op dit toestel. 👍</p>';
+    else if (gsm && prompt) h += '<p>Tik op de knop en bevestig. Daarna staat SWIFT als icoon op je startscherm.</p><button class="h" id="swinst">App installeren</button>';
+    else if (ios) h += '<p>Op een iPhone gaat het zo (in <b>Safari</b>):</p><ol><li>Tik onderaan op <b>Deel</b> (vierkantje met pijl omhoog).</li><li>Kies <b>Zet op beginscherm</b>.</li><li>Tik op <b>Voeg toe</b>.</li></ol>';
+    else if (gsm) h += '<p>Op Android (in <b>Chrome</b>):</p><ol><li>Tik rechtsboven op de <b>drie puntjes ⋮</b>.</li><li>Kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.</li><li>Bevestig.</li></ol>';
+    if (!gsm || k) h += '<p style="margin-bottom:0">' + (gsm ? 'Andere gsm erbij zetten? Laat die deze code scannen:' : 'Scan deze code met de camera van je gsm. De app opent meteen met toegang, daarna tik je daar op 📲 App.') + '</p><div id="swqr"></div>';
+    h += '<button class="s" id="swdicht">Sluiten</button>';
+    box.innerHTML = h; pan.style.display = 'flex';
+    if (document.getElementById('swqr') && k) qr();
+  }
+  pan.addEventListener('click', async e => {
+    if (e.target === pan || e.target.id === 'swdicht') { pan.style.display = 'none'; return; }
+    if (e.target.id === 'swinst' && prompt) { prompt.prompt(); try { await prompt.userChoice; } catch (er) {} prompt = null; pan.style.display = 'none'; }
+  });
+  document.getElementById('swapp').addEventListener('click', e => { e.preventDefault(); toon(); });
 })();
