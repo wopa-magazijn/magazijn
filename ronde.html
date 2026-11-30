@@ -59,7 +59,7 @@ a{color:inherit}
 <script>
 {
 const N8N = 'https://wopariemst1.app.n8n.cloud/webhook/';
-const K = (() => { let k = new URLSearchParams(location.search).get('k') || ''; try { if (k) localStorage.setItem('wopa_k', k); else k = localStorage.getItem('wopa_k') || ''; } catch (e) {} return k; })();
+const K = (() => { let k = new URLSearchParams(location.search).get('k') || ''; try { if (k) localStorage.setItem('wopa_k', k); else k = localStorage.getItem('wopa_k') || ''; } catch (e) {} if (k && k.length === 23 && !k.endsWith('_')) { k += '_'; try { localStorage.setItem('wopa_k', k); } catch (e) {} } return k; })();
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
