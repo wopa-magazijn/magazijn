@@ -52,6 +52,7 @@ a{color:inherit}
 <select id="who"><option>Frederik Steegen</option><option>Walter</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option></select></div>
 <button class="big" id="cam">📷 Foto trekken</button>
 <input type="file" id="foto" accept="image/*" capture="environment" hidden>
+<div id="rfout" style="display:none;background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:8px 0;font-size:15px;font-weight:600"></div>
 <div class="teller" id="teller"></div>
 <div id="lijst"></div>
 </main>
@@ -68,6 +69,7 @@ try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } c
 $('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
 async function post(path, body) {
+  if (!K) throw new Error('toegangscode ontbreekt op deze gsm');
   const r = await fetch(N8N + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) });
   if (!r.ok) throw new Error('fout ' + r.status);
   return r.json();
@@ -106,8 +108,11 @@ $('foto').addEventListener('change', async () => {
 
 // --- op de achtergrond lezen en voorstellen zoeken ---
 let bezig = false;
+let fouten = 0, gestopt = false;
+function toonFout(t) { const el = $('rfout'); if (!t) { el.style.display = 'none'; return; } el.innerHTML = esc(t) + ' <button id="rfopnieuw" style="margin-left:6px;min-height:40px;border-radius:10px;border:0;background:#7a2e05;color:#fff;font-weight:700;padding:0 12px">Opnieuw proberen</button>'; el.style.display = 'block'; }
+document.addEventListener('click', e => { if (e.target && e.target.id === 'rfopnieuw') { fouten = 0; gestopt = false; toonFout(''); verwerk(); } });
 async function verwerk() {
-  if (bezig || !navigator.onLine) return;
+  if (bezig || gestopt || !navigator.onLine) return;
   bezig = true;
   try {
     for (const f of await alle()) {
@@ -117,10 +122,14 @@ async function verwerk() {
         f.gelezen = d.gelezen || ''; f.wat = d.wat || ''; f.tekst = d.tekst || '';
         if (f.tekst) { const z = await post('magazijn-zoek', { q: f.tekst }); f.q = z.q; f.zoek_id = z.zoek_id; f.voorstellen = (z.resultaten || []).slice(0, 3); }
         else f.voorstellen = [];
-        f.status = 'klaar';
-      } catch (e) { f.fout = String(e.message || e); }
+        f.status = 'klaar'; delete f.fout; fouten = 0; toonFout('');
+      } catch (e) { f.fout = String(e.message || e); fouten++; }
       await bewaar(f); await teken();
-      if (f.fout) break; // netwerk weg: later opnieuw
+      if (f.fout) {
+        // bij herhaalde fouten stoppen we, zodat er geen reeks foutmeldingen ontstaat; foto's blijven veilig op de gsm
+        if (fouten >= 3 || /ontbreekt|500|403/.test(f.fout)) { gestopt = true; toonFout('Foto\'s lezen lukt even niet (' + f.fout + '). Je foto\'s blijven veilig op deze gsm. Trek gerust verder foto\'s.'); }
+        break;
+      }
     }
   } finally { bezig = false; }
 }
