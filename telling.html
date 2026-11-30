@@ -76,6 +76,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
   #bon .vak{margin-top:8px;font-size:11px}
 }
 </style>
+<script src="auth.js"></script>
 </head>
 <body>
 <main>
@@ -86,8 +87,9 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
   <div class="veld"><label for="tech">Wat tel je? (rek, plaats)</label><input id="tech" placeholder="bv. Rek B, zekeringen" autocomplete="off"></div>
   <div class="veld"><label for="proj">Opmerking</label><input id="proj" placeholder="optioneel" autocomplete="off"></div>
 </div>
-<div class="veld"><label for="who">Geteld door</label>
-<select id="who"><option>Frederik Steegen</option><option>Walter</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option></select></div>
+<div class="veld"><label for="who">Geteld door (aangemelde gebruiker)</label>
+<input id="who" readonly placeholder="aanmelden…" style="background:var(--card)"></div>
+<div id="recht" style="display:none;background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:0 0 10px;font-size:15px;font-weight:600">Je hebt (nog) geen recht om tellingen te bewaren. Vraag het aan Frederik.</div>
 
 <form id="f" autocomplete="off">
 <input id="q" placeholder="Zoek artikel: typ, spreek in of foto" aria-label="Artikel zoeken">
@@ -120,6 +122,21 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
   </div>
   <button class="btn" id="dai" style="width:100%;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid var(--line)">📷 Foto: laat AI tellen</button>
   <input type="file" id="daifoto" accept="image/*" capture="environment" hidden>
+  <button class="btn" id="dweeg" style="width:100%;margin-top:8px;background:var(--card);color:var(--ink);border:1px solid var(--line)">⚖️ Wegen (schroeven, kleine stukken)</button>
+  <div id="wpaneel" style="display:none;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card)">
+   <div class="code" id="wstatus"></div>
+   <div id="wstap1" style="display:none;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:6px;align-items:end">
+    <label style="font-size:13px">Aantal stuks<input id="wstuks" inputmode="numeric" value="10" style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink)"></label>
+    <label style="font-size:13px">Gewicht (gram)<input id="wgram" inputmode="decimal" style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink)"></label>
+    <button class="btn" id="wbewaar" style="min-height:44px;background:var(--blauw);color:#fff">Bewaar</button>
+   </div>
+   <div id="wstap2" style="display:none;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:6px;align-items:end">
+    <label style="font-size:13px">Lege bak (gram)<input id="wtarra" inputmode="decimal" placeholder="0" style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink)"></label>
+    <label style="font-size:13px">Volle bak (gram)<input id="wvol" inputmode="decimal" style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink)"></label>
+    <button class="btn" id="wreken" style="min-height:44px;background:var(--blauw);color:#fff">Reken</button>
+   </div>
+   <div class="code" id="wuit" style="margin-top:6px"></div>
+  </div>
   <div class="code" id="daiuit" style="margin-top:6px"></div>
   <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px">
    <button class="btn" id="dok" style="background:var(--groen);color:#0b1405">✓ Toevoegen</button>
@@ -135,7 +152,7 @@ const K = (() => { let k = new URLSearchParams(location.search).get('k') || ''; 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('terug').href = 'index.html?k=' + encodeURIComponent(K);
-if (!K) { const w = document.createElement('div'); w.style.cssText = 'background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px;font-weight:600'; w.textContent = 'Deze gsm of browser kent de toegangscode nog niet. Open SWIFT één keer via je eigen link (de zoeklink met code, bv. via het icoon op je beginscherm) en tik daarna in de menubalk op 🔢 Telling. Daarna werkt deze pagina ook rechtstreeks.'; document.querySelector('main').insertBefore(w, document.querySelector('main').children[2]); }
+if (false) { const w = document.createElement('div'); w.style.cssText = 'background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px;font-weight:600'; w.textContent = 'Deze gsm of browser kent de toegangscode nog niet. Open SWIFT één keer via je eigen link (de zoeklink met code, bv. via het icoon op je beginscherm) en tik daarna in de menubalk op 🔢 Telling. Daarna werkt deze pagina ook rechtstreeks.'; document.querySelector('main').insertBefore(w, document.querySelector('main').children[2]); }
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
 async function post(path, body) {
   if (!K) throw new Error('toegangscode ontbreekt op dit toestel (zie de melding bovenaan)');
@@ -146,7 +163,7 @@ async function post(path, body) {
 // bewaarde keuzes + lopende bon (blijft staan als de pagina herlaadt)
 const bewaar = () => { try { localStorage.setItem('wopa_telling', JSON.stringify({ tech: $('tech').value, proj: $('proj').value, regels })); localStorage.setItem('wopa_who', $('who').value); } catch (e) {} };
 let regels = [];
-try { const d = JSON.parse(localStorage.getItem('wopa_telling') || '{}'); regels = d.regels || []; $('tech').value = d.tech || ''; $('proj').value = d.proj || ''; const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } catch (e) {}
+try { const d = JSON.parse(localStorage.getItem('wopa_telling') || '{}'); regels = d.regels || []; $('tech').value = d.tech || ''; $('proj').value = d.proj || ''; } catch (e) {}
 ['tech', 'proj', 'who'].forEach(id => $(id).addEventListener('change', bewaar));
 
 const fmt = v => v == null || v === '' ? '?' : String(Math.round(Number(v) * 100) / 100).replace('.', ',');
@@ -191,7 +208,7 @@ function openDlg(r) {
   dArt = r; const al = regels.find(x => x.code === r.code);
   $('dnaam').textContent = r.omschrijving || r.code; $('dcode').textContent = r.code + ' · Exact: ' + fmt(r.voorraad);
   $('dal').textContent = al ? 'Al geteld: ' + fmt(al.aantal) + '. Wat je nu ingeeft, wordt erbij opgeteld.' : '';
-  $('dn').value = ''; $('daiuit').textContent = '';
+  $('dn').value = ''; $('daiuit').textContent = ''; $('wpaneel').style.display = 'none'; $('wvol').value = ''; $('wtarra').value = '';
   $('dlg').style.display = 'flex'; setTimeout(() => $('dn').focus(), 50);
 }
 const sluitDlg = () => { $('dlg').style.display = 'none'; dArt = null; };
@@ -228,7 +245,7 @@ $('daifoto').addEventListener('change', async () => {
 async function zoek(q) {
   q = (q || '').trim(); if (q.length < 2) return;
   $('st').textContent = 'Zoeken…'; $('res').innerHTML = '';
-  try { toon(await post('magazijn-zoek', { q })); } catch (e) { $('st').textContent = 'Zoeken lukte niet: ' + e.message; }
+  try { const d = await SWIFT.rpc('swift_zoek', { p_q: q }); toon({ q, resultaten: (d && d.resultaten) || [] }); } catch (e) { $('st').textContent = 'Zoeken lukte niet: ' + e.message; }
 }
 $('f').addEventListener('submit', e => { e.preventDefault(); zoek($('q').value); });
 
@@ -294,7 +311,7 @@ function tekenBonnen() {
 }
 async function laadBonnen() {
   $('laad').textContent = 'Laden…';
-  try { const d = await post('magazijn-uitgifte', { actie: 'lijst', soort: 'telling' }); bonnen = d.bonnen || []; tekenBonnen(); $('laad').textContent = '↻ Vernieuwen'; }
+  try { const d = await SWIFT.rpc('swift_uitgifte_lijst', { p_soort: 'telling' }); bonnen = d.bonnen || []; tekenBonnen(); $('laad').textContent = '↻ Vernieuwen'; }
   catch (e) { $('laad').textContent = 'Toon recente tellingen'; toast('Laden lukte niet: ' + e.message); }
 }
 $('laad').addEventListener('click', laadBonnen);
@@ -305,7 +322,7 @@ $('rlijst').addEventListener('click', async e => {
     const bon = bonnen[+b.dataset.g]; const aan = !bon.geboekt_exact;
     if (!aan && !confirm('Bon #' + bon.nr + ' terugzetten op "niet geboekt"?')) return;
     b.disabled = true;
-    try { const d = await post('magazijn-uitgifte', { actie: 'geboekt', soort: 'telling', nr: bon.nr, geboekt: aan, naam: $('who').value }); if (!d.ok) throw new Error('niet gelukt'); toast(aan ? 'Bon #' + bon.nr + ' staat op geboekt.' : 'Bon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
+    try { const d = await SWIFT.rpc('swift_uitgifte_geboekt', { p_nr: bon.nr, p_geboekt: aan }); if (!d.ok) throw new Error('niet gelukt'); toast(aan ? 'Bon #' + bon.nr + ' staat op geboekt.' : 'Bon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
     catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
   }
 });
@@ -314,9 +331,9 @@ $('druk').addEventListener('click', async () => {
   if (!confirm('Telling afsluiten en bon afdrukken?')) return;
   $('druk').disabled = true; $('druk').textContent = 'Bewaren…';
   try {
-    const d = await post('magazijn-uitgifte', { soort: 'telling', technieker: $('tech').value || 'Telling', project: $('proj').value, naam: $('who').value, regels });
+    const d = await SWIFT.rpc('swift_uitgifte_bewaar', { p_soort: 'telling', p_technieker: $('tech').value || 'Telling', p_project: $('proj').value, p_regels: regels });
     if (!d || !d.ok) throw new Error('niet bewaard');
-    maakBon({ nr: d.nr, tijd: d.tijd, technieker: $('tech').value || 'Telling', project: $('proj').value, door: $('who').value, regels: regels.slice() });
+    maakBon({ nr: d.nr, tijd: d.tijd, technieker: $('tech').value || 'Telling', project: $('proj').value, door: d.door, regels: regels.slice() });
     window.print();
     regels = []; $('proj').value = ''; $('tech').value = ''; bewaar(); tekenLijst();
     toast('Telling #' + d.nr + ' bewaard. Corrigeer nu de voorraad in Exact.');
@@ -326,6 +343,53 @@ $('druk').addEventListener('click', async () => {
 });
 $('wis').addEventListener('click', () => { if (regels.length && !confirm('Hele telling wissen zonder te bewaren?')) return; regels = []; bewaar(); tekenLijst(); });
 tekenLijst();
+// ---- ⚖️ Wegen: stuksgewicht onthouden per artikel, bak wegen → aantal ----
+let wInfo = null;
+$('dweeg').addEventListener('click', async () => {
+  if (!dArt) return;
+  const p = $('wpaneel'); if (p.style.display === 'block') { p.style.display = 'none'; return; }
+  p.style.display = 'block'; $('wuit').textContent = ''; wInfo = null;
+  if (!dArt.exact_id) { $('wstap1').style.display = 'none'; $('wstap2').style.display = 'none'; $('wuit').textContent = 'Wegen kan alleen bij een artikel uit Exact.'; return; }
+  $('wstatus').textContent = 'Stuksgewicht opzoeken…';
+  try { wInfo = await SWIFT.rpc('swift_gewicht', { p_exact: dArt.exact_id }); } catch (e) { $('wstatus').textContent = 'Lukte niet: ' + e.message; return; }
+  toonWeeg();
+});
+function toonWeeg(opnieuw) {
+  const g = wInfo && wInfo.stuksgewicht_g ? Number(wInfo.stuksgewicht_g) : 0;
+  if (g && !opnieuw) {
+    $('wstatus').innerHTML = 'Stuksgewicht: <b>' + fmt(g) + ' g</b>' + (wInfo.gemeten_op ? ' (gemeten ' + esc(wInfo.gemeten_op) + ')' : '') + ' · <a href="#" id="wopnieuw">opnieuw bepalen</a>';
+    $('wstap1').style.display = 'none'; $('wstap2').style.display = 'grid';
+    if (wInfo.tarra_g != null && $('wtarra').value === '') $('wtarra').value = fmt(wInfo.tarra_g);
+  } else {
+    $('wstatus').textContent = 'Eerst eenmalig het stuksgewicht bepalen: weeg een aantal stuks (bv. 10).';
+    $('wstap1').style.display = 'grid'; $('wstap2').style.display = 'none';
+  }
+}
+$('wstatus').addEventListener('click', e => { if (e.target.id === 'wopnieuw') { e.preventDefault(); toonWeeg(true); } });
+const num = v => { const n = Number(String(v || '').replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
+$('wbewaar').addEventListener('click', async () => {
+  const n = num($('wstuks').value), gr = num($('wgram').value);
+  if (!(n >= 1) || !(gr > 0)) { $('wuit').textContent = 'Vul het aantal stuks en hun gewicht in.'; return; }
+  const sg = Math.round(gr / n * 10000) / 10000;
+  $('wbewaar').disabled = true;
+  try { await SWIFT.rpc('swift_gewicht_bewaar', { p_exact: dArt.exact_id, p_stuksgewicht_g: sg, p_gewogen_stuks: Math.round(n), p_tarra_g: null }); wInfo = Object.assign(wInfo || {}, { stuksgewicht_g: sg, gemeten_op: 'vandaag' }); $('wuit').textContent = 'Bewaard: 1 stuk = ' + fmt(sg) + ' g. Weeg nu de bak.'; toonWeeg(); }
+  catch (e) { $('wuit').textContent = 'Bewaren lukte niet: ' + e.message; }
+  finally { $('wbewaar').disabled = false; }
+});
+$('wreken').addEventListener('click', async () => {
+  const g = Number(wInfo && wInfo.stuksgewicht_g), vol = num($('wvol').value), tarra = $('wtarra').value === '' ? 0 : num($('wtarra').value);
+  if (!(g > 0)) { toonWeeg(true); return; }
+  if (!(vol > 0) || !(tarra >= 0) || vol < tarra) { $('wuit').textContent = 'Vul het gewicht van de volle bak in (en eventueel de lege bak).'; return; }
+  const aantal = Math.round((vol - tarra) / g);
+  $('dn').value = fmt(aantal);
+  $('wuit').textContent = '(' + fmt(vol) + ' − ' + fmt(tarra) + ') ÷ ' + fmt(g) + ' g ≈ ' + aantal + ' stuks. Controleer en tik op Toevoegen.';
+  if (tarra > 0 && Number(wInfo.tarra_g) !== tarra) { try { await SWIFT.rpc('swift_gewicht_bewaar', { p_exact: dArt.exact_id, p_stuksgewicht_g: g, p_gewogen_stuks: wInfo.gewogen_stuks || null, p_tarra_g: tarra }); wInfo.tarra_g = tarra; } catch (e) {} }
+});
+
+// ---- SWIFT-login (rechtstreeks via de database) ----
+const RECHT = 'mag_tellen';
+document.addEventListener('swift-ik', e => { const ik = e.detail; if (!ik) return; $('who').value = ik.naam; const w = $('recht'); if (w) w.style.display = ik[RECHT] ? 'none' : 'block'; });
+SWIFT.klaar().catch(e => toast(e.message));
 }
 </script>
 <script src="nav.js"></script>

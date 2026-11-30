@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beheer – WOPA SWIFT</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a347c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--blauw:#2a347c;--groen:#93c03f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:28px;margin:6px 0 4px;color:var(--blauw)}
+.sub{color:var(--mute);font-size:15px;margin:0 0 14px}
+.kaart{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px 14px;margin-bottom:10px}
+.kop{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.kop b{font-size:18px}.kop span{font-size:13px;color:var(--mute)}
+.rechten{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rechten label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:6px 12px;background:var(--bg);font-size:15px;cursor:pointer}
+.rechten input{width:20px;height:20px}
+.mail{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
+.mail input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:42px}
+.mail button{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:10px;background:var(--blauw);color:#fff;padding:0 14px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
+.fout{background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;font-weight:600;display:none}
+</style>
+<script src="auth.js"></script>
+</head>
+<body>
+<main>
+<h1>👥 Gebruikers en rechten</h1>
+<p class="sub">Alleen voor beheerders. Zet per persoon aan wat die mag. Wijzigingen gelden meteen en worden in het logboek bewaard.
+Iemand kan pas aanmelden als die in Supabase als gebruiker is aangemaakt (Authentication → Users) <b>met hetzelfde e-mailadres</b> als hieronder.</p>
+<div class="fout" id="fout"></div>
+<div id="lijst"><p class="sub">Laden…</p></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3000); }
+const RECHTEN = [['mag_uitgeven', '🧾 Uitgeven'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['mag_aanvragen', '🧰 Aanvragen'], ['is_beheerder', '👑 Beheerder'], ['actief', '✅ Actief']];
+let lijst = [];
+async function laad() {
+  try { lijst = await SWIFT.rpc('swift_gebruikers'); teken(); }
+  catch (e) { $('fout').textContent = 'Laden lukte niet: ' + e.message; $('fout').style.display = 'block'; $('lijst').innerHTML = ''; }
+}
+function teken() {
+  $('lijst').innerHTML = lijst.map(g => '<div class="kaart"><div class="kop"><b>' + esc(g.naam) + '</b><span>' + (g.heeft_login ? '🔐 heeft al aangemeld' : 'nog nooit aangemeld') + '</span></div>' +
+    '<div class="rechten">' + RECHTEN.map(([k, t]) => '<label><input type="checkbox" data-id="' + g.id + '" data-r="' + k + '"' + (g[k] ? ' checked' : '') + '>' + t + '</label>').join('') + '</div>' +
+    '<form class="mail" data-id="' + g.id + '"><input type="email" placeholder="e-mailadres voor aanmelden" value="' + esc(g.email || '') + '"><button>Bewaar e-mail</button></form></div>').join('');
+}
+$('lijst').addEventListener('change', async e => {
+  const c = e.target; if (!c.dataset || !c.dataset.r) return;
+  c.disabled = true;
+  try { await SWIFT.rpc('swift_recht_zet', { p_id: c.dataset.id, p_recht: c.dataset.r, p_aan: c.checked }); toast('Opgeslagen.'); }
+  catch (err) { c.checked = !c.checked; toast('Lukte niet: ' + err.message); }
+  finally { c.disabled = false; }
+});
+$('lijst').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target;
+  try { await SWIFT.rpc('swift_gebruiker_email', { p_id: f.dataset.id, p_email: f.querySelector('input').value }); toast('E-mail bewaard.'); }
+  catch (err) { toast('Lukte niet: ' + err.message); }
+});
+laad();
+}
+</script>
+<script src="nav.js"></script>
+</body>
+</html>

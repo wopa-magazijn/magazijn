@@ -54,63 +54,35 @@ a{color:inherit}
 :root{--ok:light-dark(#1f7a3d,#5fd38a)}
 .v button.n{background:var(--acc)}
 </style>
+<script src="auth.js"></script>
 </head>
 <body>
 <main>
-<div id="login" style="display:none;max-width:420px;margin:30px auto">
-<h1>🔐 Aanmelden</h1>
-<p class="sub">Meld je één keer aan met je SWIFT-account. Daarna blijf je aangemeld op dit toestel.</p>
-<form id="lform" style="display:grid;gap:10px">
-<input id="lmail" type="email" autocomplete="username" placeholder="E-mailadres" required style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px">
-<input id="lpw" type="password" autocomplete="current-password" placeholder="Wachtwoord" required style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px">
-<button id="lknop" class="big" style="background:#2a347c">Aanmelden</button>
-</form>
-<p class="gel" id="lfout" style="color:#b3261e;font-weight:600;margin-top:10px"></p>
-</div>
 <div id="app" style="display:none">
 <h1>🔗 Foto's koppelen</h1>
 <p class="sub">Foto's van de fotoronde. Ze dienen alleen om artikels te leren herkennen; ze worden <b>nooit hoofdfoto</b>. Tik op het juiste artikel of zoek zelf een ander. Staan er meerdere artikels op 1 foto, vink dan <b>Meerdere artikels</b> aan en koppel ze één voor één. Klopt er niets, wis de foto.</p>
 
 <div id="rfout" style="display:none;background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:8px 0;font-size:15px;font-weight:600"></div>
-<div class="bar"><button id="laad">↻ Vernieuwen</button><span class="gel">Aangemeld als <b id="wie"></b></span><button id="uit">Afmelden</button><span class="teller" id="teller" style="margin:0"></span></div>
+<div class="bar"><button id="laad">↻ Vernieuwen</button><span class="gel">Aangemeld als <b data-swift-naam></b></span><button id="uit">Afmelden</button><span class="teller" id="teller" style="margin:0"></span></div>
 <div class="grid" id="lijst"><p class="leeg">Even laden…</p></div>
 </div>
 </main>
 <div class="zoom" id="zoom"><img alt="Foto groot"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-// SWIFT praat hier rechtstreeks met de database (login), zonder n8n-executions
-const SB_URL = 'https://huixfplyxwxwwluxjsdu.supabase.co';
-const SB_KEY = '__SB_KEY__';
+// SWIFT praat hier rechtstreeks met de database (login via auth.js), zonder n8n-executions
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
 function fout(t) { const el = $('rfout'); el.textContent = t || ''; el.style.display = t ? 'block' : 'none'; }
-const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
-async function rpc(fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; }
-let ik = null;
-
+const rpc = (fn, args) => SWIFT.rpc(fn, args);
+let sb = null;
 async function start() {
-  const { data } = await sb.auth.getSession();
-  if (!data.session) { toonLogin(); return; }
-  try { ik = await rpc('swift_ik'); } catch (e) { toonLogin('Aanmelden lukte niet: ' + e.message); return; }
-  if (!ik || !ik.ok) { await sb.auth.signOut(); toonLogin((ik && ik.fout) || 'Geen toegang.'); return; }
-  $('login').style.display = 'none'; $('app').style.display = 'block';
-  $('wie').textContent = ik.naam;
-  laad();
+  try { await SWIFT.klaar(); sb = SWIFT.client(); $('app').style.display = 'block'; laad(); }
+  catch (e) { fout(e.message); }
 }
-function toonLogin(msg) { $('app').style.display = 'none'; $('login').style.display = 'block'; $('lfout').textContent = msg || ''; }
-$('lform').addEventListener('submit', async e => {
-  e.preventDefault(); $('lknop').disabled = true; $('lfout').textContent = '';
-  const { error } = await sb.auth.signInWithPassword({ email: $('lmail').value.trim(), password: $('lpw').value });
-  $('lknop').disabled = false;
-  if (error) { $('lfout').textContent = 'Aanmelden lukte niet: ' + (error.message === 'Invalid login credentials' ? 'e-mail of wachtwoord klopt niet' : error.message); return; }
-  $('lpw').value = ''; start();
-});
-$('uit').addEventListener('click', async () => { await sb.auth.signOut(); fotos = []; toonLogin('Je bent afgemeld.'); });
-
+$('uit').addEventListener('click', () => SWIFT.afmelden());
 let fotos = [];
 async function laad() {
   $('laad').disabled = true;
@@ -179,7 +151,7 @@ $('lijst').addEventListener('click', async e => {
 });
 $('zoom').addEventListener('click', () => $('zoom').style.display = 'none');
 $('laad').addEventListener('click', laad);
-start();
+window.addEventListener('load', start);
 }
 </script>
 <script src="nav.js"></script>
