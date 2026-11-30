@@ -152,13 +152,17 @@ $('lijst').addEventListener('change', e => {
   bewaar(); tekenLijst();
 });
 let laatste = [];
+let toonAlles = false;
 function toon(d) {
-  laatste = (d.alle && d.alle.length > 1 ? d.alle : d.resultaten) || [];
-  if (!laatste.length) { $('st').textContent = 'Niets gevonden voor "' + d.q + '".'; $('res').innerHTML = ''; return; }
-  $('st').textContent = laatste.length + ' gevonden voor "' + d.q + '"';
-  $('res').innerHTML = laatste.slice(0, 8).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</div></div><button class="plus" data-i="' + i + '">+ Toevoegen</button></div>').join('');
+  if (d) { laatste = (d.alle && d.alle.length > 1 ? d.alle : d.resultaten) || []; toonAlles = false; toon.q = d.q; }
+  if (!laatste.length) { $('st').textContent = 'Niets gevonden voor "' + toon.q + '".'; $('res').innerHTML = ''; return; }
+  const n = toonAlles ? laatste.length : Math.min(10, laatste.length);
+  $('st').textContent = laatste.length + ' gevonden voor "' + toon.q + '"' + (laatste.length > 10 ? ' – tip: zeg er het merk of vermogen bij, bv. "omvormer Huawei 10 kW"' : '');
+  $('res').innerHTML = laatste.slice(0, n).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</div></div><button class="plus" data-i="' + i + '">+ Toevoegen</button></div>').join('') +
+    (n < laatste.length ? '<button class="btn" id="meer" style="width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line)">Toon alle ' + laatste.length + '</button>' : '');
 }
 $('res').addEventListener('click', e => {
+  if (e.target.id === 'meer') { toonAlles = true; toon(); return; }
   const b = e.target.closest('button[data-i]'); if (!b) return;
   const r = laatste[+b.dataset.i]; if (!r) return;
   const al = regels.find(x => x.code === r.code);
