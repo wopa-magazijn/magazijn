@@ -120,8 +120,8 @@ $('terug').href = 'index.html?k=' + encodeURIComponent(K);
 if (!K) { const w = document.createElement('div'); w.style.cssText = 'background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px;font-weight:600'; w.textContent = 'Deze gsm of browser kent de toegangscode nog niet. Open SWIFT één keer via je eigen link (de zoeklink met code, bv. via het icoon op je beginscherm) en tik daar onderaan op 🧾 Uitgifte. Daarna werkt deze pagina ook rechtstreeks.'; document.querySelector('main').insertBefore(w, document.querySelector('main').children[2]); }
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
 async function post(path, body) {
-  const r = await fetch('https://wopariemst1.app.n8n.cloud/webhook/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) });
   if (!K) throw new Error('toegangscode ontbreekt op dit toestel (zie de melding bovenaan)');
+  const r = await fetch('https://wopariemst1.app.n8n.cloud/webhook/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) });
   if (!r.ok) throw new Error('server gaf fout ' + r.status);
   return r.json();
 }
