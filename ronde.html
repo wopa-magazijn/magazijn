@@ -152,20 +152,19 @@ async function verwerk() {
     for (let n = 0; n < 20 && PC() && reeksKan && !gestopt && await stuurReeks(); n++) {}
   } finally { bezig = false; }
 }
-// --- naar de pc sturen per reeks van max. 10 foto's: 1 n8n-uitvoering per reeks ---
-// We sturen pas als er 10 klaar zijn, of als er 2 minuten geen nieuwe foto bijkwam (of met de knop).
+// --- naar de pc sturen in pakketten: 1 n8n-uitvoering per pakket ---
+// We sturen pas als je op "Nu doorsturen" duwt, of vanzelf zodra er 50 klaar zijn.
+// Per pakket max. 25 foto's of ±8 MB, zodat het verzoek niet te groot wordt.
 // Een foto wordt pas van de gsm gewist als de server bevestigt dat hij bewaard is.
 let reeksKan = true, nuSturen = false;
-const REEKS = 10, RUST = 120000, MAXB = 6000000;
+const AUTO = 50, PAKKET = 25, MAXB = 8000000;
 async function stuurReeks() {
   const l = await alle();
   const klaar = l.filter(f => f.status === 'klaar').sort((a, b) => a.id - b.id);
   if (!klaar.length) { nuSturen = false; return false; }
-  const nieuwste = Math.max(...l.map(f => f.id));
-  const rustig = !l.some(f => f.status === 'wacht') && Date.now() - nieuwste > RUST;
-  if (klaar.length < REEKS && !rustig && !nuSturen) return false;
+  if (klaar.length < AUTO && !nuSturen) return false;
   const reeks = []; let grootte = 0;
-  for (const f of klaar) { if (reeks.length >= REEKS || (reeks.length && grootte + f.foto.length > MAXB)) break; reeks.push(f); grootte += f.foto.length; }
+  for (const f of klaar) { if (reeks.length >= PAKKET || (reeks.length && grootte + f.foto.length > MAXB)) break; reeks.push(f); grootte += f.foto.length; }
   try {
     const r = await fetch(N8N + 'magazijn-ronde-bewaar-reeks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: K, naam: $('who').value, fotos: reeks.map(f => ({ id: String(f.id), foto: f.foto, gelezen: f.gelezen || '', wat: f.wat || '', q: f.q || '', zoek_id: f.zoek_id || '', voorstellen: f.voorstellen || [] })) }) });
     if (r.status === 404) { reeksKan = false; return false; }
@@ -195,7 +194,7 @@ async function teken() {
   $('teller').innerHTML = '<span><b>' + l.length + '</b> foto\'s op deze gsm</span><span>· <b>' + w + '</b> nog te lezen</span>' + (PC() ? '<span>· <b>' + k + '</b> nog door te sturen</span><span>· <b>' + naarPc + '</b> al naar de pc</span>' + (k ? ' <button id="nusturen" style="min-height:36px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font-weight:700;padding:0 10px">Nu doorsturen</button>' : '') : '<span>· <b>' + k + '</b> klaar om te koppelen</span>') + (navigator.onLine ? '' : '<span>· geen netwerk, ik lees ze later</span>');
   $('lijst').innerHTML = l.length ? l.map(f => {
     const kop = '<div class="kop"><img src="data:image/jpeg;base64,' + f.foto + '" alt="Foto"><div><div class="st">' + (f.status === 'wacht' ? 'Nog te lezen…' : (f.voorstellen && f.voorstellen.length ? 'Welk artikel is dit?' : 'Niets herkend')) + '</div><div class="gel">' + esc([f.wat ? 'Dit lijkt: ' + f.wat : '', f.gelezen ? 'Gelezen: ' + f.gelezen : ''].filter(Boolean).join(' · ')) + '</div></div></div>';
-    if (PC()) return '<div class="kaart">' + kop + '<div class="vs"><div class="gel">' + (f.fout ? 'Wacht op netwerk…' : (f.status === 'wacht' ? 'Wordt gelezen en daarna naar de pc gestuurd.' : 'Gaat mee met de volgende reeks naar de pc (per 10, of na 2 minuten rust).')) + '</div><div class="acts"><button data-a="wis" data-id="' + f.id + '">Wissen</button></div></div></div>';
+    if (PC()) return '<div class="kaart">' + kop + '<div class="vs"><div class="gel">' + (f.fout ? 'Wacht op netwerk…' : (f.status === 'wacht' ? 'Wordt gelezen en daarna naar de pc gestuurd.' : 'Klaar. Gaat naar de pc als je op "Nu doorsturen" duwt (of vanzelf bij 50).')) + '</div><div class="acts"><button data-a="wis" data-id="' + f.id + '">Wissen</button></div></div></div>';
     const vs = (f.voorstellen || []).map((r, i) => '<div class="v"><span><span class="o">' + esc(r.omschrijving) + '</span><br><span class="c">' + esc(r.code) + ' · ' + esc(Math.round(Number(r.zekerheid) || 0)) + '% zeker</span></span><button data-a="kies" data-id="' + f.id + '" data-i="' + i + '">Dit is het</button></div>').join('');
     const zoek = f.status === 'klaar' ? '<form class="rij" data-id="' + f.id + '"><input placeholder="Ander artikel zoeken" value="' + esc(f.zelf || '') + '"><button>Zoeken</button></form>' : '';
     return '<div class="kaart">' + kop + '<div class="vs">' + vs + zoek + '<div class="acts"><button data-a="wis" data-id="' + f.id + '">Overslaan en wissen</button></div></div></div>';
