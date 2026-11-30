@@ -57,103 +57,129 @@ a{color:inherit}
 </head>
 <body>
 <main>
+<div id="login" style="display:none;max-width:420px;margin:30px auto">
+<h1>🔐 Aanmelden</h1>
+<p class="sub">Meld je één keer aan met je SWIFT-account. Daarna blijf je aangemeld op dit toestel.</p>
+<form id="lform" style="display:grid;gap:10px">
+<input id="lmail" type="email" autocomplete="username" placeholder="E-mailadres" required style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px">
+<input id="lpw" type="password" autocomplete="current-password" placeholder="Wachtwoord" required style="padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px">
+<button id="lknop" class="big" style="background:#2a347c">Aanmelden</button>
+</form>
+<p class="gel" id="lfout" style="color:#b3261e;font-weight:600;margin-top:10px"></p>
+</div>
+<div id="app" style="display:none">
 <h1>🔗 Foto's koppelen</h1>
 <p class="sub">Foto's van de fotoronde. Ze dienen alleen om artikels te leren herkennen; ze worden <b>nooit hoofdfoto</b>. Tik op het juiste artikel of zoek zelf een ander. Staan er meerdere artikels op 1 foto, vink dan <b>Meerdere artikels</b> aan en koppel ze één voor één. Klopt er niets, wis de foto.</p>
-<div class="who"><label for="who">Wie ben je?</label>
-<select id="who"><option>Frederik Steegen</option><option>Walter</option></select></div>
+
 <div id="rfout" style="display:none;background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:8px 0;font-size:15px;font-weight:600"></div>
-<div class="bar"><button id="laad">↻ Vernieuwen</button><span class="teller" id="teller" style="margin:0"></span></div>
+<div class="bar"><button id="laad">↻ Vernieuwen</button><span class="gel">Aangemeld als <b id="wie"></b></span><button id="uit">Afmelden</button><span class="teller" id="teller" style="margin:0"></span></div>
 <div class="grid" id="lijst"><p class="leeg">Even laden…</p></div>
+</div>
 </main>
 <div class="zoom" id="zoom"><img alt="Foto groot"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
-const N8N = 'https://wopariemst1.app.n8n.cloud/webhook/';
-const K = (() => { let k = new URLSearchParams(location.search).get('k') || ''; try { if (k) localStorage.setItem('wopa_k', k); else k = localStorage.getItem('wopa_k') || ''; } catch (e) {} if (k && k.length === 23 && !k.endsWith('_')) { k += '_'; try { localStorage.setItem('wopa_k', k); } catch (e) {} } return k; })();
+// SWIFT praat hier rechtstreeks met de database (login), zonder n8n-executions
+const SB_URL = 'https://huixfplyxwxwwluxjsdu.supabase.co';
+const SB_KEY = '__SB_KEY__';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-try { const w = localStorage.getItem('wopa_who'); if (w && [...$('who').options].some(o => o.value === w)) $('who').value = w; } catch (e) {}
-$('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
 function fout(t) { const el = $('rfout'); el.textContent = t || ''; el.style.display = t ? 'block' : 'none'; }
-async function post(path, body) {
-  if (!K) throw new Error('toegangscode ontbreekt in deze browser. Open de link met de code één keer.');
-  const r = await fetch(N8N + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) });
-  if (!r.ok) throw new Error('fout ' + r.status);
-  return r.json();
+const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+async function rpc(fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; }
+let ik = null;
+
+async function start() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { toonLogin(); return; }
+  try { ik = await rpc('swift_ik'); } catch (e) { toonLogin('Aanmelden lukte niet: ' + e.message); return; }
+  if (!ik || !ik.ok) { await sb.auth.signOut(); toonLogin((ik && ik.fout) || 'Geen toegang.'); return; }
+  $('login').style.display = 'none'; $('app').style.display = 'block';
+  $('wie').textContent = ik.naam;
+  laad();
 }
+function toonLogin(msg) { $('app').style.display = 'none'; $('login').style.display = 'block'; $('lfout').textContent = msg || ''; }
+$('lform').addEventListener('submit', async e => {
+  e.preventDefault(); $('lknop').disabled = true; $('lfout').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('lmail').value.trim(), password: $('lpw').value });
+  $('lknop').disabled = false;
+  if (error) { $('lfout').textContent = 'Aanmelden lukte niet: ' + (error.message === 'Invalid login credentials' ? 'e-mail of wachtwoord klopt niet' : error.message); return; }
+  $('lpw').value = ''; start();
+});
+$('uit').addEventListener('click', async () => { await sb.auth.signOut(); fotos = []; toonLogin('Je bent afgemeld.'); });
+
 let fotos = [];
 async function laad() {
   $('laad').disabled = true;
-  try { const d = await post('magazijn-ronde', { actie: 'lijst' }); fotos = (d && d.fotos) || []; fout(''); teken(); }
-  catch (e) { fout('Laden lukte niet: ' + e.message); }
+  try {
+    const d = await rpc('swift_ronde_lijst'); fotos = (d && d.fotos) || [];
+    const paden = fotos.map(f => f.pad);
+    if (paden.length) {
+      const { data, error } = await sb.storage.from('artikel-fotos').createSignedUrls(paden, 7200);
+      if (error) throw new Error('foto-links: ' + error.message);
+      const m = {}; (data || []).forEach(x => { if (x.signedUrl) m[x.path] = x.signedUrl; });
+      fotos.forEach(f => f.url = m[f.pad] || '');
+    }
+    fout(''); teken();
+  } catch (e) { fout('Laden lukte niet: ' + e.message); }
   finally { $('laad').disabled = false; }
 }
 function teken() {
   $('teller').innerHTML = '<b>' + fotos.length + '</b>&nbsp;foto\'s te koppelen' + (fotos.length >= 150 ? ' (de eerste 150)' : '');
   $('lijst').innerHTML = fotos.length ? fotos.map(f => {
-    const vs = (f.voorstellen || []).map((r, i) => '<div class="v"><span><span class="o">' + esc(r.omschrijving) + '</span><br><span class="c">' + esc(r.code) + (r.zekerheid ? ' · ' + esc(r.zekerheid) + '% zeker' : '') + '</span></span><button class="' + (i === 0 ? 'n' : '') + '" data-a="kies" data-id="' + f.id + '" data-i="' + i + '">Dit is het</button></div>').join('');
+    const vs = (f.voorstellen || []).map((r, i) => '<div class="v"><span><span class="o">' + esc(r.omschrijving) + '</span><br><span class="c">' + esc(r.code) + (r.zekerheid ? ' · ' + esc(r.zekerheid) + '% zeker' : '') + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</span></span><button class="' + (i === 0 ? 'n' : '') + '" data-a="kies" data-id="' + f.id + '" data-i="' + i + '">Dit is het</button></div>').join('');
     const info = [f.wat ? 'Dit lijkt: ' + f.wat : '', f.gelezen ? 'Gelezen: ' + f.gelezen : ''].filter(Boolean).join(' · ');
     return '<div class="pk" id="f' + f.id + '"><img src="' + esc(f.url || '') + '" alt="Foto" loading="lazy" data-a="zoom"><div class="in"><div class="st">' + (vs ? 'Welk artikel is dit?' : 'Niets herkend, zoek zelf') + '</div><div class="gel">' + esc(info) + '</div><div class="gel">' + esc((f.door || '') + (f.tijd ? ' · ' + f.tijd : '')) + '</div>' + vs +
       (f.gekoppeld && f.gekoppeld.length ? '<div class="gel" style="color:var(--ok);font-weight:700">✓ Gekoppeld: ' + esc(f.gekoppeld.join(', ')) + '</div>' : '') +
       '<label class="gel" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-meer="' + f.id + '"' + (f.meer ? ' checked' : '') + ' style="width:20px;height:20px">Meerdere artikels op deze foto</label>' +
       '<form class="rij" data-id="' + f.id + '"><input placeholder="Ander artikel zoeken (naam of code)" value="' + esc(f.zelf || '') + '"><button>Zoeken</button></form><div class="acts">' + (f.gekoppeld && f.gekoppeld.length ? '<button data-a="klaar" data-id="' + f.id + '" style="background:var(--ok);color:#fff;border:0;font-weight:700">✓ Klaar met deze foto</button>' : '') + '<button data-a="wis" data-id="' + f.id + '">' + (f.gekoppeld && f.gekoppeld.length ? 'Verbergen' : 'Overslaan en wissen') + '</button></div></div></div>';
-  }).join('') : '<p class="leeg">Alles is gekoppeld 🎉 Nieuwe foto\'s van de fotoronde verschijnen hier vanzelf als je op Vernieuwen tikt.</p>';
+  }).join('') : '<p class="leeg">Alles is gekoppeld 🎉 Nieuwe foto\'s van de fotoronde verschijnen hier als je op Vernieuwen tikt.</p>';
 }
-async function naarB64(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error('foto ophalen lukte niet (' + r.status + '), tik op Vernieuwen');
-  const b = await r.blob();
-  return await new Promise((ok, nok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = () => nok(fr.error); fr.readAsDataURL(b); });
-}
-function herteken(id) { const y = window.scrollY; teken(); window.scrollTo(0, y); }
+function herteken() { const y = window.scrollY; teken(); window.scrollTo(0, y); }
 function weg(id) { fotos = fotos.filter(x => x.id !== id); const el = $('f' + id); if (el) el.remove(); $('teller').innerHTML = '<b>' + fotos.length + '</b>&nbsp;foto\'s te koppelen'; if (!fotos.length) teken(); }
+$('lijst').addEventListener('change', e => { const id = e.target.dataset && e.target.dataset.meer; if (!id) return; const f = fotos.find(x => x.id === id); if (f) f.meer = e.target.checked; });
 $('lijst').addEventListener('submit', async e => {
   e.preventDefault();
   const form = e.target, id = form.dataset.id, q = form.querySelector('input').value.trim();
   if (q.length < 2) return;
   const f = fotos.find(x => x.id === id); if (!f) return;
   const bt = form.querySelector('button'); bt.disabled = true;
-  try { const z = await post('magazijn-zoek', { q }); f.q = z.q; f.zoek_id = z.zoek_id; f.voorstellen = (z.resultaten || []).slice(0, 8); f.zelf = q; const y = window.scrollY; teken(); window.scrollTo(0, y); }
+  try { const z = await rpc('swift_zoek', { p_q: q }); f.voorstellen = ((z && z.resultaten) || []).slice(0, 8); f.zelf = q; herteken(); if (!f.voorstellen.length) toast('Niets gevonden voor "' + q + '".'); }
   catch (err) { bt.disabled = false; toast('Zoeken lukte niet: ' + err.message); }
 });
-$('lijst').addEventListener('change', e => { const id = e.target.dataset && e.target.dataset.meer; if (!id) return; const f = fotos.find(x => x.id === id); if (f) f.meer = e.target.checked; });
 $('lijst').addEventListener('click', async e => {
   const t = e.target;
   if (t.dataset && t.dataset.a === 'zoom') { $('zoom').querySelector('img').src = t.src; $('zoom').style.display = 'flex'; return; }
   const b = t.closest('button[data-a]'); if (!b) return;
   const id = b.dataset.id; const f = fotos.find(x => x.id === id); if (!f) return;
-  if (b.dataset.a === 'klaar') {
+  if (b.dataset.a === 'klaar' || (b.dataset.a === 'wis' && f.gekoppeld && f.gekoppeld.length)) {
     b.disabled = true;
-    try { await post('magazijn-ronde', { actie: 'klaar', id: Number(id), exact_id: f.laatste || null, naam: $('who').value }); weg(id); toast('Foto afgewerkt.'); }
+    try { await rpc('swift_ronde_zet', { p_id: Number(id), p_status: 'gekoppeld' }); weg(id); toast('Foto afgewerkt.'); }
     catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
     return;
   }
   if (b.dataset.a === 'wis') {
-    if (f.gekoppeld && f.gekoppeld.length) { try { await post('magazijn-ronde', { actie: 'klaar', id: Number(id), exact_id: f.laatste || null, naam: $('who').value }); } catch (err) {} weg(id); return; }
     if (!confirm('Deze foto wissen?')) return;
     b.disabled = true;
-    try { await post('magazijn-ronde', { actie: 'wis', id: Number(id), naam: $('who').value }); weg(id); }
+    try { await rpc('swift_ronde_zet', { p_id: Number(id), p_status: 'gewist' }); weg(id); }
     catch (err) { b.disabled = false; toast('Wissen lukte niet: ' + err.message); }
     return;
   }
   const r = (f.voorstellen || [])[Number(b.dataset.i)]; if (!r) return;
   const kaart = $('f' + id); kaart.querySelectorAll('button').forEach(x => x.disabled = true); b.textContent = 'Bezig…';
   try {
-    if (!f.b64) f.b64 = await naarB64(f.url);
-    const d = await post('magazijn-bevestig', { q: f.q || r.code, zoek_id: f.zoek_id || null, exact_id: r.exact_id, naam: $('who').value, foto: f.b64, gelezen: f.gelezen || '', soort: 'herkenning' });
-    f.gekoppeld = (f.gekoppeld || []).concat(r.code); f.laatste = r.exact_id;
-    if (f.meer) { herteken(id); toast('Gekoppeld aan ' + r.code + '. Koppel het volgende artikel, of tik op Klaar.'); }
-    else {
-      await post('magazijn-ronde', { actie: 'klaar', id: Number(id), exact_id: r.exact_id, naam: $('who').value });
-      weg(id);
-      toast((d && d.inleren ? 'Gekoppeld aan ' : 'Voorstel genoteerd voor ') + r.code + '.');
-    }
+    const d = await rpc('swift_ronde_koppel', { p_id: Number(id), p_exact: r.exact_id, p_afwerken: !f.meer });
+    f.gekoppeld = (f.gekoppeld || []).concat(r.code);
+    if (f.meer) { herteken(); toast('Gekoppeld aan ' + r.code + '. Koppel het volgende artikel, of tik op Klaar.'); }
+    else { weg(id); toast((d && d.inleren ? 'Gekoppeld aan ' : 'Voorstel genoteerd voor ') + r.code + '.'); }
   } catch (err) { kaart.querySelectorAll('button').forEach(x => x.disabled = false); b.textContent = 'Dit is het'; toast('Koppelen lukte niet: ' + err.message); }
 });
 $('zoom').addEventListener('click', () => $('zoom').style.display = 'none');
 $('laad').addEventListener('click', laad);
-laad();
+start();
 }
 </script>
 <script src="nav.js"></script>
