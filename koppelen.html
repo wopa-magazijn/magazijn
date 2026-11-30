@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koppelen – SWIFT</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e8590c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Magazijn">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--acc:#e8590c;--ok:light-dark(#1f7a3d,#5fd38a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 90px}
+h1{font-size:30px;line-height:1.1;margin:4px 0}
+.sub{color:var(--mute);font-size:15px;margin:0 0 14px}
+.who{display:flex;gap:8px;align-items:center;margin-bottom:12px;font-size:15px;color:var(--mute)}
+select,button,input{font:inherit;font-size:17px}
+select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.big{width:100%;min-height:64px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:700;font-size:20px;cursor:pointer}
+.teller{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;font-size:15px;color:var(--mute)}
+.teller b{color:var(--ink)}
+.kaart{border:1px solid var(--line);border-radius:14px;margin-top:12px;overflow:hidden;background:var(--card)}
+.kop{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:12px}
+.kop img{width:96px;height:96px;object-fit:cover;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.gel{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.st{font-weight:700}
+.vs{display:grid;gap:6px;padding:0 12px 12px}
+.v{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.v .o{font-weight:600;line-height:1.3}
+.v .c{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.v button{min-height:44px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700;padding:0 12px;cursor:pointer}
+.rij{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.rij input{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+.rij button,.acts button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;cursor:pointer}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
+.leeg{color:var(--mute);font-size:15px;margin-top:16px}
+a{color:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),1fr));gap:14px}
+.pk{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;display:grid;grid-template-columns:220px minmax(0,1fr)}
+.pk img{width:220px;height:100%;min-height:220px;max-height:320px;object-fit:contain;background:#fff;cursor:zoom-in}
+.pk .in{padding:12px;display:grid;gap:8px;align-content:start}
+@media(max-width:560px){.pk{grid-template-columns:1fr}.pk img{width:100%;height:240px}}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.bar button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer;font-weight:600}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:60;cursor:zoom-out}
+.zoom img{max-width:96vw;max-height:94vh}
+.v button.n{background:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<h1>🔗 Foto's koppelen</h1>
+<p class="sub">Hier staan de foto's van de fotoronde die nog aan een artikel gekoppeld moeten worden. Tik per foto op het juiste artikel, of zoek zelf een ander. Klopt er niets, dan wis je de foto.</p>
+<div class="who"><label for="who">Wie ben je?</label>
+<select id="who"><option>Frederik Steegen</option><option>Walter</option></select></div>
+<div id="rfout" style="display:none;background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:8px 0;font-size:15px;font-weight:600"></div>
+<div class="bar"><button id="laad">↻ Vernieuwen</button><span class="teller" id="teller" style="margin:0"></span></div>
+<div class="grid" id="lijst"><p class="leeg">Even laden…</p></div>
+</main>
+<div class="zoom" id="zoom"><img alt="Foto groot"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const N8N = 'https://wopariemst1.app.n8n.cloud/webhook/';
+const K = (() => { let k = new URLSearchParams(location.search).get('k') || ''; try { if (k) localStorage.setItem('wopa_k', k); else k = localStorage.getItem('wopa_k') || ''; } catch (e) {} if (k && k.length === 23 && !k.endsWith('_')) { k += '_'; try { localStorage.setItem('wopa_k', k); } catch (e) {} } return k; })();
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+try { const w = localStorage.getItem('wopa_who'); if (w && [...$('who').options].some(o => o.value === w)) $('who').value = w; } catch (e) {}
+$('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
+function fout(t) { const el = $('rfout'); el.textContent = t || ''; el.style.display = t ? 'block' : 'none'; }
+async function post(path, body) {
+  if (!K) throw new Error('toegangscode ontbreekt in deze browser. Open de link met de code één keer.');
+  const r = await fetch(N8N + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) });
+  if (!r.ok) throw new Error('fout ' + r.status);
+  return r.json();
+}
+let fotos = [];
+async function laad() {
+  $('laad').disabled = true;
+  try { const d = await post('magazijn-ronde', { actie: 'lijst' }); fotos = (d && d.fotos) || []; fout(''); teken(); }
+  catch (e) { fout('Laden lukte niet: ' + e.message); }
+  finally { $('laad').disabled = false; }
+}
+function teken() {
+  $('teller').innerHTML = '<b>' + fotos.length + '</b>&nbsp;foto\'s te koppelen' + (fotos.length >= 150 ? ' (de eerste 150)' : '');
+  $('lijst').innerHTML = fotos.length ? fotos.map(f => {
+    const vs = (f.voorstellen || []).map((r, i) => '<div class="v"><span><span class="o">' + esc(r.omschrijving) + '</span><br><span class="c">' + esc(r.code) + (r.zekerheid ? ' · ' + esc(r.zekerheid) + '% zeker' : '') + '</span></span><button class="' + (i === 0 ? 'n' : '') + '" data-a="kies" data-id="' + f.id + '" data-i="' + i + '">Dit is het</button></div>').join('');
+    const info = [f.wat ? 'Dit lijkt: ' + f.wat : '', f.gelezen ? 'Gelezen: ' + f.gelezen : ''].filter(Boolean).join(' · ');
+    return '<div class="pk" id="f' + f.id + '"><img src="' + esc(f.url || '') + '" alt="Foto" loading="lazy" data-a="zoom"><div class="in"><div class="st">' + (vs ? 'Welk artikel is dit?' : 'Niets herkend, zoek zelf') + '</div><div class="gel">' + esc(info) + '</div><div class="gel">' + esc((f.door || '') + (f.tijd ? ' · ' + f.tijd : '')) + '</div>' + vs +
+      '<form class="rij" data-id="' + f.id + '"><input placeholder="Ander artikel zoeken (naam of code)" value="' + esc(f.zelf || '') + '"><button>Zoeken</button></form><div class="acts"><button data-a="wis" data-id="' + f.id + '">Overslaan en wissen</button></div></div></div>';
+  }).join('') : '<p class="leeg">Alles is gekoppeld 🎉 Nieuwe foto\'s van de fotoronde verschijnen hier vanzelf als je op Vernieuwen tikt.</p>';
+}
+async function naarB64(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error('foto ophalen lukte niet (' + r.status + '), tik op Vernieuwen');
+  const b = await r.blob();
+  return await new Promise((ok, nok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = () => nok(fr.error); fr.readAsDataURL(b); });
+}
+function weg(id) { fotos = fotos.filter(x => x.id !== id); const el = $('f' + id); if (el) el.remove(); $('teller').innerHTML = '<b>' + fotos.length + '</b>&nbsp;foto\'s te koppelen'; if (!fotos.length) teken(); }
+$('lijst').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, id = form.dataset.id, q = form.querySelector('input').value.trim();
+  if (q.length < 2) return;
+  const f = fotos.find(x => x.id === id); if (!f) return;
+  const bt = form.querySelector('button'); bt.disabled = true;
+  try { const z = await post('magazijn-zoek', { q }); f.q = z.q; f.zoek_id = z.zoek_id; f.voorstellen = (z.resultaten || []).slice(0, 8); f.zelf = q; const y = window.scrollY; teken(); window.scrollTo(0, y); }
+  catch (err) { bt.disabled = false; toast('Zoeken lukte niet: ' + err.message); }
+});
+$('lijst').addEventListener('click', async e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.a === 'zoom') { $('zoom').querySelector('img').src = t.src; $('zoom').style.display = 'flex'; return; }
+  const b = t.closest('button[data-a]'); if (!b) return;
+  const id = b.dataset.id; const f = fotos.find(x => x.id === id); if (!f) return;
+  if (b.dataset.a === 'wis') {
+    if (!confirm('Deze foto wissen?')) return;
+    b.disabled = true;
+    try { await post('magazijn-ronde', { actie: 'wis', id: Number(id), naam: $('who').value }); weg(id); }
+    catch (err) { b.disabled = false; toast('Wissen lukte niet: ' + err.message); }
+    return;
+  }
+  const r = (f.voorstellen || [])[Number(b.dataset.i)]; if (!r) return;
+  const kaart = $('f' + id); kaart.querySelectorAll('button').forEach(x => x.disabled = true); b.textContent = 'Bezig…';
+  try {
+    const foto = await naarB64(f.url);
+    const d = await post('magazijn-bevestig', { q: f.q || r.code, zoek_id: f.zoek_id || null, exact_id: r.exact_id, naam: $('who').value, foto, gelezen: f.gelezen || '' });
+    await post('magazijn-ronde', { actie: 'klaar', id: Number(id), exact_id: r.exact_id, naam: $('who').value });
+    weg(id);
+    toast((d && d.inleren ? 'Gekoppeld aan ' : 'Voorstel genoteerd voor ') + r.code + (d && d.foto ? ', met foto.' : '.'));
+  } catch (err) { kaart.querySelectorAll('button').forEach(x => x.disabled = false); b.textContent = 'Dit is het'; toast('Koppelen lukte niet: ' + err.message); }
+});
+$('zoom').addEventListener('click', () => $('zoom').style.display = 'none');
+$('laad').addEventListener('click', laad);
+laad();
+}
+</script>
+<script src="nav.js"></script>
+</body>
+</html>

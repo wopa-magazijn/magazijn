@@ -50,6 +50,7 @@ a{color:inherit}
 <p class="sub">Loop door het magazijn en trek foto's van etiketten, zoveel je wil. Ze worden op de gsm bewaard (ook zonder netwerk) en op de achtergrond gelezen. Daarna tik je per foto het juiste artikel aan. <a id="terug" href="./">Naar zoeken</a></p>
 <div class="who"><label for="who">Wie ben je?</label>
 <select id="who"><option>Frederik Steegen</option><option>Walter</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option></select></div>
+<label style="display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:15px;cursor:pointer"><input type="checkbox" id="pc" style="width:24px;height:24px;margin-top:2px;flex:none"><span><b>Koppelen doe ik later op de pc</b><br><span style="color:var(--mute)">Gelezen foto's gaan vanzelf naar het scherm 🔗 Koppelen en verdwijnen dan van deze gsm.</span></span></label>
 <button class="big" id="cam">📷 Foto trekken</button>
 <input type="file" id="foto" accept="image/*" capture="environment" hidden>
 <div id="rfout" style="display:none;background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:8px 0;font-size:15px;font-weight:600"></div>
@@ -66,6 +67,10 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 $('terug').href = './?k=' + encodeURIComponent(K);
 try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } catch (e) {}
+const PC = () => $('pc').checked;
+try { $('pc').checked = localStorage.getItem('wopa_ronde_pc') !== '0'; } catch (e) { $('pc').checked = true; }
+$('pc').addEventListener('change', () => { try { localStorage.setItem('wopa_ronde_pc', PC() ? '1' : '0'); } catch (e) {} fouten = 0; gestopt = false; toonFout(''); teken(); verwerk(); });
+let naarPc = 0; try { naarPc = Number(localStorage.getItem('wopa_ronde_naarpc')) || 0; } catch (e) {}
 $('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
 async function post(path, body) {
@@ -116,15 +121,26 @@ async function verwerk() {
   bezig = true;
   try {
     for (const f of await alle()) {
-      if (f.status !== 'wacht') continue;
+      if (f.status !== 'wacht' && !(f.status === 'klaar' && PC())) continue;
+      let weg = false;
       try {
-        const d = await post('magazijn-foto', { foto: f.foto, mime: 'image/jpeg' });
-        f.gelezen = d.gelezen || ''; f.wat = d.wat || ''; f.tekst = d.tekst || '';
-        if (f.tekst) { const z = await post('magazijn-zoek', { q: f.tekst }); f.q = z.q; f.zoek_id = z.zoek_id; f.voorstellen = (z.resultaten || []).slice(0, 3); }
-        else f.voorstellen = [];
-        f.status = 'klaar'; delete f.fout; fouten = 0; toonFout('');
+        if (f.status === 'wacht') {
+          const d = await post('magazijn-foto', { foto: f.foto, mime: 'image/jpeg' });
+          f.gelezen = d.gelezen || ''; f.wat = d.wat || ''; f.tekst = d.tekst || '';
+          if (f.tekst) { const z = await post('magazijn-zoek', { q: f.tekst }); f.q = z.q; f.zoek_id = z.zoek_id; f.voorstellen = (z.resultaten || []).slice(0, 5); }
+          else f.voorstellen = [];
+          f.status = 'klaar'; await bewaar(f);
+        }
+        if (PC()) {
+          // naar de pc sturen; pas wissen van de gsm als de server bevestigt dat hij bewaard is
+          const u = await post('magazijn-ronde-bewaar', { foto: f.foto, naam: $('who').value, gelezen: f.gelezen || '', wat: f.wat || '', q: f.q || '', zoek_id: f.zoek_id || '', voorstellen: f.voorstellen || [] });
+          if (!u || !(u.ok || u.id)) throw new Error('niet bewaard op de server');
+          await wis(f.id); weg = true; naarPc++; try { localStorage.setItem('wopa_ronde_naarpc', String(naarPc)); } catch (e) {}
+        }
+        delete f.fout; fouten = 0; toonFout('');
       } catch (e) { f.fout = String(e.message || e); fouten++; }
-      await bewaar(f); await teken();
+      if (!weg) await bewaar(f);
+      await teken();
       if (f.fout) {
         // bij herhaalde fouten stoppen we, zodat er geen reeks foutmeldingen ontstaat; foto's blijven veilig op de gsm
         if (fouten >= 3 || /ontbreekt|500|403/.test(f.fout)) { gestopt = true; toonFout('Foto\'s lezen lukt even niet (' + f.fout + '). Je foto\'s blijven veilig op deze gsm. Trek gerust verder foto\'s.'); }
@@ -139,9 +155,10 @@ setInterval(verwerk, 30000);
 async function teken() {
   const l = await alle();
   const w = l.filter(f => f.status === 'wacht').length, k = l.filter(f => f.status === 'klaar').length;
-  $('teller').innerHTML = '<span><b>' + l.length + '</b> foto\'s op deze gsm</span><span>· <b>' + w + '</b> nog te lezen</span><span>· <b>' + k + '</b> klaar om te koppelen</span>' + (navigator.onLine ? '' : '<span>· geen netwerk, ik lees ze later</span>');
+  $('teller').innerHTML = '<span><b>' + l.length + '</b> foto\'s op deze gsm</span><span>· <b>' + w + '</b> nog te lezen</span>' + (PC() ? '<span>· <b>' + k + '</b> nog door te sturen</span><span>· <b>' + naarPc + '</b> al naar de pc</span>' : '<span>· <b>' + k + '</b> klaar om te koppelen</span>') + (navigator.onLine ? '' : '<span>· geen netwerk, ik lees ze later</span>');
   $('lijst').innerHTML = l.length ? l.map(f => {
     const kop = '<div class="kop"><img src="data:image/jpeg;base64,' + f.foto + '" alt="Foto"><div><div class="st">' + (f.status === 'wacht' ? 'Nog te lezen…' : (f.voorstellen && f.voorstellen.length ? 'Welk artikel is dit?' : 'Niets herkend')) + '</div><div class="gel">' + esc([f.wat ? 'Dit lijkt: ' + f.wat : '', f.gelezen ? 'Gelezen: ' + f.gelezen : ''].filter(Boolean).join(' · ')) + '</div></div></div>';
+    if (PC()) return '<div class="kaart">' + kop + '<div class="vs"><div class="gel">' + (f.fout ? 'Wacht op netwerk…' : (f.status === 'wacht' ? 'Wordt gelezen en daarna naar de pc gestuurd.' : 'Wordt naar de pc gestuurd…')) + '</div><div class="acts"><button data-a="wis" data-id="' + f.id + '">Wissen</button></div></div></div>';
     const vs = (f.voorstellen || []).map((r, i) => '<div class="v"><span><span class="o">' + esc(r.omschrijving) + '</span><br><span class="c">' + esc(r.code) + ' · ' + esc(Math.round(Number(r.zekerheid) || 0)) + '% zeker</span></span><button data-a="kies" data-id="' + f.id + '" data-i="' + i + '">Dit is het</button></div>').join('');
     const zoek = f.status === 'klaar' ? '<form class="rij" data-id="' + f.id + '"><input placeholder="Ander artikel zoeken" value="' + esc(f.zelf || '') + '"><button>Zoeken</button></form>' : '';
     return '<div class="kaart">' + kop + '<div class="vs">' + vs + zoek + '<div class="acts"><button data-a="wis" data-id="' + f.id + '">Overslaan en wissen</button></div></div></div>';
