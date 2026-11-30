@@ -85,7 +85,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;gap:8px}
 <p class="gelezen" id="gel"></p>
 <div class="res" id="res"></div>
 <div id="alle"></div>
-<p class="note"><a id="ro" href="ronde.html">📸 Fotoronde</a>: veel etiketten na elkaar fotograferen en daarna koppelen · <a id="wl" href="werklijst.html">✅ Werklijst</a>: voorstellen nakijken en goedkeuren · <a id="fb" href="fotos.html">🗂️ Artikels beheren</a>: foto's, namen en categorieën (voor Frederik en Walter)</p>
+<p class="note"><a id="ui" href="uitgifte.html">🧾 Uitgifte</a>: artikels meegeven en een bon afdrukken · <a id="ro" href="ronde.html">📸 Fotoronde</a>: veel etiketten na elkaar fotograferen en daarna koppelen · <a id="wl" href="werklijst.html">✅ Werklijst</a>: voorstellen nakijken en goedkeuren · <a id="fb" href="fotos.html">🗂️ Artikels beheren</a>: foto's, namen en categorieën (voor Frederik en Walter)</p>
 <p class="note">Exact Online wordt alleen gelezen. Wat je bevestigt, wordt bewaard in de eigen database van het magazijnsysteem.</p>
 </main>
 <div class="toast" id="toast"></div>
@@ -99,6 +99,7 @@ let last = null, lastFoto = null, lastGel = '';
 $('fb').href = 'fotos.html?k=' + encodeURIComponent(K);
 $('wl').href = 'werklijst.html?k=' + encodeURIComponent(K);
 $('ro').href = 'ronde.html?k=' + encodeURIComponent(K);
+$('ui').href = 'uitgifte.html?k=' + encodeURIComponent(K);
 try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } catch (e) {}
 $('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
