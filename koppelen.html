@@ -51,13 +51,14 @@ a{color:inherit}
 .bar button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer;font-weight:600}
 .zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:60;cursor:zoom-out}
 .zoom img{max-width:96vw;max-height:94vh}
+:root{--ok:light-dark(#1f7a3d,#5fd38a)}
 .v button.n{background:var(--acc)}
 </style>
 </head>
 <body>
 <main>
 <h1>🔗 Foto's koppelen</h1>
-<p class="sub">Hier staan de foto's van de fotoronde die nog aan een artikel gekoppeld moeten worden. Tik per foto op het juiste artikel, of zoek zelf een ander. Klopt er niets, dan wis je de foto.</p>
+<p class="sub">Foto's van de fotoronde. Ze dienen alleen om artikels te leren herkennen; ze worden <b>nooit hoofdfoto</b>. Tik op het juiste artikel of zoek zelf een ander. Staan er meerdere artikels op 1 foto, vink dan <b>Meerdere artikels</b> aan en koppel ze één voor één. Klopt er niets, wis de foto.</p>
 <div class="who"><label for="who">Wie ben je?</label>
 <select id="who"><option>Frederik Steegen</option><option>Walter</option></select></div>
 <div id="rfout" style="display:none;background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:8px 0;font-size:15px;font-weight:600"></div>
@@ -95,7 +96,9 @@ function teken() {
     const vs = (f.voorstellen || []).map((r, i) => '<div class="v"><span><span class="o">' + esc(r.omschrijving) + '</span><br><span class="c">' + esc(r.code) + (r.zekerheid ? ' · ' + esc(r.zekerheid) + '% zeker' : '') + '</span></span><button class="' + (i === 0 ? 'n' : '') + '" data-a="kies" data-id="' + f.id + '" data-i="' + i + '">Dit is het</button></div>').join('');
     const info = [f.wat ? 'Dit lijkt: ' + f.wat : '', f.gelezen ? 'Gelezen: ' + f.gelezen : ''].filter(Boolean).join(' · ');
     return '<div class="pk" id="f' + f.id + '"><img src="' + esc(f.url || '') + '" alt="Foto" loading="lazy" data-a="zoom"><div class="in"><div class="st">' + (vs ? 'Welk artikel is dit?' : 'Niets herkend, zoek zelf') + '</div><div class="gel">' + esc(info) + '</div><div class="gel">' + esc((f.door || '') + (f.tijd ? ' · ' + f.tijd : '')) + '</div>' + vs +
-      '<form class="rij" data-id="' + f.id + '"><input placeholder="Ander artikel zoeken (naam of code)" value="' + esc(f.zelf || '') + '"><button>Zoeken</button></form><div class="acts"><button data-a="wis" data-id="' + f.id + '">Overslaan en wissen</button></div></div></div>';
+      (f.gekoppeld && f.gekoppeld.length ? '<div class="gel" style="color:var(--ok);font-weight:700">✓ Gekoppeld: ' + esc(f.gekoppeld.join(', ')) + '</div>' : '') +
+      '<label class="gel" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-meer="' + f.id + '"' + (f.meer ? ' checked' : '') + ' style="width:20px;height:20px">Meerdere artikels op deze foto</label>' +
+      '<form class="rij" data-id="' + f.id + '"><input placeholder="Ander artikel zoeken (naam of code)" value="' + esc(f.zelf || '') + '"><button>Zoeken</button></form><div class="acts">' + (f.gekoppeld && f.gekoppeld.length ? '<button data-a="klaar" data-id="' + f.id + '" style="background:var(--ok);color:#fff;border:0;font-weight:700">✓ Klaar met deze foto</button>' : '') + '<button data-a="wis" data-id="' + f.id + '">' + (f.gekoppeld && f.gekoppeld.length ? 'Verbergen' : 'Overslaan en wissen') + '</button></div></div></div>';
   }).join('') : '<p class="leeg">Alles is gekoppeld 🎉 Nieuwe foto\'s van de fotoronde verschijnen hier vanzelf als je op Vernieuwen tikt.</p>';
 }
 async function naarB64(url) {
@@ -103,6 +106,7 @@ async function naarB64(url) {
   const b = await r.blob();
   return await new Promise((ok, nok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = () => nok(fr.error); fr.readAsDataURL(b); });
 }
+function herteken(id) { const y = window.scrollY; teken(); window.scrollTo(0, y); }
 function weg(id) { fotos = fotos.filter(x => x.id !== id); const el = $('f' + id); if (el) el.remove(); $('teller').innerHTML = '<b>' + fotos.length + '</b>&nbsp;foto\'s te koppelen'; if (!fotos.length) teken(); }
 $('lijst').addEventListener('submit', async e => {
   e.preventDefault();
@@ -113,12 +117,20 @@ $('lijst').addEventListener('submit', async e => {
   try { const z = await post('magazijn-zoek', { q }); f.q = z.q; f.zoek_id = z.zoek_id; f.voorstellen = (z.resultaten || []).slice(0, 8); f.zelf = q; const y = window.scrollY; teken(); window.scrollTo(0, y); }
   catch (err) { bt.disabled = false; toast('Zoeken lukte niet: ' + err.message); }
 });
+$('lijst').addEventListener('change', e => { const id = e.target.dataset && e.target.dataset.meer; if (!id) return; const f = fotos.find(x => x.id === id); if (f) f.meer = e.target.checked; });
 $('lijst').addEventListener('click', async e => {
   const t = e.target;
   if (t.dataset && t.dataset.a === 'zoom') { $('zoom').querySelector('img').src = t.src; $('zoom').style.display = 'flex'; return; }
   const b = t.closest('button[data-a]'); if (!b) return;
   const id = b.dataset.id; const f = fotos.find(x => x.id === id); if (!f) return;
+  if (b.dataset.a === 'klaar') {
+    b.disabled = true;
+    try { await post('magazijn-ronde', { actie: 'klaar', id: Number(id), exact_id: f.laatste || null, naam: $('who').value }); weg(id); toast('Foto afgewerkt.'); }
+    catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
+    return;
+  }
   if (b.dataset.a === 'wis') {
+    if (f.gekoppeld && f.gekoppeld.length) { try { await post('magazijn-ronde', { actie: 'klaar', id: Number(id), exact_id: f.laatste || null, naam: $('who').value }); } catch (err) {} weg(id); return; }
     if (!confirm('Deze foto wissen?')) return;
     b.disabled = true;
     try { await post('magazijn-ronde', { actie: 'wis', id: Number(id), naam: $('who').value }); weg(id); }
@@ -128,11 +140,15 @@ $('lijst').addEventListener('click', async e => {
   const r = (f.voorstellen || [])[Number(b.dataset.i)]; if (!r) return;
   const kaart = $('f' + id); kaart.querySelectorAll('button').forEach(x => x.disabled = true); b.textContent = 'Bezig…';
   try {
-    const foto = await naarB64(f.url);
-    const d = await post('magazijn-bevestig', { q: f.q || r.code, zoek_id: f.zoek_id || null, exact_id: r.exact_id, naam: $('who').value, foto, gelezen: f.gelezen || '' });
-    await post('magazijn-ronde', { actie: 'klaar', id: Number(id), exact_id: r.exact_id, naam: $('who').value });
-    weg(id);
-    toast((d && d.inleren ? 'Gekoppeld aan ' : 'Voorstel genoteerd voor ') + r.code + (d && d.foto ? ', met foto.' : '.'));
+    if (!f.b64) f.b64 = await naarB64(f.url);
+    const d = await post('magazijn-bevestig', { q: f.q || r.code, zoek_id: f.zoek_id || null, exact_id: r.exact_id, naam: $('who').value, foto: f.b64, gelezen: f.gelezen || '', soort: 'herkenning' });
+    f.gekoppeld = (f.gekoppeld || []).concat(r.code); f.laatste = r.exact_id;
+    if (f.meer) { herteken(id); toast('Gekoppeld aan ' + r.code + '. Koppel het volgende artikel, of tik op Klaar.'); }
+    else {
+      await post('magazijn-ronde', { actie: 'klaar', id: Number(id), exact_id: r.exact_id, naam: $('who').value });
+      weg(id);
+      toast((d && d.inleren ? 'Gekoppeld aan ' : 'Voorstel genoteerd voor ') + r.code + '.');
+    }
   } catch (err) { kaart.querySelectorAll('button').forEach(x => x.disabled = false); b.textContent = 'Dit is het'; toast('Koppelen lukte niet: ' + err.message); }
 });
 $('zoom').addEventListener('click', () => $('zoom').style.display = 'none');
