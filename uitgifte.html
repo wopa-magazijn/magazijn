@@ -108,9 +108,12 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 </div>
 <div class="recent"><h2>Recente bonnen <small id="rtel"></small></h2><button class="btn" id="laad" style="width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line)">Toon recente bonnen</button><div id="rlijst"></div></div>
 <p class="note">Exact wordt niet aangeraakt. De bon wordt bewaard in de eigen database (voor later: nacalculatie per werf en controle "geboekt in Exact"). <a id="terug" href="index.html">← Zoeken</a></p>
+<p class="note"><button class="btn" id="qrknop" style="min-height:44px;background:var(--card);color:var(--ink);border:1px solid var(--line)">📱 Deze pagina openen op een andere gsm (QR-code)</button></p>
+<div id="qrvak" style="display:none;margin-top:10px;text-align:center"><div id="qr" style="display:inline-block;background:#fff;padding:12px;border-radius:12px"></div><p class="note">Scan deze code met de camera van de andere gsm. Daarna kent die gsm de toegang. Toon deze code alleen aan WOPA-collega's.</p></div>
 </main>
 <div id="bon"></div>
 <div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 {
 const K = (() => { let k = new URLSearchParams(location.search).get('k') || ''; try { if (k) localStorage.setItem('wopa_k', k); else k = localStorage.getItem('wopa_k') || ''; } catch (e) {} return k; })();
@@ -263,6 +266,12 @@ $('druk').addEventListener('click', async () => {
 });
 $('wis').addEventListener('click', () => { if (regels.length && !confirm('Alle regels wissen?')) return; regels = []; bewaar(); tekenLijst(); });
 tekenLijst();
+if (!K) $('qrknop').style.display = 'none';
+$('qrknop').addEventListener('click', () => {
+  const v = $('qrvak'); if (v.style.display === 'block') { v.style.display = 'none'; return; }
+  try { const q = qrcode(0, 'M'); q.addData(location.origin + location.pathname + '?k=' + encodeURIComponent(K)); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2 }); v.style.display = 'block'; }
+  catch (e) { toast('QR-code maken lukte niet.'); }
+});
 }
 </script>
 </body>
