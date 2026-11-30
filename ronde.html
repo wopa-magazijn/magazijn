@@ -125,14 +125,16 @@ async function verwerk() {
       let weg = false;
       try {
         if (f.status === 'wacht') {
-          const d = await post('magazijn-foto', { foto: f.foto, mime: 'image/jpeg' });
+          // lezen en zoeken in één keer (zoek: true): 1 n8n-uitvoering in plaats van 2
+          const d = await post('magazijn-foto', { foto: f.foto, mime: 'image/jpeg', zoek: true });
           f.gelezen = d.gelezen || ''; f.wat = d.wat || ''; f.tekst = d.tekst || '';
-          if (f.tekst) { const z = await post('magazijn-zoek', { q: f.tekst }); f.q = z.q; f.zoek_id = z.zoek_id; f.voorstellen = (z.resultaten || []).slice(0, 5); }
+          if (Array.isArray(d.resultaten)) { f.q = d.q; f.zoek_id = d.zoek_id; f.voorstellen = d.resultaten.slice(0, 5); }
+          else if (f.tekst) { const z = await post('magazijn-zoek', { q: f.tekst }); f.q = z.q; f.zoek_id = z.zoek_id; f.voorstellen = (z.resultaten || []).slice(0, 5); }
           else f.voorstellen = [];
           f.status = 'klaar'; await bewaar(f);
         }
-        if (PC()) {
-          // naar de pc sturen; pas wissen van de gsm als de server bevestigt dat hij bewaard is
+        if (PC() && !reeksKan) {
+          // oude manier (één per één), alleen als het reeks-adres op de server niet bestaat
           const u = await post('magazijn-ronde-bewaar', { foto: f.foto, naam: $('who').value, gelezen: f.gelezen || '', wat: f.wat || '', q: f.q || '', zoek_id: f.zoek_id || '', voorstellen: f.voorstellen || [] });
           if (!u || !(u.ok || u.id)) throw new Error('niet bewaard op de server');
           await wis(f.id); weg = true; naarPc++; try { localStorage.setItem('wopa_ronde_naarpc', String(naarPc)); } catch (e) {}
@@ -147,18 +149,53 @@ async function verwerk() {
         break;
       }
     }
+    for (let n = 0; n < 20 && PC() && reeksKan && !gestopt && await stuurReeks(); n++) {}
   } finally { bezig = false; }
 }
+// --- naar de pc sturen per reeks van max. 10 foto's: 1 n8n-uitvoering per reeks ---
+// We sturen pas als er 10 klaar zijn, of als er 2 minuten geen nieuwe foto bijkwam (of met de knop).
+// Een foto wordt pas van de gsm gewist als de server bevestigt dat hij bewaard is.
+let reeksKan = true, nuSturen = false;
+const REEKS = 10, RUST = 120000, MAXB = 6000000;
+async function stuurReeks() {
+  const l = await alle();
+  const klaar = l.filter(f => f.status === 'klaar').sort((a, b) => a.id - b.id);
+  if (!klaar.length) { nuSturen = false; return false; }
+  const nieuwste = Math.max(...l.map(f => f.id));
+  const rustig = !l.some(f => f.status === 'wacht') && Date.now() - nieuwste > RUST;
+  if (klaar.length < REEKS && !rustig && !nuSturen) return false;
+  const reeks = []; let grootte = 0;
+  for (const f of klaar) { if (reeks.length >= REEKS || (reeks.length && grootte + f.foto.length > MAXB)) break; reeks.push(f); grootte += f.foto.length; }
+  try {
+    const r = await fetch(N8N + 'magazijn-ronde-bewaar-reeks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: K, naam: $('who').value, fotos: reeks.map(f => ({ id: String(f.id), foto: f.foto, gelezen: f.gelezen || '', wat: f.wat || '', q: f.q || '', zoek_id: f.zoek_id || '', voorstellen: f.voorstellen || [] })) }) });
+    if (r.status === 404) { reeksKan = false; return false; }
+    if (!r.ok) throw new Error('fout ' + r.status);
+    const d = await r.json();
+    for (const id of (d.ok || [])) { await wis(Number(id)); naarPc++; }
+    try { localStorage.setItem('wopa_ronde_naarpc', String(naarPc)); } catch (e) {}
+    if (!(d.ok || []).length) throw new Error('niet bewaard op de server');
+    fouten = 0; toonFout('');
+    if (klaar.length - (d.ok || []).length <= 0) nuSturen = false;
+    await teken();
+    return (d.mis || []).length === 0;
+  } catch (e) {
+    fouten++;
+    if (fouten >= 3 || /500|403/.test(e.message)) { gestopt = true; toonFout('Doorsturen naar de pc lukt even niet (' + e.message + '). Je foto\'s blijven veilig op deze gsm.'); }
+  }
+  await teken();
+  return false;
+}
+document.addEventListener('click', e => { if (e.target && e.target.id === 'nusturen') { nuSturen = true; verwerk(); } });
 window.addEventListener('online', verwerk);
 setInterval(verwerk, 30000);
 
 async function teken() {
   const l = await alle();
   const w = l.filter(f => f.status === 'wacht').length, k = l.filter(f => f.status === 'klaar').length;
-  $('teller').innerHTML = '<span><b>' + l.length + '</b> foto\'s op deze gsm</span><span>· <b>' + w + '</b> nog te lezen</span>' + (PC() ? '<span>· <b>' + k + '</b> nog door te sturen</span><span>· <b>' + naarPc + '</b> al naar de pc</span>' : '<span>· <b>' + k + '</b> klaar om te koppelen</span>') + (navigator.onLine ? '' : '<span>· geen netwerk, ik lees ze later</span>');
+  $('teller').innerHTML = '<span><b>' + l.length + '</b> foto\'s op deze gsm</span><span>· <b>' + w + '</b> nog te lezen</span>' + (PC() ? '<span>· <b>' + k + '</b> nog door te sturen</span><span>· <b>' + naarPc + '</b> al naar de pc</span>' + (k ? ' <button id="nusturen" style="min-height:36px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font-weight:700;padding:0 10px">Nu doorsturen</button>' : '') : '<span>· <b>' + k + '</b> klaar om te koppelen</span>') + (navigator.onLine ? '' : '<span>· geen netwerk, ik lees ze later</span>');
   $('lijst').innerHTML = l.length ? l.map(f => {
     const kop = '<div class="kop"><img src="data:image/jpeg;base64,' + f.foto + '" alt="Foto"><div><div class="st">' + (f.status === 'wacht' ? 'Nog te lezen…' : (f.voorstellen && f.voorstellen.length ? 'Welk artikel is dit?' : 'Niets herkend')) + '</div><div class="gel">' + esc([f.wat ? 'Dit lijkt: ' + f.wat : '', f.gelezen ? 'Gelezen: ' + f.gelezen : ''].filter(Boolean).join(' · ')) + '</div></div></div>';
-    if (PC()) return '<div class="kaart">' + kop + '<div class="vs"><div class="gel">' + (f.fout ? 'Wacht op netwerk…' : (f.status === 'wacht' ? 'Wordt gelezen en daarna naar de pc gestuurd.' : 'Wordt naar de pc gestuurd…')) + '</div><div class="acts"><button data-a="wis" data-id="' + f.id + '">Wissen</button></div></div></div>';
+    if (PC()) return '<div class="kaart">' + kop + '<div class="vs"><div class="gel">' + (f.fout ? 'Wacht op netwerk…' : (f.status === 'wacht' ? 'Wordt gelezen en daarna naar de pc gestuurd.' : 'Gaat mee met de volgende reeks naar de pc (per 10, of na 2 minuten rust).')) + '</div><div class="acts"><button data-a="wis" data-id="' + f.id + '">Wissen</button></div></div></div>';
     const vs = (f.voorstellen || []).map((r, i) => '<div class="v"><span><span class="o">' + esc(r.omschrijving) + '</span><br><span class="c">' + esc(r.code) + ' · ' + esc(Math.round(Number(r.zekerheid) || 0)) + '% zeker</span></span><button data-a="kies" data-id="' + f.id + '" data-i="' + i + '">Dit is het</button></div>').join('');
     const zoek = f.status === 'klaar' ? '<form class="rij" data-id="' + f.id + '"><input placeholder="Ander artikel zoeken" value="' + esc(f.zelf || '') + '"><button>Zoeken</button></form>' : '';
     return '<div class="kaart">' + kop + '<div class="vs">' + vs + zoek + '<div class="acts"><button data-a="wis" data-id="' + f.id + '">Overslaan en wissen</button></div></div></div>';
