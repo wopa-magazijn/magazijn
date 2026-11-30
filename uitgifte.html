@@ -241,7 +241,7 @@ $('mic').addEventListener('click', async () => {
 function maakBon(b) {
   const regels = b.regels || [];
   const stuks = regels.reduce((t, r) => t + (Number(r.aantal) || 0), 0);
-  const klant = b.exact_klant || b.technieker;
+  const klant = b.exact_klant || klantVan(b.technieker) || (b.technieker + ' (nog geen klant in Exact!)');
   $('bon').innerHTML =
     '<img class="logo" src="wopa-logo-zw.png" alt="WOPA saving energy">' +
     '<div class="titel">UITGIFTEBON</div>' +
@@ -303,9 +303,11 @@ $('druk').addEventListener('click', async () => {
 $('wis').addEventListener('click', () => { if (regels.length && !confirm('Alle regels wissen?')) return; regels = []; bewaar(); tekenLijst(); });
 tekenLijst();
 const RECHT = 'mag_uitgeven';
+const KLANT = {};
+const klantVan = t => KLANT[String(t || '').trim().toLowerCase()];
 // ---- SWIFT-login (rechtstreeks via de database) ----
 document.addEventListener('swift-ik', e => { const ik = e.detail; if (!ik) return; $('who').value = ik.naam; const w = $('recht'); if (w) w.style.display = ik[RECHT] ? 'none' : 'block'; });
-SWIFT.klaar().then(async () => { try { const n = await SWIFT.rpc('swift_ontvangers'); const dl = $('techs'); if (dl && Array.isArray(n)) dl.innerHTML = n.map(x => '<option>' + esc(x) + '</option>').join(''); } catch (e) {} }).catch(e => toast(e.message));
+SWIFT.klaar().then(async () => { try { const n = await SWIFT.rpc('swift_ontvangers'); const dl = $('techs'); if (Array.isArray(n)) { n.forEach(x => KLANT[x.naam.toLowerCase()] = x.exact_klant || ''); if (dl) dl.innerHTML = n.map(x => '<option>' + esc(x.naam) + '</option>').join(''); } } catch (e) {} }).catch(e => toast(e.message));
 if (!K) $('qrknop').style.display = 'none';
 $('qrknop').addEventListener('click', () => {
   const v = $('qrvak'); if (v.style.display === 'block') { v.style.display = 'none'; return; }

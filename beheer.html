@@ -35,7 +35,17 @@ h1{font-size:28px;margin:6px 0 4px;color:var(--blauw)}
 <p class="sub">Alleen voor beheerders. Zet per persoon aan wat die mag. Wijzigingen gelden meteen en worden in het logboek bewaard.
 Iemand kan pas aanmelden als die in Supabase als gebruiker is aangemaakt (Authentication → Users) <b>met hetzelfde e-mailadres</b> als hieronder.</p>
 <div class="fout" id="fout"></div>
-<div id="lijst"><p class="sub">Laden…</p></div>
+<div class="kaart" id="nieuw"><b>➕ Nieuwe persoon</b>
+<form id="nform" class="mail" style="grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center">
+<input name="n" placeholder="Voornaam Achternaam" required>
+<label style="font-size:15px;display:flex;gap:4px;align-items:center"><input type="checkbox" name="t" checked style="width:20px;height:20px">Technieker</label>
+<label style="font-size:15px;display:flex;gap:4px;align-items:center"><input type="checkbox" name="b" style="width:20px;height:20px">Bureau</label>
+<button>Toevoegen</button></form>
+<p class="sub" style="margin:6px 0 0">Een nieuwe persoon mag standaard alleen materiaal aanvragen. Extra rechten zet je daarna hieronder aan.</p></div>
+<h2 style="margin:18px 0 6px">🏢 Bureau</h2><div id="lijstB"></div>
+<h2 style="margin:18px 0 6px">🔧 Techniekers</h2><div id="lijstT"></div>
+<h2 style="margin:18px 0 6px">⏸️ Niet actief</h2><div id="lijstX"></div>
+<div id="lijst" style="display:none"></div>
 </main>
 <div class="toast" id="toast"></div>
 <script>
@@ -43,27 +53,41 @@ Iemand kan pas aanmelden als die in Supabase als gebruiker is aangemaakt (Authen
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3000); }
-const RECHTEN = [['mag_uitgeven', '🧾 Uitgeven'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['mag_aanvragen', '🧰 Aanvragen'], ['is_beheerder', '👑 Beheerder'], ['actief', '✅ Actief']];
+const ROLLEN = [['is_bureau', '🏢 Bureau'], ['is_technieker', '🔧 Technieker']];
+const RECHTEN = [['mag_aanvragen', '🧰 Aanvragen'], ['mag_uitgeven', '🧾 Uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['is_beheerder', '👑 Beheerder'], ['actief', '✅ Actief']];
 let lijst = [];
 async function laad() {
-  try { lijst = await SWIFT.rpc('swift_gebruikers'); teken(); }
-  catch (e) { $('fout').textContent = 'Laden lukte niet: ' + e.message; $('fout').style.display = 'block'; $('lijst').innerHTML = ''; }
+  try { lijst = await SWIFT.rpc('swift_gebruikers'); $('lijst').innerHTML = ''; teken(); }
+  catch (e) { $('fout').textContent = 'Laden lukte niet: ' + e.message; $('fout').style.display = 'block'; $('lijstB').innerHTML = ''; }
+}
+function kaart(g) {
+  return '<div class="kaart"><div class="kop"><b>' + esc(g.naam) + '</b><span>' + (g.heeft_login ? '🔐 heeft al aangemeld' : 'nog nooit aangemeld') + (g.exact_toegang ? ' · Exact: ' + esc(g.exact_toegang) : '') + '</span></div>' +
+    '<div class="rechten">' + ROLLEN.concat(RECHTEN).map(([k, t]) => '<label><input type="checkbox" data-id="' + g.id + '" data-r="' + k + '"' + (g[k] ? ' checked' : '') + '>' + t + '</label>').join('') + '</div>' +
+    '<form class="mail" data-id="' + g.id + '" data-v="naam"><input value="' + esc(g.naam) + '" placeholder="naam"><button>Naam</button></form>' +
+    '<form class="mail" data-id="' + g.id + '" data-v="email"><input type="email" placeholder="e-mailadres voor aanmelden" value="' + esc(g.email || '') + '"><button>E-mail</button></form>' +
+    (g.is_technieker ? '<form class="mail" data-id="' + g.id + '" data-v="exact_klant"><input placeholder="klantnaam in Exact (zoals in Exact)" value="' + esc(g.exact_klant || '') + '"><button>Exact-klant</button></form>' + (g.exact_klant ? '' : '<p class="sub" style="margin:4px 0 0;color:#b45309">⚠️ Nog geen klant in Exact – maak die aan in Exact en vul de naam hier in.</p>') : '') +
+    '</div>';
 }
 function teken() {
-  $('lijst').innerHTML = lijst.map(g => '<div class="kaart"><div class="kop"><b>' + esc(g.naam) + '</b><span>' + (g.heeft_login ? '🔐 heeft al aangemeld' : 'nog nooit aangemeld') + '</span></div>' +
-    '<div class="rechten">' + RECHTEN.map(([k, t]) => '<label><input type="checkbox" data-id="' + g.id + '" data-r="' + k + '"' + (g[k] ? ' checked' : '') + '>' + t + '</label>').join('') + '</div>' +
-    '<form class="mail" data-id="' + g.id + '"><input type="email" placeholder="e-mailadres voor aanmelden" value="' + esc(g.email || '') + '"><button>Bewaar e-mail</button></form></div>').join('');
+  $('lijstB').innerHTML = lijst.filter(g => g.actief && g.is_bureau).map(kaart).join('') || '<p class="sub">Niemand.</p>';
+  $('lijstT').innerHTML = lijst.filter(g => g.actief && g.is_technieker && !g.is_bureau).map(kaart).join('') || '<p class="sub">Niemand.</p>';
+  $('lijstX').innerHTML = lijst.filter(g => !g.actief || (!g.is_bureau && !g.is_technieker)).map(kaart).join('') || '<p class="sub">Niemand.</p>';
 }
-$('lijst').addEventListener('change', async e => {
+$('nform').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target;
+  try { await SWIFT.rpc('swift_gebruiker_nieuw', { p_naam: f.n.value, p_technieker: f.t.checked, p_bureau: f.b.checked }); toast(f.n.value + ' toegevoegd.'); f.n.value = ''; await laad(); }
+  catch (err) { toast('Lukte niet: ' + err.message); }
+});
+document.querySelector('main').addEventListener('change', async e => {
   const c = e.target; if (!c.dataset || !c.dataset.r) return;
   c.disabled = true;
-  try { await SWIFT.rpc('swift_recht_zet', { p_id: c.dataset.id, p_recht: c.dataset.r, p_aan: c.checked }); toast('Opgeslagen.'); }
+  try { await SWIFT.rpc('swift_recht_zet', { p_id: c.dataset.id, p_recht: c.dataset.r, p_aan: c.checked }); toast('Opgeslagen.'); const g = lijst.find(x => x.id === c.dataset.id); if (g) { g[c.dataset.r] = c.checked; if (['is_bureau', 'is_technieker', 'actief'].includes(c.dataset.r)) teken(); } }
   catch (err) { c.checked = !c.checked; toast('Lukte niet: ' + err.message); }
   finally { c.disabled = false; }
 });
-$('lijst').addEventListener('submit', async e => {
-  e.preventDefault(); const f = e.target;
-  try { await SWIFT.rpc('swift_gebruiker_email', { p_id: f.dataset.id, p_email: f.querySelector('input').value }); toast('E-mail bewaard.'); }
+document.querySelector('main').addEventListener('submit', async e => {
+  const f = e.target; if (!f.dataset || !f.dataset.v) return; e.preventDefault();
+  try { await SWIFT.rpc('swift_gebruiker_veld', { p_id: f.dataset.id, p_veld: f.dataset.v, p_waarde: f.querySelector('input').value }); toast('Bewaard.'); if (f.dataset.v !== 'email') await laad(); }
   catch (err) { toast('Lukte niet: ' + err.message); }
 });
 laad();
