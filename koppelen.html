@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Koppelen – SWIFT</title>
+<title>Koppelen – WISE</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e8590c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="SWIFT">
+<meta name="apple-mobile-web-app-title" content="WISE">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -71,18 +71,18 @@ a{color:inherit}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 {
-// SWIFT praat hier rechtstreeks met de database (login via auth.js), zonder n8n-executions
+// WISE praat hier rechtstreeks met de database (login via auth.js), zonder n8n-executions
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
 function fout(t) { const el = $('rfout'); el.textContent = t || ''; el.style.display = t ? 'block' : 'none'; }
-const rpc = (fn, args) => SWIFT.rpc(fn, args);
+const rpc = (fn, args) => WISE.rpc(fn, args);
 let sb = null;
 async function start() {
-  try { await SWIFT.klaar(); sb = SWIFT.client(); $('app').style.display = 'block'; laad(); }
+  try { await WISE.klaar(); sb = WISE.client(); $('app').style.display = 'block'; laad(); }
   catch (e) { fout(e.message); }
 }
-$('uit').addEventListener('click', () => SWIFT.afmelden());
+$('uit').addEventListener('click', () => WISE.afmelden());
 let fotos = [];
 async function laad() {
   $('laad').disabled = true;

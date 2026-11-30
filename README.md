@@ -1,6 +1,9 @@
-# WOPA SWIFT – magazijnapp
+# WISE by WOPA – magazijnapp
 
-Interne magazijnapp van WOPA (artikels zoeken, uitgifte, telling, fotoronde, koppelen, werklijst).
+Interne magazijnapp van WOPA (artikels zoeken, uitgifte, telling, fotoronde, koppelen, werklijst, beheer).
+
+**Naam:** WISE by WOPA (sinds 30/11/2026, voorheen "SWIFT"). W = WOPA / Warehouse, I = Inventory, S = Stock / Steegen, E = Efficiency. Logo: een uil in het open groene WOPA-vierkant (`logo/`).
+> De databasefuncties heten nog `swift_*` (oude naam). Dat is bewust zo gelaten: hernoemen zou niets opleveren en kan dingen breken.
 Eigenaar: Frederik Steegen (Chief IT & AI Officer). Gebouwd samen met Claude.
 Laatst bijgewerkt: 30/11/2026.
 
@@ -10,14 +13,14 @@ Laatst bijgewerkt: 30/11/2026.
 
 ---
 
-## 1. Overzicht: uit welke onderdelen bestaat SWIFT?
+## 1. Overzicht: uit welke onderdelen bestaat WISE?
 
 | Onderdeel | Waar | Waarvoor |
 |---|---|---|
 | **App (schermen)** | GitHub Pages – deze repository | Wat gebruikers zien op gsm en pc |
 | **Database + fotomap + login** | Supabase (project `huixfplyxwxwwluxjsdu`) | Alle gegevens, foto's, gebruikers |
 | **Automatisaties** | n8n Cloud (`wopariemst1.app.n8n.cloud`), map magazijn | Nachtelijke Exact-sync, back-ups, handboek; (tijdelijk nog) de app-functies |
-| **Exact Online** | via n8n, **alleen lezen** | Artikels en voorraad. SWIFT past Exact nooit aan. |
+| **Exact Online** | via n8n, **alleen lezen** | Artikels en voorraad. WISE past Exact nooit aan. |
 | **AI** | Google Gemini | Foto's lezen, spraak, zoeken, AI tellen |
 | **Back-ups + handboek** | Google Drive (chatbot@wopa.be en b2b@) | Nachtelijke kopie van de database en het handboek als Google Doc |
 
@@ -43,8 +46,10 @@ Laatst bijgewerkt: 30/11/2026.
 | `koppelen.html` | 🔗 Koppelen op de pc (rondefoto's aan artikels hangen; met login, rechtstreeks via Supabase) |
 | `werklijst.html` | ✅ Werklijst (categorieën, stockfoto's, foto's goedkeuren) |
 | `fotos.html` | Fotobeheer per artikel |
+| `auth.js` | Aanmelden (één keer per toestel) en praten met de database |
+| `beheer.html` | 👥 Beheer – personen, rollen (bureau/technieker), rechten, e-mail, klant in Exact |
 | `nav.js` | Menubalk bovenaan elke pagina + knop 📲 App (installeren / QR-code) |
-| `manifest.webmanifest`, `sw.js`, iconen | Maken dat SWIFT als app op het beginscherm kan |
+| `manifest.webmanifest`, `sw.js`, iconen | Maken dat WISE als app op het beginscherm kan |
 
 ---
 
@@ -55,7 +60,7 @@ Laatst bijgewerkt: 30/11/2026.
 - **Database (tabellen, o.a.):** `exact_artikels` (kopie van Exact, nachtelijk), `artikel_kenmerken`, `artikel_kennis` (ingeleerde namen), `artikel_fotos`, `foto_voorstel`, `ronde_foto`, `uitgifte` (uitgiftes én tellingen, kolom `soort`), `gebruikers`, `logboek`, `handboek`, categorieën en profielen.
 - **Rijbeveiliging (RLS)** staat aan op alle tabellen. De app komt alleen aan de gegevens via de functies `swift_*` en alleen na login.
 - **Functies voor de app:** `swift_ik`, `swift_ronde_lijst`, `swift_ronde_koppel`, `swift_ronde_zet`, `swift_zoek`.
-- **Fotomap (Storage):** bucket `artikel-fotos` (privé). Rondefoto's staan onder `ronde/`. Aangemelde SWIFT-gebruikers mogen lezen.
+- **Fotomap (Storage):** bucket `artikel-fotos` (privé). Rondefoto's staan onder `ronde/`. Aangemelde WISE-gebruikers mogen lezen.
 - **Login voor de app (Authentication):** gebruikers worden aangemaakt in Authentication → Users ("Auto Confirm User" aan). Het e-mailadres moet ook ingevuld staan bij de juiste naam in de tabel `gebruikers`; anders krijgt men "geen toegang". 2FA (authenticator-app) volgt.
 - **Sleutels:** de *anon/publishable* sleutel staat in de app (mag). De *service_role/secret* sleutel en het database-wachtwoord **nooit** delen of in code zetten.
 - **Gepland:** AI-functies als Supabase Edge Functions; de Gemini-sleutel komt dan als secret `GEMINI_API_KEY` in Supabase (Frederik zet die zelf).
@@ -82,7 +87,7 @@ Laatst bijgewerkt: 30/11/2026.
 
 - Exact wordt **alleen gelezen**. Wijzigingen in Exact gebeuren door mensen (via "Doe dit in Exact"-lijsten). Nieuwe records pas na uitdrukkelijk groen licht; bestaande artikels nooit wijzigen.
 - Nooit iets van Exact naar OpusFlow zetten.
-- Het Bebat-project staat volledig los van SWIFT en wordt niet aangeraakt.
+- Het Bebat-project staat volledig los van WISE en wordt niet aangeraakt.
 - Geheimen nooit in chat, code of deze map.
 - Rondefoto's zijn herkenningsfoto's, nooit hoofdfoto.
 

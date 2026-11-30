@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "SWIFT by WOPA – Magazijn",
-  "short_name": "SWIFT",
+  "name": "WISE by WOPA – Magazijn",
+  "short_name": "WISE",
   "description": "Artikels zoeken, uitgeven en foto's beheren",
   "start_url": "./index.html",
   "scope": "./",

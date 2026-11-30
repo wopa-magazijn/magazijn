@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Beheer – WOPA SWIFT</title>
+<title>Beheer – WISE by WOPA</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,7 +57,7 @@ const ROLLEN = [['is_bureau', '🏢 Bureau'], ['is_technieker', '🔧 Technieker
 const RECHTEN = [['mag_aanvragen', '🧰 Aanvragen'], ['mag_uitgeven', '🧾 Uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['is_beheerder', '👑 Beheerder'], ['actief', '✅ Actief']];
 let lijst = [];
 async function laad() {
-  try { lijst = await SWIFT.rpc('swift_gebruikers'); $('lijst').innerHTML = ''; teken(); }
+  try { lijst = await WISE.rpc('swift_gebruikers'); $('lijst').innerHTML = ''; teken(); }
   catch (e) { $('fout').textContent = 'Laden lukte niet: ' + e.message; $('fout').style.display = 'block'; $('lijstB').innerHTML = ''; }
 }
 function kaart(g) {
@@ -75,19 +75,19 @@ function teken() {
 }
 $('nform').addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target;
-  try { await SWIFT.rpc('swift_gebruiker_nieuw', { p_naam: f.n.value, p_technieker: f.t.checked, p_bureau: f.b.checked }); toast(f.n.value + ' toegevoegd.'); f.n.value = ''; await laad(); }
+  try { await WISE.rpc('swift_gebruiker_nieuw', { p_naam: f.n.value, p_technieker: f.t.checked, p_bureau: f.b.checked }); toast(f.n.value + ' toegevoegd.'); f.n.value = ''; await laad(); }
   catch (err) { toast('Lukte niet: ' + err.message); }
 });
 document.querySelector('main').addEventListener('change', async e => {
   const c = e.target; if (!c.dataset || !c.dataset.r) return;
   c.disabled = true;
-  try { await SWIFT.rpc('swift_recht_zet', { p_id: c.dataset.id, p_recht: c.dataset.r, p_aan: c.checked }); toast('Opgeslagen.'); const g = lijst.find(x => x.id === c.dataset.id); if (g) { g[c.dataset.r] = c.checked; if (['is_bureau', 'is_technieker', 'actief'].includes(c.dataset.r)) teken(); } }
+  try { await WISE.rpc('swift_recht_zet', { p_id: c.dataset.id, p_recht: c.dataset.r, p_aan: c.checked }); toast('Opgeslagen.'); const g = lijst.find(x => x.id === c.dataset.id); if (g) { g[c.dataset.r] = c.checked; if (['is_bureau', 'is_technieker', 'actief'].includes(c.dataset.r)) teken(); } }
   catch (err) { c.checked = !c.checked; toast('Lukte niet: ' + err.message); }
   finally { c.disabled = false; }
 });
 document.querySelector('main').addEventListener('submit', async e => {
   const f = e.target; if (!f.dataset || !f.dataset.v) return; e.preventDefault();
-  try { await SWIFT.rpc('swift_gebruiker_veld', { p_id: f.dataset.id, p_veld: f.dataset.v, p_waarde: f.querySelector('input').value }); toast('Bewaard.'); if (f.dataset.v !== 'email') await laad(); }
+  try { await WISE.rpc('swift_gebruiker_veld', { p_id: f.dataset.id, p_veld: f.dataset.v, p_waarde: f.querySelector('input').value }); toast('Bewaard.'); if (f.dataset.v !== 'email') await laad(); }
   catch (err) { toast('Lukte niet: ' + err.message); }
 });
 laad();

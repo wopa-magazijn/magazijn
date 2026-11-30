@@ -13,7 +13,7 @@
     '@media(max-width:620px){#swnav{overflow-x:auto;scrollbar-width:none}#swnav b{display:none}#swnav a{min-width:52px;flex:1 0 auto;padding:4px 4px}}@media print{#swnav{display:none!important}}';
   document.head.appendChild(st);
   const n = document.createElement('nav'); n.id = 'swnav'; n.setAttribute('aria-label', 'Menu');
-  n.innerHTML = '<b>SWIFT <span>by WOPA</span></b>' + items.map(([f, i, t]) => '<a href="' + f + q + '"' + ((hier === f || (hier === '' && f === 'index.html')) ? ' class="hier" aria-current="page"' : '') + '><i>' + i + '</i>' + t + '</a>').join('');
+  n.innerHTML = '<b><img src="icon-192.png" alt="" style="width:24px;height:24px;vertical-align:-6px;border-radius:6px;margin-right:6px">WISE <span>by WOPA</span></b>' + items.map(([f, i, t]) => '<a href="' + f + q + '"' + ((hier === f || (hier === '' && f === 'index.html')) ? ' class="hier" aria-current="page"' : '') + '><i>' + i + '</i>' + t + '</a>').join('');
   n.insertAdjacentHTML('beforeend', '<a href="#" id="swapp"><i>📲</i>App</a>');
   document.body.insertBefore(n, document.body.firstChild);
 
@@ -40,10 +40,10 @@
     const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; sc.onload = doe; document.head.appendChild(sc);
   }
   function toon() {
-    let h = '<h2>📲 SWIFT als app</h2>';
+    let h = '<h2>📲 WISE als app</h2>';
     if (!k) h += '<p style="color:#7a2e05;font-weight:600">Deze browser heeft de toegangscode nog niet. Open eerst de link met de code (of scan de QR-code vanaf een toestel dat al werkt).</p>';
-    if (isApp) h += '<p>Je gebruikt SWIFT al als app op dit toestel. 👍</p>';
-    else if (gsm && prompt) h += '<p>Tik op de knop en bevestig. Daarna staat SWIFT als icoon op je startscherm.</p><button class="h" id="swinst">App installeren</button>';
+    if (isApp) h += '<p>Je gebruikt WISE al als app op dit toestel. 👍</p>';
+    else if (gsm && prompt) h += '<p>Tik op de knop en bevestig. Daarna staat WISE als icoon op je startscherm.</p><button class="h" id="swinst">App installeren</button>';
     else if (ios) h += '<p>Op een iPhone gaat het zo (in <b>Safari</b>):</p><ol><li>Tik onderaan op <b>Deel</b> (vierkantje met pijl omhoog).</li><li>Kies <b>Zet op beginscherm</b>.</li><li>Tik op <b>Voeg toe</b>.</li></ol>';
     else if (gsm) h += '<p>Op Android (in <b>Chrome</b>):</p><ol><li>Tik rechtsboven op de <b>drie puntjes ⋮</b>.</li><li>Kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.</li><li>Bevestig.</li></ol>';
     if (!gsm || k) h += '<p style="margin-bottom:0">' + (gsm ? 'Andere gsm erbij zetten? Laat die deze code scannen:' : 'Scan deze code met de camera van je gsm. De app opent meteen met toegang, daarna tik je daar op 📲 App.') + '</p><div id="swqr"></div>';

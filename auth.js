@@ -1,4 +1,4 @@
-// SWIFT-login: één keer aanmelden per toestel; daarna praat de app rechtstreeks met de database (geen n8n).
+// WISE-login: één keer aanmelden per toestel; daarna praat de app rechtstreeks met de database (geen n8n).
 // De publieke (anon/publishable) sleutel mag hier staan; de beveiliging zit in de database (login + rechten).
 (function () {
   const SB_URL = 'https://huixfplyxwxwwluxjsdu.supabase.co';
@@ -21,7 +21,7 @@
       '#swlogin .f{color:#b3261e;font-weight:600;font-size:14px;min-height:18px}';
     document.head.appendChild(st);
     o = document.createElement('div'); o.id = 'swlogin';
-    o.innerHTML = '<form><h2>🔐 Aanmelden bij SWIFT</h2><p>Eén keer per toestel. Daarna blijf je aangemeld.</p>' +
+    o.innerHTML = '<form><h2>🔐 Aanmelden bij WISE</h2><p>Eén keer per toestel. Daarna blijf je aangemeld.</p>' +
       '<input type="email" name="m" autocomplete="username" placeholder="E-mailadres" required>' +
       '<input type="password" name="p" autocomplete="current-password" placeholder="Wachtwoord" required>' +
       '<button>Aanmelden</button><div class="f"></div></form>';
@@ -49,7 +49,7 @@
     if (klaarBelofte) return klaarBelofte;
     klaarBelofte = (async () => {
       await laadLib();
-      if (SB_KEY.startsWith('__')) throw new Error('SWIFT-login is nog niet ingesteld');
+      if (SB_KEY.startsWith('__')) throw new Error('WISE-login is nog niet ingesteld');
       sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
       const { data } = await sb.auth.getSession();
       if (data.session) {
@@ -62,7 +62,7 @@
     return klaarBelofte;
   }
 
-  window.SWIFT = {
+  window.WISE = {
     klaar,
     ik: () => ik,
     client: () => sb,

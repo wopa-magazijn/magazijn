@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Uitgifte – WOPA SWIFT</title>
+<title>Uitgifte – WISE by WOPA</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -94,7 +94,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 </head>
 <body>
 <main>
-<div class="kop"><b>SWIFT</b><span>BY WOPA · UITGIFTE</span></div>
+<div class="kop"><b>WISE</b><span>BY WOPA · UITGIFTE</span></div>
 <p class="sub">Tussenoplossing: zoek of scan de artikels, druk een bon af en boek die daarna in Exact op de technieker.</p>
 
 <div class="rij">
@@ -136,7 +136,7 @@ const K = (() => { let k = new URLSearchParams(location.search).get('k') || ''; 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('terug').href = 'index.html?k=' + encodeURIComponent(K);
-if (false) { const w = document.createElement('div'); w.style.cssText = 'background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px;font-weight:600'; w.textContent = 'Deze gsm of browser kent de toegangscode nog niet. Open SWIFT één keer via je eigen link (de zoeklink met code, bv. via het icoon op je beginscherm) en tik daar onderaan op 🧾 Uitgifte. Daarna werkt deze pagina ook rechtstreeks.'; document.querySelector('main').insertBefore(w, document.querySelector('main').children[2]); }
+if (false) { const w = document.createElement('div'); w.style.cssText = 'background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px;font-weight:600'; w.textContent = 'Deze gsm of browser kent de toegangscode nog niet. Open WISE één keer via je eigen link (de zoeklink met code, bv. via het icoon op je beginscherm) en tik daar onderaan op 🧾 Uitgifte. Daarna werkt deze pagina ook rechtstreeks.'; document.querySelector('main').insertBefore(w, document.querySelector('main').children[2]); }
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
 async function post(path, body) {
   if (!K) throw new Error('toegangscode ontbreekt op dit toestel (zie de melding bovenaan)');
@@ -189,7 +189,7 @@ $('res').addEventListener('click', e => {
 async function zoek(q) {
   q = (q || '').trim(); if (q.length < 2) return;
   $('st').textContent = 'Zoeken…'; $('res').innerHTML = '';
-  try { const d = await SWIFT.rpc('swift_zoek', { p_q: q }); toon({ q, resultaten: (d && d.resultaten) || [] }); } catch (e) { $('st').textContent = 'Zoeken lukte niet: ' + e.message; }
+  try { const d = await WISE.rpc('swift_zoek', { p_q: q }); toon({ q, resultaten: (d && d.resultaten) || [] }); } catch (e) { $('st').textContent = 'Zoeken lukte niet: ' + e.message; }
 }
 $('f').addEventListener('submit', e => { e.preventDefault(); zoek($('q').value); });
 
@@ -270,7 +270,7 @@ function tekenBonnen() {
 }
 async function laadBonnen() {
   $('laad').textContent = 'Laden…';
-  try { const d = await SWIFT.rpc('swift_uitgifte_lijst', { p_soort: 'uitgifte' }); bonnen = d.bonnen || []; tekenBonnen(); $('laad').textContent = '↻ Vernieuwen'; }
+  try { const d = await WISE.rpc('swift_uitgifte_lijst', { p_soort: 'uitgifte' }); bonnen = d.bonnen || []; tekenBonnen(); $('laad').textContent = '↻ Vernieuwen'; }
   catch (e) { $('laad').textContent = 'Toon recente bonnen'; toast('Laden lukte niet: ' + e.message); }
 }
 $('laad').addEventListener('click', laadBonnen);
@@ -281,7 +281,7 @@ $('rlijst').addEventListener('click', async e => {
     const bon = bonnen[+b.dataset.g]; const aan = !bon.geboekt_exact;
     if (!aan && !confirm('Bon #' + bon.nr + ' terugzetten op "niet geboekt"?')) return;
     b.disabled = true;
-    try { const d = await SWIFT.rpc('swift_uitgifte_geboekt', { p_nr: bon.nr, p_geboekt: aan }); if (!d.ok) throw new Error('niet gelukt'); toast(aan ? 'Bon #' + bon.nr + ' staat op geboekt.' : 'Bon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
+    try { const d = await WISE.rpc('swift_uitgifte_geboekt', { p_nr: bon.nr, p_geboekt: aan }); if (!d.ok) throw new Error('niet gelukt'); toast(aan ? 'Bon #' + bon.nr + ' staat op geboekt.' : 'Bon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
     catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
   }
 });
@@ -290,7 +290,7 @@ $('druk').addEventListener('click', async () => {
   if (!regels.length) { toast('Voeg eerst artikels toe.'); return; }
   $('druk').disabled = true; $('druk').textContent = 'Bewaren…';
   try {
-    const d = await SWIFT.rpc('swift_uitgifte_bewaar', { p_soort: 'uitgifte', p_technieker: $('tech').value, p_project: $('proj').value, p_regels: regels });
+    const d = await WISE.rpc('swift_uitgifte_bewaar', { p_soort: 'uitgifte', p_technieker: $('tech').value, p_project: $('proj').value, p_regels: regels });
     if (!d || !d.ok) throw new Error('niet bewaard');
     maakBon({ nr: d.nr, tijd: d.tijd, technieker: $('tech').value, project: $('proj').value, door: d.door, regels: regels.slice() });
     window.print();
@@ -305,9 +305,9 @@ tekenLijst();
 const RECHT = 'mag_uitgeven';
 const KLANT = {};
 const klantVan = t => KLANT[String(t || '').trim().toLowerCase()];
-// ---- SWIFT-login (rechtstreeks via de database) ----
+// ---- WISE-login (rechtstreeks via de database) ----
 document.addEventListener('swift-ik', e => { const ik = e.detail; if (!ik) return; $('who').value = ik.naam; const w = $('recht'); if (w) w.style.display = ik[RECHT] ? 'none' : 'block'; });
-SWIFT.klaar().then(async () => { try { const n = await SWIFT.rpc('swift_ontvangers'); const dl = $('techs'); if (Array.isArray(n)) { n.forEach(x => KLANT[x.naam.toLowerCase()] = x.exact_klant || ''); if (dl) dl.innerHTML = n.map(x => '<option>' + esc(x.naam) + '</option>').join(''); } } catch (e) {} }).catch(e => toast(e.message));
+WISE.klaar().then(async () => { try { const n = await WISE.rpc('swift_ontvangers'); const dl = $('techs'); if (Array.isArray(n)) { n.forEach(x => KLANT[x.naam.toLowerCase()] = x.exact_klant || ''); if (dl) dl.innerHTML = n.map(x => '<option>' + esc(x.naam) + '</option>').join(''); } } catch (e) {} }).catch(e => toast(e.message));
 if (!K) $('qrknop').style.display = 'none';
 $('qrknop').addEventListener('click', () => {
   const v = $('qrvak'); if (v.style.display === 'block') { v.style.display = 'none'; return; }
