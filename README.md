@@ -1,0 +1,93 @@
+# WOPA SWIFT – magazijnapp
+
+Interne magazijnapp van WOPA (artikels zoeken, uitgifte, telling, fotoronde, koppelen, werklijst).
+Eigenaar: Frederik Steegen (Chief IT & AI Officer). Gebouwd samen met Claude.
+Laatst bijgewerkt: 30/11/2026.
+
+> ⚠️ **Nooit geheimen in deze map zetten** (wachtwoorden, database-wachtwoord, service_role-sleutel, API-sleutels, de toegangscode van de app).
+> Alles in deze map is zichtbaar voor wie de repository kan zien, en de app-bestanden zijn publiek op internet.
+> De enige sleutel die hier mag staan, is de **publieke (anon / publishable) sleutel van Supabase**. Die is bedoeld om in een app te staan; de beveiliging zit in de database (login + rijbeveiliging).
+
+---
+
+## 1. Overzicht: uit welke onderdelen bestaat SWIFT?
+
+| Onderdeel | Waar | Waarvoor |
+|---|---|---|
+| **App (schermen)** | GitHub Pages – deze repository | Wat gebruikers zien op gsm en pc |
+| **Database + fotomap + login** | Supabase (project `huixfplyxwxwwluxjsdu`) | Alle gegevens, foto's, gebruikers |
+| **Automatisaties** | n8n Cloud (`wopariemst1.app.n8n.cloud`), map magazijn | Nachtelijke Exact-sync, back-ups, handboek; (tijdelijk nog) de app-functies |
+| **Exact Online** | via n8n, **alleen lezen** | Artikels en voorraad. SWIFT past Exact nooit aan. |
+| **AI** | Google Gemini | Foto's lezen, spraak, zoeken, AI tellen |
+| **Back-ups + handboek** | Google Drive (chatbot@wopa.be en b2b@) | Nachtelijke kopie van de database en het handboek als Google Doc |
+
+---
+
+## 2. GitHub (de app)
+
+- **Account / organisatie:** `wopa-magazijn` (e-mail: chatbot@wopa.be).
+- **Repository:** https://github.com/wopa-magazijn/magazijn
+- **Live adres van de app:** https://wopa-magazijn.github.io/magazijn/
+- **Hoe gaat een wijziging live?** Een wijziging die op de hoofdtak (`main`) gezet wordt, staat na ±1–2 minuten online (GitHub Pages). Daarna op gsm/pc de pagina vernieuwen.
+- **Terugdraaien:** elke wijziging staat in de geschiedenis (Commits) met een beschrijving. Een vorige versie kan altijd teruggezet worden.
+- **Inloggen bij GitHub:** met het account `wopa-magazijn`. Zet 2FA aan op dit account (nog na te kijken) en bewaar de herstelcodes in de veiligheidsenvelop.
+
+### Bestanden
+
+| Bestand | Scherm / functie |
+|---|---|
+| `index.html` | 🔎 Zoeken (typen, inspreken, foto) |
+| `uitgifte.html` | 🧾 Uitgifte – bon afdrukken, daarna manueel boeken in Exact op de technieker-klant |
+| `telling.html` | 🔢 Telling – kleine inventaris, AI tellen, telbon voor correctie in Exact |
+| `ronde.html` | 📸 Fotoronde op de gsm (foto's blijven op het toestel tot de server ze bevestigt) |
+| `koppelen.html` | 🔗 Koppelen op de pc (rondefoto's aan artikels hangen; met login, rechtstreeks via Supabase) |
+| `werklijst.html` | ✅ Werklijst (categorieën, stockfoto's, foto's goedkeuren) |
+| `fotos.html` | Fotobeheer per artikel |
+| `nav.js` | Menubalk bovenaan elke pagina + knop 📲 App (installeren / QR-code) |
+| `manifest.webmanifest`, `sw.js`, iconen | Maken dat SWIFT als app op het beginscherm kan |
+
+---
+
+## 3. Supabase (database, fotomap, login)
+
+- **Project:** `huixfplyxwxwwluxjsdu` – https://supabase.com/dashboard/project/huixfplyxwxwwluxjsdu
+- **Inloggen in het Supabase-dashboard:** via **"Continue with GitHub"** met het GitHub-account van WOPA (zie §2). Wie niet in GitHub geraakt, geraakt ook niet in Supabase → GitHub-toegang is dus cruciaal (2FA + herstelcodes in de veiligheidsenvelop).
+- **Database (tabellen, o.a.):** `exact_artikels` (kopie van Exact, nachtelijk), `artikel_kenmerken`, `artikel_kennis` (ingeleerde namen), `artikel_fotos`, `foto_voorstel`, `ronde_foto`, `uitgifte` (uitgiftes én tellingen, kolom `soort`), `gebruikers`, `logboek`, `handboek`, categorieën en profielen.
+- **Rijbeveiliging (RLS)** staat aan op alle tabellen. De app komt alleen aan de gegevens via de functies `swift_*` en alleen na login.
+- **Functies voor de app:** `swift_ik`, `swift_ronde_lijst`, `swift_ronde_koppel`, `swift_ronde_zet`, `swift_zoek`.
+- **Fotomap (Storage):** bucket `artikel-fotos` (privé). Rondefoto's staan onder `ronde/`. Aangemelde SWIFT-gebruikers mogen lezen.
+- **Login voor de app (Authentication):** gebruikers worden aangemaakt in Authentication → Users ("Auto Confirm User" aan). Het e-mailadres moet ook ingevuld staan bij de juiste naam in de tabel `gebruikers`; anders krijgt men "geen toegang". 2FA (authenticator-app) volgt.
+- **Sleutels:** de *anon/publishable* sleutel staat in de app (mag). De *service_role/secret* sleutel en het database-wachtwoord **nooit** delen of in code zetten.
+- **Gepland:** AI-functies als Supabase Edge Functions; de Gemini-sleutel komt dan als secret `GEMINI_API_KEY` in Supabase (Frederik zet die zelf).
+
+---
+
+## 4. n8n (automatisaties)
+
+- **Adres:** https://wopariemst1.app.n8n.cloud – map met de magazijn-workflows.
+- **Let op de executie-limiet van het n8n-abonnement.** Elke klik in de app die via n8n loopt, telt mee. Op 30/11 waren de executions op (fotoronde ±5 per foto). Daarom verhuizen de app-functies naar Supabase; n8n blijft voor nachtelijke taken.
+- **Belangrijkste workflows:**
+  - Exact artikels: nachtelijke synchronisatie (alleen lezen)
+  - Database magazijn: dagelijkse back-up naar Drive (02:17) + Magazijn: dagelijkse back-up naar Drive (incl. foto's)
+  - Magazijn: hersteltest back-up (maandelijks)
+  - Magazijn: handboek publiceren (02:47, alleen bij nieuwe versie)
+  - Stockfoto-voorstellen zoeken (nachtelijk, 04:03–05:53)
+  - Magazijn: fotobeheer / zoektest / werklijst = de app-functies (tijdelijk, worden vervangen)
+  - Magazijnsysteem: foutmelding per mail (mailt bij elke fout)
+- **Sleutels in n8n:** Exact, Supabase, Gemini en Google Drive staan als "credentials" in n8n. Niemand plakt die in een chat of in code.
+
+---
+
+## 5. Afspraken (vast)
+
+- Exact wordt **alleen gelezen**. Wijzigingen in Exact gebeuren door mensen (via "Doe dit in Exact"-lijsten). Nieuwe records pas na uitdrukkelijk groen licht; bestaande artikels nooit wijzigen.
+- Nooit iets van Exact naar OpusFlow zetten.
+- Het Bebat-project staat volledig los van SWIFT en wordt niet aangeraakt.
+- Geheimen nooit in chat, code of deze map.
+- Rondefoto's zijn herkenningsfoto's, nooit hoofdfoto.
+
+## 6. Nog te regelen
+
+- 2FA + herstelcodes voor GitHub (`wopa-magazijn`) en Supabase in de veiligheidsenvelop; tweede eigenaar.
+- Bevestigen welk GitHub-account precies gebruikt wordt om in Supabase in te loggen.
+- Nakijken of deze repository publiek of privé is.
