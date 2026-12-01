@@ -285,6 +285,12 @@ $('foto').addEventListener('change', async () => {
 // inspreken
 let mr = null, chunks = [], timer = null;
 $('mic').addEventListener('click', async () => {
+  // eerst de spraakherkenning van de gsm zelf (snel, geen n8n); anders de oude manier
+  if (!(mr && mr.state === 'recording') && window.wiseSpreek({ knop: $('mic'),
+    luister: () => { $('st').textContent = 'Ik luister… spreek nu.'; },
+    tussen: t => { $('q').value = t; },
+    klaar: t => { $('q').value = t; zoek(t); },
+    niets: m => { $('st').textContent = m; } })) return;
   if (mr && mr.state === 'recording') { mr.stop(); return; }
   if (!navigator.mediaDevices || !window.MediaRecorder) { toast('Opnemen werkt niet in deze browser.'); return; }
   let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { toast('Geen toegang tot de microfoon.'); return; }
@@ -465,6 +471,6 @@ $('res').addEventListener('click', e => {
 
 }
 </script>
-<script src="nav.js?v=20261201e"></script>
+<script src="nav.js?v=20261201f"></script>
 </body>
 </html>

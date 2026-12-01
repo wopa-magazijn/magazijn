@@ -200,6 +200,12 @@ async function stuurOpname(blob) {
   } catch (e) { $('st').textContent = 'Omzetten lukte niet: ' + e.message; }
 }
 $('mic').addEventListener('click', async () => {
+  // eerst de spraakherkenning van de gsm zelf (snel, geen n8n); anders de oude manier
+  if (!(mr && mr.state === 'recording') && window.wiseSpreek({ knop: $('mic'),
+    luister: () => { $('st').textContent = 'Ik luister… spreek nu.'; $('gel').textContent = ''; },
+    tussen: t => { $('q').value = t; },
+    klaar: t => { $('q').value = t; lastFoto = null; zoek(t); },
+    niets: m => { $('st').textContent = m; } })) return;
   if (mr && mr.state === 'recording') { mr.stop(); return; }
   if (!navigator.mediaDevices || !window.MediaRecorder) { toast('Opnemen werkt niet in deze browser. Open de link in Chrome of Safari.'); return; }
   let stream;
@@ -270,6 +276,6 @@ $('foto').addEventListener('change', async () => {
 });
 }
 </script>
-<script src="nav.js?v=20261201e"></script>
+<script src="nav.js?v=20261201f"></script>
 </body>
 </html>

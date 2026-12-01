@@ -250,7 +250,11 @@ function spreekSnel() {
   return true;
 }
 $('mic').addEventListener('click', async () => {
-  if (SR && !(mr && mr.state === 'recording') && spreekSnel()) return;
+  if (!(mr && mr.state === 'recording') && window.wiseSpreek({ knop: $('mic'),
+    luister: () => { $('st').textContent = 'Ik luister… spreek nu.'; },
+    tussen: t => { $('q').value = t; },
+    klaar: t => { $('q').value = t; zoek(t); },
+    niets: m => { $('st').textContent = m; } })) return;
   if (mr && mr.state === 'recording') { mr.stop(); return; }
   if (!navigator.mediaDevices || !window.MediaRecorder) { toast('Opnemen werkt niet in deze browser.'); return; }
   let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { toast('Geen toegang tot de microfoon.'); return; }
@@ -424,6 +428,6 @@ $('res').addEventListener('click', e => {
 
 }
 </script>
-<script src="nav.js?v=20261201e"></script>
+<script src="nav.js?v=20261201f"></script>
 </body>
 </html>

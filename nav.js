@@ -160,3 +160,53 @@ window.wiseScan = function () {
     kijk();
   });
 };
+
+// 1/12: vaktaal. Verbetert wat de spraakherkenning verkeerd verstaat (merken, vaktermen, getallen in woorden).
+window.wiseVaktaal = function (tekst) {
+  const TERMEN = ['Huawei', 'Solis', 'SolarEdge', 'Fronius', 'Samsung', 'Mitsubishi', 'Daikin', 'Tosot', 'Climaplus', 'Teconex', 'Schneider', 'Smappee', 'Dyness',
+    'Sunbeam', 'Begetube', 'ClimaConnect', 'Easee', 'Wallbox', 'Viessmann', 'Ariston', 'Vaillant', 'Hager', 'Legrand', 'Victron', 'Growatt', 'GoodWe', 'Pylontech',
+    'Midea', 'Maxicool', 'Sauermann', 'Toxfree', 'Viega', 'Rittal', 'Eastron', 'Kanlux', 'Etappro', 'Optimalduct',
+    'omvormer', 'omvormers', 'batterij', 'koelleiding', 'sumoblok', 'wandconsole', 'muurbeugel', 'differentieel', 'zekering', 'binnenunit', 'buitenunit',
+    'laadpaal', 'eenfasig', 'driefasig', 'kilowatt', 'airco', 'optimizer', 'dongle', 'smartlogger', 'condensafvoer', 'kabelgoot', 'isolatie'];
+  const GEWOON = new Set(['de', 'het', 'een', 'en', 'van', 'voor', 'met', 'mijn', 'zonder', 'solar', 'edge', 'meter', 'kabel', 'goot', 'set', 'kit', 'wit', 'zwart']);
+  const afstand = (a, b) => { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
+  let t = ' ' + String(tekst || '').toLowerCase() + ' ';
+  // vaste verhaspelingen
+  [[/\b(wa ?wij|wah ?wei|wa ?wei|hoe ?a ?wei|hua ?wei|wawei|whoa way)\b/g, 'huawei'], [/\b(solar ?edge|solaredge|sola redge)\b/g, 'solaredge'],
+   [/\b(drie ?fase|3 ?fase|drie ?fasig)\b/g, 'driefasig'], [/\b(een ?fase|1 ?fase|een ?fasig|één ?fasig)\b/g, 'eenfasig'],
+   [/\b(sumo ?blok(ken)?)\b/g, 'sumoblok'], [/\b(koel ?leiding(en)?)\b/g, 'koelleiding'], [/\b(kilo ?watt ?uur)\b/g, 'kwh'], [/\bbinnen ?units?\b/g, 'binnenunit'], [/\bbuiten ?units?\b/g, 'buitenunit'], [/\bsmart ?logger\b/g, 'smartlogger'],
+   [/\b(een|één) ?kwart\b/g, '1/4'], [/\bdrie ?achtste\b/g, '3/8'], [/\b(een|één) ?hal(f|ve)\b/g, '1/2'], [/\bvijf ?achtste\b/g, '5/8']].forEach(([re, v]) => { t = t.replace(re, v); });
+  // getallen in woorden voor een eenheid (tien kilowatt -> 10 kilowatt)
+  const GETAL = { een: 1, één: 1, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10, elf: 11, twaalf: 12, dertien: 13, veertien: 14, vijftien: 15, zestien: 16, zeventien: 17, achttien: 18, negentien: 19, twintig: 20, vijfentwintig: 25, dertig: 30, veertig: 40, vijftig: 50, honderd: 100 };
+  t = t.replace(/\b([a-zé]+)\s+(kilowatt|kw|kwh|ampère|ampere|amp|a|meter|mm)\b/g, (m, w, e) => GETAL[w] != null ? GETAL[w] + ' ' + e : m);
+  t = t.replace(/\b(\d+)\s*(ampère|ampere|amp)\b/g, '$1a');
+  // losse woorden die bijna een merk of vakterm zijn
+  t = t.split(/\s+/).map(w => {
+    if (w.length < 4 || GEWOON.has(w) || /\d/.test(w)) return w;
+    let best = null, bd = 99;
+    for (const term of TERMEN) { const tl = term.toLowerCase(); if (tl === w) return w; const dd = afstand(w, tl); if (dd < bd) { bd = dd; best = tl; } }
+    return bd <= (w.length >= 7 ? 2 : 1) ? best : w;
+  }).join(' ');
+  return t.trim().replace(/\s+/g, ' ');
+};
+
+// 1/12: inspreken via de spraakherkenning van de gsm zelf (Belgisch Nederlands, geen n8n, je ziet de woorden verschijnen).
+// Geeft false terug als het toestel dit niet kan; dan gebruikt de pagina de oude manier (opname via n8n).
+window.wiseSpreek = function (o) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return false;
+  if (window.wiseSpreek._sr) { try { window.wiseSpreek._sr.stop(); } catch (e) {} return true; }
+  let sr, laatste = '', fout = '';
+  try { sr = new SR(); } catch (e) { return false; }
+  sr.lang = 'nl-BE'; sr.interimResults = true; sr.maxAlternatives = 1; sr.continuous = false;
+  sr.onresult = e => { laatste = Array.from(e.results).map(r => r[0].transcript).join(' ').trim(); if (o.tussen) o.tussen(laatste); };
+  sr.onerror = e => { fout = e.error || ''; };
+  sr.onend = () => {
+    window.wiseSpreek._sr = null; if (o.knop) o.knop.classList.remove('on');
+    if (laatste) { const v = window.wiseVaktaal(laatste); o.klaar(v, laatste); return; }
+    if (o.niets) o.niets(fout === 'not-allowed' || fout === 'service-not-allowed' ? 'Geen toegang tot de microfoon. Sta de microfoon toe voor deze site.' : 'Ik verstond niets. Tik op de microfoon en spreek iets dichter bij de gsm.');
+  };
+  try { sr.start(); } catch (e) { return false; }
+  window.wiseSpreek._sr = sr; if (o.knop) o.knop.classList.add('on'); if (o.luister) o.luister();
+  return true;
+};
