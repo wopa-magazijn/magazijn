@@ -10,7 +10,7 @@
     '#swnav b{font-size:15px;letter-spacing:.5px;margin-right:auto;padding-left:4px}#swnav b span{color:#93c03f}' +
     '#swnav a{display:flex;flex-direction:column;align-items:center;min-width:58px;padding:4px 6px;border-radius:10px;color:#fff;text-decoration:none;font-size:11px;font-weight:700;line-height:1.1}' +
     '#swnav a i{font-style:normal;font-size:20px;line-height:1.2}#swnav a.hier{background:rgba(147,192,63,.28)}' +
-    '@media(max-width:620px){#swnav{overflow-x:auto;scrollbar-width:none}#swnav b{display:none}#swnav a{min-width:52px;flex:1 0 auto;padding:4px 4px}}@media print{#swnav{display:none!important}}';
+    '@media(max-width:620px){#swnav{flex-wrap:wrap;gap:2px;padding:4px}#swnav b{display:none}#swnav a{min-width:0;flex:1 0 15%;padding:3px 2px;font-size:10px}#swnav a i{font-size:18px}}@media print{#swnav{display:none!important}}';
   document.head.appendChild(st);
   const n = document.createElement('nav'); n.id = 'swnav'; n.setAttribute('aria-label', 'Menu');
   n.innerHTML = '<b>SWIFT <span>by WOPA</span></b>' + items.map(([f, i, t]) => '<a href="' + f + q + '"' + ((hier === f || (hier === '' && f === 'index.html')) ? ' class="hier" aria-current="page"' : '') + '><i>' + i + '</i>' + t + '</a>').join('');
