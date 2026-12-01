@@ -4,7 +4,7 @@
   try { k = new URLSearchParams(location.search).get('k') || localStorage.getItem('wopa_k') || ''; } catch (e) {}
   const q = k ? '?k=' + encodeURIComponent(k) : '';
   const hier = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const items = [['index.html', '🔎', 'Zoeken'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['koppelen.html', '🔗', 'Koppelen'], ['werklijst.html', '✅', 'Werklijst']];
+  const items = [['index.html', '🔎', 'Zoeken'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['koppelen.html', '🔗', 'Koppelen'], ['werklijst.html', '✅', 'Werklijst']];
   const st = document.createElement('style');
   st.textContent = '#swnav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:4px;padding:6px 8px;background:#2a347c;color:#fff;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
     '#swnav b{font-size:15px;letter-spacing:.5px;margin-right:auto;padding-left:4px}#swnav b span{color:#93c03f}' +

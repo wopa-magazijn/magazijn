@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scanronde – WOPA SWIFT</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a347c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--blauw:#2a347c;--groen:#93c03f;--ok:#3f7d1c;--acc:#e8590c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px 16px 80px}
+.kop{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.kop b{font-size:26px;color:var(--blauw)}
+.kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
+.sub{color:var(--mute);font-size:15px;margin:0 0 14px}
+label{font-size:14px;color:var(--mute);font-weight:600}
+select,input,button{font:inherit;font-size:17px}
+.veld{display:grid;gap:4px;margin-bottom:10px}
+.veld select{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:50px}
+.groot{width:100%;min-height:72px;border:0;border-radius:16px;background:var(--blauw);color:#fff;font-size:22px;font-weight:800;cursor:pointer}
+.btn{min-height:56px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;padding:0 16px}
+#huidig{display:none;margin-top:14px;border:2px solid var(--blauw);border-radius:16px;padding:12px}
+#huidig .ean{font-size:22px;font-weight:800;letter-spacing:1px}
+form{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:6px;margin-top:8px}
+#q{padding:12px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);min-height:56px}
+#mic{background:var(--acc);color:#fff;font-size:24px;padding:0}
+#mic.on{animation:p 1s infinite}@keyframes p{50%{opacity:.55}}
+.status{margin:10px 0 6px;color:var(--mute);font-size:15px;min-height:22px}
+.res{display:grid;gap:8px}
+.kaart{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.kaart img,.kaart .geen{width:56px;height:56px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid var(--line)}
+.naam{font-weight:700;line-height:1.25}
+.code{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.plus{min-height:48px;border:0;border-radius:12px;background:var(--groen);color:#0b1405;font-weight:800;padding:0 14px;cursor:pointer}
+.gekend{background:#e3f1d3;color:#2f5f10;border-radius:12px;padding:10px 12px;font-weight:700}
+h2{font-size:20px;margin:22px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-size:14px;color:var(--mute);font-weight:600}
+.lijn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;font-size:15px}
+.lijn button{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
+.leeg{color:var(--mute);font-size:15px}
+.acties{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line);margin-top:16px}
+#stuur{width:100%;background:var(--ok);color:#fff}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
+.note{margin-top:18px;font-size:13px;color:var(--mute)}
+#scanbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+#scanbox video{width:100%;max-width:520px;border-radius:14px;background:#000}
+#scanbox .kader{position:relative;width:100%;max-width:520px}
+#scanbox .kader::after{content:"";position:absolute;left:8%;right:8%;top:42%;height:16%;border:3px solid #8dc63f;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.25)}
+#scanbox p{color:#fff;margin:0;text-align:center;font-size:16px}
+#scanbox button{min-height:52px;border:0;border-radius:12px;padding:0 24px;font-weight:700;font-size:17px}
+</style>
+</head>
+<body>
+<main>
+<div class="kop"><b>Scanronde</b><span>BARCODES LEREN</span></div>
+<p class="sub">Loop door het magazijn: scan de barcode, kies het juiste artikel, volgende. WISE onthoudt welke barcode bij welk artikel hoort. Exact wordt niet aangeraakt.</p>
+<div class="veld"><label for="who">Wie scant er?</label>
+<select id="who"><option>Frederik Steegen</option><option>Walter</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option></select></div>
+
+<button type="button" class="groot" id="scan">▥ Scan barcode</button>
+
+<div id="huidig">
+  <div class="code">Gescande barcode – staat dit nummer ook onder de streepjes?</div>
+  <div class="ean" id="ean"></div>
+  <form id="f" autocomplete="off">
+    <input id="q" placeholder="Welk artikel is dit? Typ of spreek in" aria-label="Artikel zoeken">
+    <button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
+  </form>
+  <div class="status" id="st"></div>
+  <div class="res" id="res"></div>
+  <button type="button" class="btn" id="overslaan" style="width:100%;margin-top:10px;background:transparent;color:var(--ink);border:1px solid var(--line)">Overslaan (niet in Exact / weet ik niet)</button>
+</div>
+
+<h2>Gescand, nog door te sturen <small id="tel"></small></h2>
+<div id="lijst"></div>
+<div class="acties"><button class="btn" id="stuur">Nu doorsturen</button></div>
+<p class="note">De koppelingen blijven op deze gsm tot ze doorgestuurd zijn: vanzelf bij 50, of met de knop. Eén doorsturing = één n8n-uitvoering, hoeveel barcodes het ook zijn. Bij Frederik en Walter worden ze meteen onthouden, bij anderen als voorstel om goed te keuren.</p>
+</main>
+<div id="scanbox" role="dialog" aria-label="Barcode scannen"><div class="kader"><video id="scanvid" playsinline muted></video></div><p id="scanmsg">Richt op de barcode (EAN)</p><button type="button" id="scanstop">Annuleren</button></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const K = (() => { let k = new URLSearchParams(location.search).get('k') || ''; try { if (k) localStorage.setItem('wopa_k', k); else k = localStorage.getItem('wopa_k') || ''; } catch (e) {} return k; })();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
+async function post(path, body) {
+  if (!K) throw new Error('toegangscode ontbreekt op dit toestel: open WISE eerst via je eigen link');
+  const r = await fetch('https://wopariemst1.app.n8n.cloud/webhook/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) });
+  if (!r.ok) throw new Error('server gaf fout ' + r.status);
+  return r.json();
+}
+try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } catch (e) {}
+$('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
+
+// wachtrij op deze gsm
+const AUTO = 50;
+let rij = [];
+try { rij = JSON.parse(localStorage.getItem('wopa_scanronde') || '[]'); } catch (e) { rij = []; }
+const bewaarRij = () => { try { localStorage.setItem('wopa_scanronde', JSON.stringify(rij)); } catch (e) {} };
+function tekenRij() {
+  $('tel').textContent = rij.length ? rij.length + ' barcodes' : '';
+  $('lijst').innerHTML = rij.length ? rij.slice().reverse().map((x, i) => '<div class="lijn"><div><b>' + esc(x.ean) + '</b> → ' + esc(x.code) + '<br><span class="code">' + esc(x.omschrijving) + '</span></div><button data-w="' + (rij.length - 1 - i) + '" aria-label="Wissen">✕</button></div>').join('') : '<p class="leeg">Nog niets gescand.</p>';
+  $('stuur').disabled = !rij.length;
+}
+$('lijst').addEventListener('click', e => { const b = e.target.closest('button[data-w]'); if (!b) return; rij.splice(+b.dataset.w, 1); bewaarRij(); tekenRij(); });
+let bezig = false;
+async function stuur() {
+  if (bezig || !rij.length) return;
+  bezig = true; $('stuur').textContent = 'Doorsturen…';
+  const pakket = rij.slice(0, 200);
+  try {
+    const d = await post('magazijn-ean-reeks', { naam: $('who').value, items: pakket.map(x => ({ ean: x.ean, exact_id: x.exact_id })) });
+    if (!d || !d.ok) throw new Error('niet bewaard');
+    rij = rij.slice(pakket.length); bewaarRij(); tekenRij();
+    toast(pakket.length + ' barcodes doorgestuurd' + (d.inleren ? ' en onthouden.' : ' als voorstel.'));
+  } catch (e) { toast('Doorsturen lukte niet: ' + e.message + '. Ze blijven veilig op deze gsm.'); }
+  finally { bezig = false; $('stuur').textContent = 'Nu doorsturen'; }
+}
+$('stuur').addEventListener('click', stuur);
+
+// zoeken naar het artikel bij de gescande barcode
+let ean = '', laatste = [];
+function klaar() { ean = ''; laatste = []; $('huidig').style.display = 'none'; $('res').innerHTML = ''; $('st').textContent = ''; $('q').value = ''; }
+function toon(d) {
+  laatste = (d.alle && d.alle.length > 1 ? d.alle : d.resultaten) || [];
+  if (!laatste.length) { $('st').textContent = 'Niets gevonden. Typ of spreek in wat het is (merk, type, maat).'; $('res').innerHTML = ''; return; }
+  $('st').textContent = laatste.length + ' gevonden voor "' + d.q + '". Kies het juiste artikel:';
+  $('res').innerHTML = laatste.slice(0, 12).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + '</div></div><button class="plus" data-i="' + i + '">Dit is het</button></div>').join('');
+}
+async function zoek(q, isEan) {
+  q = (q || '').trim(); if (q.length < 2) return;
+  $('st').textContent = 'Zoeken…'; $('res').innerHTML = '';
+  try {
+    const d = await post('magazijn-zoek', { q });
+    const r0 = (d.resultaten || [])[0];
+    if (isEan && d.resultaten && d.resultaten.length === 1 && Number(r0.zekerheid) >= 90) {
+      $('st').innerHTML = '<div class="gekend">✓ Al gekend: ' + esc(r0.code) + ' – ' + esc(r0.omschrijving) + '</div>';
+      $('res').innerHTML = ''; laatste = [];
+      setTimeout(() => { if (ean === q) klaar(); }, 2500);
+      return;
+    }
+    if (isEan) { $('st').textContent = 'Deze barcode kent WISE nog niet. Typ of spreek in welk artikel het is.'; $('q').focus(); return; }
+    toon(d);
+  } catch (e) { $('st').textContent = 'Zoeken lukte niet: ' + e.message; }
+}
+$('f').addEventListener('submit', e => { e.preventDefault(); zoek($('q').value, false); });
+$('res').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b || !ean) return;
+  const r = laatste[+b.dataset.i]; if (!r || !r.exact_id) return;
+  rij = rij.filter(x => x.ean !== ean);
+  rij.push({ ean, exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving });
+  bewaarRij(); tekenRij(); toast(ean + ' = ' + r.code); klaar();
+  if (rij.length >= AUTO) stuur();
+});
+$('overslaan').addEventListener('click', klaar);
+
+// inspreken via de spraakherkenning van de gsm
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let sr = null;
+$('mic').addEventListener('click', () => {
+  if (!SR) { toast('Inspreken werkt niet in deze browser. Typ het artikel.'); return; }
+  if (sr) { try { sr.stop(); } catch (e) {} return; }
+  let tekst = '';
+  sr = new SR(); sr.lang = 'nl-BE'; sr.interimResults = true;
+  sr.onresult = e => { tekst = Array.from(e.results).map(r => r[0].transcript).join(' ').trim(); $('q').value = tekst; };
+  sr.onend = () => { $('mic').classList.remove('on'); sr = null; if (tekst) zoek(tekst, false); };
+  $('mic').classList.add('on'); try { sr.start(); } catch (e) { sr = null; $('mic').classList.remove('on'); }
+});
+
+// barcode scannen: pas aanvaarden na 3 gelijke lezingen en een geldig controlecijfer
+function geldig(c, fmt) {
+  if (!/^(ean_13|ean_8|upc_a)$/.test(fmt || '')) return c.length >= 4;
+  if (!/^[0-9]{8,14}$/.test(c)) return false;
+  const d = c.split('').map(Number), last = d.pop();
+  const som = d.reverse().reduce((t, x, i) => t + x * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - som % 10) % 10 === last;
+}
+let scanStream = null, scanLoop = null;
+async function stopScan() { clearTimeout(scanLoop); scanLoop = null; if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; } $('scanbox').style.display = 'none'; }
+$('scanstop').addEventListener('click', stopScan);
+$('scan').addEventListener('click', async () => {
+  if (!('BarcodeDetector' in window)) { toast('Scannen werkt niet op dit toestel (wel in Chrome op Android).'); return; }
+  let det;
+  try { const ok = await BarcodeDetector.getSupportedFormats(); det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf'].filter(f => ok.includes(f)) }); }
+  catch (e) { toast('Scannen werkt niet op dit toestel.'); return; }
+  try { scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false }); }
+  catch (e) { toast('Geen toegang tot de camera. Sta de camera toe voor deze site.'); return; }
+  const v = $('scanvid'); v.srcObject = scanStream; $('scanbox').style.display = 'flex'; $('scanmsg').textContent = 'Richt op de barcode (EAN)';
+  try { await v.play(); } catch (e) {}
+  let vorige = '', aantal = 0;
+  const kijk = async () => {
+    if (!scanStream) return;
+    try {
+      const r = await det.detect(v);
+      const c = r && r[0] && String(r[0].rawValue || '').trim();
+      if (c && geldig(c, r[0].format)) {
+        if (c === vorige) aantal++; else { vorige = c; aantal = 1; }
+        $('scanmsg').textContent = 'Gelezen: ' + c + (aantal < 3 ? ' – even stil houden…' : '');
+        if (aantal >= 3) {
+          if (navigator.vibrate) navigator.vibrate(80);
+          await stopScan();
+          const al = rij.find(x => x.ean === c);
+          if (al) { toast(c + ' heb je al gescand (' + al.code + ').'); return; }
+          ean = c; $('ean').textContent = c; $('huidig').style.display = 'block'; $('q').value = '';
+          zoek(c, true);
+          return;
+        }
+      }
+    } catch (e) {}
+    scanLoop = setTimeout(kijk, 200);
+  };
+  kijk();
+});
+tekenRij();
+}
+</script>
+<script src="nav.js"></script>
+</body>
+</html>
