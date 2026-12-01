@@ -14,7 +14,7 @@
   document.head.appendChild(st);
   const n = document.createElement('nav'); n.id = 'swnav'; n.setAttribute('aria-label', 'Menu');
   n.innerHTML = '<b><img src="icon-192.png" alt="" style="width:24px;height:24px;vertical-align:-6px;border-radius:6px;margin-right:6px">WISE <span>by WOPA</span></b>' + items.map(([f, i, t]) => '<a href="' + f + q + '"' + ((hier === f || (hier === '' && f === 'index.html')) ? ' class="hier" aria-current="page"' : '') + '><i>' + i + '</i>' + t + '</a>').join('');
-  n.insertAdjacentHTML('beforeend', '<a href="#" id="swapp"><i>📲</i>App</a>');
+  n.insertAdjacentHTML('beforeend', '<a href="#" id="swapp"><i>📲</i>App</a><a href="#" id="swik"><i>⚙️</i>Ik</a>');
   document.body.insertBefore(n, document.body.firstChild);
 
   // --- app op het startscherm zetten ---
@@ -41,7 +41,6 @@
   }
   function toon() {
     let h = '<h2>📲 WISE als app</h2>';
-    if (!k) h += '<p style="color:#7a2e05;font-weight:600">Deze browser heeft de toegangscode nog niet. Open eerst de link met de code (of scan de QR-code vanaf een toestel dat al werkt).</p>';
     if (isApp) h += '<p>Je gebruikt WISE al als app op dit toestel. 👍</p>';
     else if (gsm && prompt) h += '<p>Tik op de knop en bevestig. Daarna staat WISE als icoon op je startscherm.</p><button class="h" id="swinst">App installeren</button>';
     else if (ios) h += '<p>Op een iPhone gaat het zo (in <b>Safari</b>):</p><ol><li>Tik onderaan op <b>Deel</b> (vierkantje met pijl omhoog).</li><li>Kies <b>Zet op beginscherm</b>.</li><li>Tik op <b>Voeg toe</b>.</li></ol>';
@@ -210,3 +209,44 @@ window.wiseSpreek = function (o) {
   window.wiseSpreek._sr = sr; if (o.knop) o.knop.classList.add('on'); if (o.luister) o.luister();
   return true;
 };
+
+// 1/12: ⚙️ Ik – eigen weergave per toestel (thema en tekstgrootte) en afmelden.
+(function () {
+  const lees = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  const schrijf = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  function pas() {
+    const th = lees('wise_thema', 'auto'), tx = lees('wise_tekst', '1');
+    document.documentElement.style.colorScheme = th === 'licht' ? 'light' : th === 'donker' ? 'dark' : '';
+    document.documentElement.dataset.thema = th;
+    document.body.style.zoom = tx === '1' ? '' : tx;
+  }
+  pas();
+  const st = document.createElement('style');
+  st.textContent = '#swik-pan{position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
+    '#swik-pan>div{background:#fff;color:#14181f;border-radius:16px;max-width:380px;width:100%;padding:18px;display:flex;flex-direction:column;gap:12px}' +
+    '#swik-pan h2{margin:0;font-size:20px;color:#2a347c}#swik-pan .l{font-size:13px;font-weight:800;color:#5b6472;text-transform:uppercase;letter-spacing:.04em;margin-bottom:-4px}' +
+    '#swik-pan .k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}' +
+    '#swik-pan .k button{min-height:44px!important;border:1px solid #d0d5dd!important;border-radius:10px!important;background:#fff!important;color:#14181f!important;font:inherit;font-size:15px!important;font-weight:700!important;cursor:pointer;padding:0 6px!important;width:auto!important}' +
+    '#swik-pan .k button.aan{background:#2a347c!important;color:#fff!important;border-color:#2a347c!important}' +
+    '#swik-pan .r{display:flex;gap:8px}#swik-pan .r button{flex:1;min-height:46px!important;border-radius:12px!important;font:inherit;font-size:16px!important;font-weight:700!important;cursor:pointer;border:0!important;width:auto!important;padding:0 10px!important}' +
+    '#swik-pan .uit{background:#fde7d9!important;color:#7a2e05!important}#swik-pan .dicht{background:#eef0f4!important;color:#14181f!important}#swik-pan p{margin:0;font-size:15px;color:#5b6472}';
+  document.head.appendChild(st);
+  const pan = document.createElement('div'); pan.id = 'swik-pan'; pan.innerHTML = '<div role="dialog" aria-label="Mijn instellingen"></div>'; document.body.appendChild(pan);
+  const knoppen = (k, opties) => '<div class="k">' + opties.map(([v, t]) => '<button type="button" data-k="' + k + '" data-v="' + v + '"' + (lees(k, opties[0][0]) === v ? ' class="aan"' : '') + '>' + t + '</button>').join('') + '</div>';
+  function toon() {
+    const ik = window.WISE && window.WISE.ik && window.WISE.ik();
+    pan.firstChild.innerHTML = '<h2>⚙️ ' + (ik && ik.naam ? ik.naam : 'Mijn instellingen') + '</h2>' +
+      '<div class="l">Thema</div>' + knoppen('wise_thema', [['auto', '🌗 Auto'], ['licht', '☀️ Licht'], ['donker', '🌙 Donker']]) +
+      '<div class="l">Tekstgrootte</div>' + knoppen('wise_tekst', [['1', 'Normaal'], ['1.15', 'Groot'], ['1.3', 'Extra groot']]) +
+      '<p>Deze keuze geldt voor dit toestel.</p>' +
+      '<div class="r">' + (window.WISE ? '<button type="button" class="uit">Afmelden</button>' : '') + '<button type="button" class="dicht">Sluiten</button></div>';
+    pan.style.display = 'flex';
+  }
+  pan.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (e.target === pan || (b && b.classList.contains('dicht'))) { pan.style.display = 'none'; return; }
+    if (b && b.dataset.k) { schrijf(b.dataset.k, b.dataset.v); pas(); toon(); return; }
+    if (b && b.classList.contains('uit')) { if (confirm('Afmelden op dit toestel?')) { pan.style.display = 'none'; window.WISE.afmelden(); } }
+  });
+  const knop = document.getElementById('swik'); if (knop) knop.addEventListener('click', e => { e.preventDefault(); toon(); });
+})();
