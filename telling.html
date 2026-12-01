@@ -404,6 +404,13 @@ WISE.klaar().catch(e => toast(e.message));
 // Gevonden code gaat in het zoekvak. Kent WISE de EAN (uit Exact of eerder geleerd), dan staat het artikel bovenaan.
 // Kies je na een scan een artikel uit meerdere voorstellen, dan onthoudt WISE die EAN voor dat artikel.
 let scanStream = null, scanLoop = null, scanCode = '';
+function geldig(c, fmt) {
+  if (!/^(ean_13|ean_8|upc_a)$/.test(fmt || '')) return c.length >= 4;
+  if (!/^[0-9]{8,14}$/.test(c)) return false;
+  const d = c.split('').map(Number), last = d.pop();
+  const som = d.reverse().reduce((t, x, i) => t + x * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - som % 10) % 10 === last;
+}
 async function stopScan() {
   clearTimeout(scanLoop); scanLoop = null;
   if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
@@ -425,8 +432,14 @@ $('scan').addEventListener('click', async () => {
     if (!scanStream) return;
     try {
       const r = await det.detect(v);
+      // Pas aanvaarden als dezelfde code 3 keer na elkaar gelezen wordt (tegen misgelezen strepen),
+      // en bij EAN/UPC alleen als het controlecijfer klopt.
       const c = r && r[0] && String(r[0].rawValue || '').trim();
-      if (c) { if (navigator.vibrate) navigator.vibrate(80); await stopScan(); zetEan(c); $('q').value = c; zoek(c); return; }
+      if (c && geldig(c, r[0].format)) {
+        if (c === kijk.vorige) kijk.aantal = (kijk.aantal || 1) + 1; else { kijk.vorige = c; kijk.aantal = 1; }
+        $('scanmsg').textContent = 'Gelezen: ' + c + (kijk.aantal < 3 ? ' – even stil houden…' : '');
+        if (kijk.aantal >= 3) { if (navigator.vibrate) navigator.vibrate(80); await stopScan(); zetEan(c); $('q').value = c; zoek(c); return; }
+      }
     } catch (e) {}
     scanLoop = setTimeout(kijk, 200);
   };
