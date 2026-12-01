@@ -4,7 +4,7 @@
   try { k = new URLSearchParams(location.search).get('k') || localStorage.getItem('wopa_k') || ''; } catch (e) {}
   const q = k ? '?k=' + encodeURIComponent(k) : '';
   const hier = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const items = [['index.html', '🔎', 'Zoeken'], ['bestellen.html', '🛒', 'Bestellen'], ['aanvragen.html', '📥', 'Klaarzetten'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['koppelen.html', '🔗', 'Koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['beheer.html', '👥', 'Beheer']];
+  const items = [['index.html', '🔎', 'Zoeken'], ['bestellen.html', '🛒', 'Bestellen'], ['aanvragen.html', '📥', 'Klaarzetten'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['koppelen.html', '🔗', 'Koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['inkoop.html', '🛍️', 'Inkoopbon'], ['beheer.html', '👥', 'Beheer']];
   const st = document.createElement('style');
   st.textContent = '#swnav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:4px;padding:6px 8px;background:#2a347c;color:#fff;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
     '#swnav b{font-size:15px;letter-spacing:.5px;margin-right:auto;padding-left:4px}#swnav b span{color:#93c03f}' +
@@ -13,7 +13,7 @@
     '@media(max-width:620px){#swnav{flex-wrap:wrap;gap:2px;padding:4px}#swnav b{display:none}#swnav a{min-width:0;flex:1 0 15%;padding:3px 2px;font-size:10px}#swnav a i{font-size:18px}}@media print{#swnav{display:none!important}}';
   document.head.appendChild(st);
   const n = document.createElement('nav'); n.id = 'swnav'; n.setAttribute('aria-label', 'Menu');
-  n.innerHTML = '<b><img src="icon-192.png" alt="" style="width:24px;height:24px;vertical-align:-6px;border-radius:6px;margin-right:6px">WISE <span>by WOPA</span></b>' + items.map(([f, i, t]) => '<a data-f="' + f + '" href="' + f + q + '"' + ((hier === f || (hier === '' && f === 'index.html')) ? ' class="hier" aria-current="page"' : '') + '><i>' + i + '</i>' + t + '</a>').join('');
+  n.innerHTML = '<b><img src="icon-192.png" alt="" style="width:24px;height:24px;vertical-align:-6px;border-radius:6px;margin-right:6px">WISE <span>by WOPA</span></b>' + items.map(([f, i, t]) => '<a data-f="' + f + '"' + (f === 'index.html' || f === hier ? '' : ' style="display:none"') + ' href="' + f + q + '"' + ((hier === f || (hier === '' && f === 'index.html')) ? ' class="hier" aria-current="page"' : '') + '><i>' + i + '</i>' + t + '</a>').join('');
   n.insertAdjacentHTML('beforeend', '<a href="#" id="swapp"><i>📲</i>App</a><a href="#" id="swik"><i>⚙️</i>Ik</a>');
   document.body.insertBefore(n, document.body.firstChild);
 
@@ -323,8 +323,15 @@ window.wiseMeldingen = async function (pId, naam) {
   const RECHT = { 'bestellen.html': ik => ik.mag_aanvragen, 'aanvragen.html': ik => ik.mag_uitgeven, 'beheer.html': ik => ik.is_beheerder,
     'uitgifte.html': ik => ik.mag_uitgeven, 'telling.html': ik => ik.mag_tellen, 'teboeken.html': ik => ik.mag_uitgeven || ik.mag_afboeken,
     'ronde.html': ik => ik.mag_inleren || ik.is_beheerder, 'scanronde.html': ik => ik.mag_inleren || ik.is_beheerder, 'koppelen.html': ik => ik.mag_inleren || ik.is_beheerder,
-    'documenten.html': ik => ik.is_beheerder || ik.mag_afboeken || ik.mag_uitgeven, 'werklijst.html': ik => ik.is_beheerder || ik.mag_inleren };
-  const menu = ik => { if (!ik) return; document.querySelectorAll('#swnav a[data-f]').forEach(a => { const f = RECHT[a.dataset.f]; if (f) a.style.display = f(ik) ? '' : 'none'; }); };
+    'documenten.html': ik => ik.is_beheerder || ik.mag_afboeken || ik.mag_uitgeven, 'werklijst.html': ik => ik.is_beheerder || ik.mag_inleren, 'inkoop.html': ik => ik.mag_inkoop };
+  // Knoppen waarvoor je geen recht hebt: verbergen (niet grijs laten staan). Uitgeschakelde knoppen zijn grijs, nooit gekleurd.
+  const rst = document.createElement('style');
+  rst.textContent = 'html[data-afboeken=nee] #rlijst button[data-g],html[data-afboeken=nee] #codeknop,html[data-afboeken=nee] .alleen-afboeken{display:none!important}' +
+    'html[data-beheer=nee] .alleen-beheer,html[data-team=nee] .alleen-team{display:none!important}' +
+    'button:disabled{filter:grayscale(1)!important;opacity:.5!important;cursor:not-allowed!important;box-shadow:none!important}';
+  document.head.appendChild(rst);
+  const menu = ik => { if (!ik) return;
+    const h = document.documentElement; h.dataset.afboeken = ik.mag_afboeken ? 'ja' : 'nee'; h.dataset.beheer = ik.is_beheerder ? 'ja' : 'nee'; h.dataset.team = ik.mag_uitgeven ? 'ja' : 'nee'; document.querySelectorAll('#swnav a[data-f]').forEach(a => { const f = RECHT[a.dataset.f]; a.style.display = !f || f(ik) ? '' : 'none'; }); };
   let ctx = null, timer = null;
   const ontgrendel = () => { try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) {} };
   document.addEventListener('pointerdown', ontgrendel, { passive: true });

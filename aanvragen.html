@@ -46,6 +46,9 @@ details.a>summary::-webkit-details-marker{display:none}
 .r .cd{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .r .loc{font-size:13px;font-weight:700;color:var(--blauwink)}
 .r .ro{font-size:14px;margin-top:2px}
+.r .vr{font-size:13px;color:var(--mute)}.r .vr b{color:var(--ink)}
+.bus{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:99px;background:var(--blauwbg);color:var(--blauwink);margin-left:4px}
+.vrijw{margin-top:4px;padding:6px 8px;border-radius:8px;background:var(--roodbg);color:var(--roodink);font-size:13px;font-weight:600}
 .r .kn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}
 .r .kn button{min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;cursor:pointer;font-size:13px;padding:0 2px}
 .r .kn button.aan{color:#fff;border-color:transparent}
@@ -86,7 +89,7 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261201m"></script>
+<script src="auth.js?v=20261201n"></script>
 </head>
 <body>
 <main>
@@ -170,7 +173,7 @@ function kaart(a) {
     else if (mijn) h += '<div class="wie">👷 Jij zet deze klaar.</div>';
     else h += '<div class="wie">👷 <b>' + esc(a.behandelaar) + '</b> is hiermee bezig' + (a.status === 'klaar' ? ' – meegeven mag iedereen van het team' : '') + '.</div>';
   } else {
-    h += '<div class="wie">' + (a.klaargezet_door ? 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' : '') + (a.uitgegeven_door ? 'meegegeven door <b>' + esc(a.uitgegeven_door) + '</b> ' + esc(wanneer(a.uitgegeven_op)) + (a.uitgifte_nr ? ' · bon #' + a.uitgifte_nr + ' staat op Te boeken' : '') : '') + (a.geannuleerd_door ? 'Geannuleerd door ' + esc(a.geannuleerd_door) : '') + '</div>';
+    h += '<div class="wie">' + (a.klaargezet_door ? 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' : '') + (a.uitgegeven_door ? 'meegegeven door <b>' + esc(a.uitgegeven_door) + '</b> ' + esc(wanneer(a.uitgegeven_op)) + (a.uitgifte_nr ? ' · bon #' + a.uitgifte_nr + ' staat op Te boeken' : '') + (a.opgehaald_door && a.opgehaald_door !== a.technieker ? '<br>⚠️ opgehaald door <b>' + esc(a.opgehaald_door) + '</b>' : '') + '<br>' + (a.ontvangen_op ? '✓ ' + esc(a.technieker) + ' bevestigde ontvangst ' + esc(wanneer(a.ontvangen_op)) : '⏳ ' + esc(a.technieker) + ' bevestigde nog niet') : '') + (a.geannuleerd_door ? 'Geannuleerd door ' + esc(a.geannuleerd_door) : '') + '</div>';
   }
   if (a.naleveringen && a.naleveringen.length) h += '<div class="wie">📦 Nalevering: ' + a.naleveringen.map(n => '#' + esc(n)).join(', ') + '</div>';
   if (a.opmerking) h += '<div class="opm">💬 ' + esc(a.opmerking) + '</div>';
@@ -178,10 +181,11 @@ function kaart(a) {
   h += regels.map(r => {
     const aantal = r.status === 'deels' ? getal(r.aantal_klaar) + '<small>/' + getal(r.aantal) + '</small>' : getal(r.aantal);
     const uitleg = [RUITLEG[r.status], r.opmerking].filter(Boolean).join(': ') + (r.nalevering && !/nalevering/i.test(r.opmerking || '') ? ' → nalevering' : '');
-    return '<div class="r ' + (r.status === 'klaar' ? 'klaar' : '') + '" data-id="' + r.id + '"><div class="t"><div class="aa">' + aantal + '×</div><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + esc(r.code) +
-      (r.voorraad != null ? ' · voorraad ' + esc(getal(r.voorraad)) : '') + '</div>' + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + '</div>' : '') +
+    return '<div class="r ' + (r.status === 'klaar' ? 'klaar' : '') + '" data-id="' + r.id + '"><div class="t"><div class="aa">' + aantal + '×</div><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + (r.vrij ? '' : esc(r.code)) + (r.bus ? '<span class="bus">🚐 voor de bus</span>' : '') + '</div>' + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + '</div>' : '') +
+      (r.voorraad != null ? '<div class="vr">Exact: <b>' + esc(getal(r.voorraad)) + '</b>' + (r.voorraad_op ? ' (stand ' + esc(wanneer(r.voorraad_op)) + ')' : '') + (Number(r.in_wise) > 0 ? ' · al weg in WISE: ' + esc(getal(r.in_wise)) + ' → <b>± ' + esc(getal(Number(r.voorraad) - Number(r.in_wise))) + '</b>' : '') + '</div>' : '') +
+      (r.vrij ? '<div class="vrijw">⚠️ Niet in Exact – zo ingegeven door de technieker. Zoek het juiste artikel en voeg het toe met ➕, en zet deze regel op "Ander" of "Niet".</div>' : '') +
       (r.door_magazijn ? '<div class="ro">➕ ' + esc(r.opmerking || 'toegevoegd door het magazijn') + (knoppenAan ? ' <button type="button" class="knop" data-weg="' + r.id + '" style="min-height:34px;margin-left:6px">✕ Weg</button>' : '') + '</div>' : uitleg ? '<div class="ro">' + esc(uitleg) + '</div>' : '') + '</div></div>' +
-      (knoppenAan && !r.door_magazijn ? '<div class="kn">' + KNOPPEN.map(([s, t]) => '<button type="button" data-s="' + s + '" class="' + (r.status === s ? 'aan' : '') + '">' + t + '</button>').join('') + '</div>' : '') + '</div>';
+      (knoppenAan && !r.door_magazijn ? '<div class="kn"' + (r.vrij ? ' style="grid-template-columns:repeat(3,minmax(0,1fr))"' : '') + '>' + KNOPPEN.filter(([s]) => !r.vrij || !['klaar', 'deels'].includes(s)).map(([s, t]) => '<button type="button" data-s="' + s + '" class="' + (r.status === s ? 'aan' : '') + '">' + t + '</button>').join('') + '</div>' : '') + '</div>';
   }).join('');
   if (!af) {
     if (knoppenAan) h += '<div class="extra" data-extra="' + a.nr + '"><button type="button" class="knop" data-x="toon">➕ Artikel toevoegen (bv. alternatief)</button></div>';
@@ -262,7 +266,7 @@ async function metOvername(fn, args, a) {
 }
 const FOUT = { al_opgehaald: 'Die bestelling is al meegegeven.', al_geannuleerd: 'Die bestelling is geannuleerd.', geen_recht: 'Je hebt geen recht Uitgeven.', bestaat_niet: 'Die bestelling bestaat niet meer.', niet_open: 'Die bestelling is al afgewerkt.',
   niet_klaar: 'Duid eerst alles aan en zet ze klaar.', niets_mee: 'Er gaat niets mee. Zet ze op wacht tot de levering, of annuleer met een reden.', opmerking_nodig: 'Kies een reden.', aantal: 'Dat aantal kan niet.',
-  er_gaat_iets_mee: 'Er gaat wel iets mee: zet ze klaar en geef mee; het bestelde wordt vanzelf een nalevering.', niets_besteld: 'Er staat niets op Besteld.', extra_regel: 'Een toegevoegd artikel haal je weg met ✕ Weg.' };
+  er_gaat_iets_mee: 'Er gaat wel iets mee: zet ze klaar en geef mee; het bestelde wordt vanzelf een nalevering.', niets_besteld: 'Er staat niets op Besteld.', extra_regel: 'Een toegevoegd artikel haal je weg met ✕ Weg.', vrij_regel: 'Dit staat niet in Exact: voeg het juiste artikel toe met ➕ en zet deze regel op Ander of Niet.' };
 const fout = d => { if (d) toast(FOUT[d.reden] || ('Niet gelukt' + (d.reden ? ' (' + d.reden + ')' : '') + '.')); };
 
 $('lijst').addEventListener('toggle', e => { const el = e.target; if (!el.matches || !el.matches('details.a')) return; const nr = +el.dataset.nr; if (el.open) open.add(nr); else open.delete(nr); bewaarOpen(); }, true);
@@ -315,13 +319,17 @@ $('lijst').addEventListener('click', async e => {
       if (d && !d.ok) fout(d); else if (d) toast('#' + nr + ' wacht op de levering.'); return laad(true);
     }
     if (act === 'mee') {
-      const ok = await vraag('Meegeven?', '#' + nr + ' meegeven aan ' + a.technieker + '. Daarna komt de bon op Te boeken (afboeken in Exact).', '', 'geen'); if (!ok) return;
+      let wie = await vraag('Wie haalt het op?', '#' + nr + ' – daarna komt de bon op Te boeken (afboeken in Exact op ' + a.technieker + ').', '', 'geen', [a.technieker + ' zelf', 'Iemand anders…']); if (!wie) return;
+      if (typeof wie === 'string' && wie.endsWith('…')) {
+        let namen = []; try { namen = (await WISE.rpc('swift_ophalers')).filter(n => n !== a.technieker); } catch (er) {}
+        wie = await vraag('Wie haalt het op voor ' + a.technieker + '?', 'Kies de naam (of typ ze).', '', 'tekst', namen); if (!wie) return;
+      } else wie = a.technieker;
       b.disabled = true;
-      let d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: false });
+      let d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: false, p_opgehaald_door: wie });
       if (!d.ok && d.reden === 'geen_exact_klant') {
         const toch = await vraag('Geen Exact-klant', d.technieker + ' heeft nog geen klant in Exact. Toch meegeven? (afboeken kan pas als Frederik de klant invult)', '', 'geen');
         if (!toch) { b.disabled = false; return; }
-        d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: true });
+        d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: true, p_opgehaald_door: wie });
       }
       if (!d.ok) fout(d); else { toast('Meegegeven. Bon #' + d.uitgifte_nr + ' staat op Te boeken.' + (d.nalevering_nr ? ' Het bestelde staat op nalevering #' + d.nalevering_nr + '.' : '')); open.delete(nr); bewaarOpen(); }
       return laad(true);
@@ -378,7 +386,7 @@ function drukBon(a) {
     '<table class="info"><tr><td class="l">Technieker</td><td class="w big">' + esc(a.technieker) + '</td></tr><tr><td class="l">Werf</td><td class="w">' + esc(a.project) + '</td></tr>' +
     (a.opmerking ? '<tr><td class="l">Opmerking</td><td>' + esc(a.opmerking) + '</td></tr>' : '') + (a.klaargezet_door ? '<tr><td class="l">Klaargezet</td><td class="w">' + esc(a.klaargezet_door) + '</td></tr>' : '') + '</table>' +
     '<table class="regels"><tr><th style="text-align:right;padding-right:2mm">Aantal</th><th>Artikel</th></tr>' +
-    mee.map(r => '<tr><td class="a">' + (r.status === 'deels' ? getal(r.aantal_klaar) + '/' : '') + getal(r.aantal) + '</td><td><div class="c">' + esc(r.code) + (RUITLEG[r.status] ? ' – ' + esc(RUITLEG[r.status]) : '') + '</div><div>' + esc(r.omschrijving) + '</div>' + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + '</div>' : '') + '</td></tr>').join('') +
+    mee.map(r => '<tr><td class="a">' + (r.status === 'deels' ? getal(r.aantal_klaar) + '/' : '') + getal(r.aantal) + '</td><td><div class="c">' + (r.bus ? '🚐 ' : '') + (r.vrij ? 'NIET IN EXACT' : esc(r.code)) + (RUITLEG[r.status] ? ' – ' + esc(RUITLEG[r.status]) : '') + '</div><div>' + esc(r.omschrijving) + '</div>' + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + '</div>' : '') + '</td></tr>').join('') +
     '</table><div class="lijn">Handtekening technieker <span></span></div><div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst<br>Gemaakt met WISE by WOPA</div>';
   window.print();
 }
@@ -389,6 +397,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261201m"></script>
+<script src="nav.js?v=20261201n"></script>
 </body>
 </html>

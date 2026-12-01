@@ -66,7 +66,7 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
 .fout{background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;font-weight:600;display:none}
 </style>
-<script src="auth.js?v=20261201m"></script>
+<script src="auth.js?v=20261201n"></script>
 </head>
 <body>
 <main>
@@ -78,6 +78,11 @@ Aanmelden kan pas als de persoon in Supabase als gebruiker bestaat, met hetzelfd
 <div id="afwijk"></div>
 <div id="groepen"></div>
 <details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="rgroep"><summary>👥 Rechten per groep<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
+<p class="sub" style="margin:0 0 8px">Zet één recht in één keer aan of uit voor iedereen van een groep. Daarna kan je per persoon nog uitzonderingen maken.</p>
+<label class="keuze"><span>Groep</span><select id="rg-g"><option value="beheerders">👑 Beheerders</option><option value="bureau">🏢 Bureau</option><option value="techniekers">🔧 Techniekers</option><option value="magazijn">🧾 Team magazijn (Uitgeven)</option><option value="iedereen">Iedereen (actief)</option></select></label>
+<label class="keuze"><span>Recht</span><select id="rg-r"></select></label>
+<div class="slnieuw" style="grid-template-columns:1fr 1fr"><button type="button" class="knop2" id="rg-aan">✅ Aan voor de groep</button><button type="button" class="knop2" id="rg-uit">⛔ Uit voor de groep</button></div></div></details>
 <details class="groep" id="nieuwgroep"><summary>➕ Nieuwe persoon<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary>
 <form id="nform" class="nieuw"><input name="n" placeholder="Voornaam Achternaam" required>
 <div class="r"><label class="tg" style="flex:1"><span>🔧 Technieker</span><input type="checkbox" name="t" checked></label><label class="tg" style="flex:1"><span>🏢 Bureau</span><input type="checkbox" name="b"></label></div>
@@ -91,7 +96,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3000); }
 const ROLLEN = [['is_bureau', '🏢 Bureau'], ['is_technieker', '🔧 Technieker'], ['actief', '✅ Actief']];
-const RECHTEN = [['mag_aanvragen', '🧰 Aanvragen'], ['mag_uitgeven', '🧾 Uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['mag_afboeken_exact', '📋 Afboeken in Exact'], ['is_beheerder', '👑 Beheerder']];
+const RECHTEN = [['mag_aanvragen', '🧰 Aanvragen'], ['mag_uitgeven', '🧾 Uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['mag_afboeken_exact', '📋 Afboeken in Exact'], ['mag_inkoopbon', '🛍️ Inkoopbon'], ['is_beheerder', '👑 Beheerder']];
 const GROEPEN = [
   ['👑 Beheerders', g => g.actief && g.is_beheerder, true],
   ['🏢 Bureau', g => g.actief && !g.is_beheerder && g.is_bureau, true],
@@ -178,6 +183,14 @@ document.querySelector('main').addEventListener('click', e => {
 });
 document.addEventListener('wise-meldingen-bewaard', () => { toast('Meldingsuren bewaard.'); laad(); });
 // --- instellingen magazijn: bonnetjes en sluitingsdagen ---
+const dagT = d => new Date(d + 'T12:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+// opeenvolgende dagen met dezelfde omschrijving samen tonen als één periode
+function periodes(l) {
+  const uit = [];
+  l.forEach(d => { const v = uit[uit.length - 1]; const vorige = v && new Date(new Date(v.tot + 'T12:00').getTime() + 864e5).toISOString().slice(0, 10);
+    if (v && vorige === d.datum && (v.omschrijving || '') === (d.omschrijving || '')) v.tot = d.datum; else uit.push({ van: d.datum, tot: d.datum, omschrijving: d.omschrijving }); });
+  return uit;
+}
 async function laadInst() {
   try {
     const i = await WISE.rpc('swift_instellingen');
@@ -187,8 +200,8 @@ async function laadInst() {
       '<label class="keuze"><span>Aantal bonnetjes</span><select id="i-kop">' + [1, 2, 3].map(n => '<option' + (i.bon_kopieen === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
       '<p class="sub" style="margin:6px 0 0">Magazijnuren (bestellingen en bonnetjes komen binnen): weekdagen ' + esc(i.magazijn_venster) + '. Daarbuiten: de volgende werkdag om ' + esc(String(i.magazijn_venster).split('-')[0]) + '.</p>' +
       '<div class="kop2">Sluitingsdagen (geen werkdag)</div>' +
-      (i.sluitingsdagen.length ? i.sluitingsdagen.map(d => '<div class="sl"><span><b>' + new Date(d.datum + 'T12:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) + '</b>' + (d.omschrijving ? ' · ' + esc(d.omschrijving) : '') + '</span><button type="button" data-weg="' + d.datum + '">Weg</button></div>').join('') : '<p class="sub" style="margin:0">Nog geen sluitingsdagen.</p>') +
-      '<form class="slnieuw" id="i-sl"><input type="date" name="d" required><input name="o" placeholder="bv. Kerstmis, bouwverlof"><button>Toevoegen</button></form>' +
+      (i.sluitingsdagen.length ? periodes(i.sluitingsdagen).map(p => '<div class="sl"><span><b>' + dagT(p.van) + (p.tot !== p.van ? ' t.e.m. ' + dagT(p.tot) : '') + '</b>' + (p.omschrijving ? ' · ' + esc(p.omschrijving) : '') + '</span><button type="button" data-weg="' + p.van + '" data-tot="' + p.tot + '">Weg</button></div>').join('') : '<p class="sub" style="margin:0">Nog geen sluitingsdagen.</p>') +
+      '<form class="slnieuw" id="i-sl" style="grid-template-columns:1fr 1fr"><label class="sub" style="margin:0">Van<input type="date" name="d" required></label><label class="sub" style="margin:0">t.e.m. (leeg = 1 dag)<input type="date" name="t"></label><input name="o" placeholder="bv. Bouwverlof, Kerstverlof" style="grid-column:1/-1"><button style="grid-column:1/-1">Toevoegen</button></form>' +
       '<div class="slnieuw" style="grid-template-columns:1fr"><button type="button" class="knop2" id="i-fd">🇧🇪 Wettelijke feestdagen ' + new Date().getFullYear() + ' en ' + (new Date().getFullYear() + 1) + ' toevoegen</button></div>' +
       '<p class="sub" style="margin:4px 0 0">Sluitingsdagen gelden voor iedereen: geen bestellingen binnen, geen bonnetjes, geen meldingen. Voor één persoon: verlof in zijn meldingsuren.</p>';
   } catch (e) { $('inst').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
@@ -202,12 +215,15 @@ $('inst').addEventListener('change', async e => {
 });
 $('inst').addEventListener('click', async e => {
   const b = e.target.closest('button[data-weg]'); if (!b) return;
-  if (!confirm('Sluitingsdag ' + b.dataset.weg + ' verwijderen?')) return;
-  try { await WISE.rpc('swift_sluitingsdag_zet', { p_datum: b.dataset.weg, p_omschrijving: null, p_aan: false }); toast('Verwijderd.'); laadInst(); } catch (er) { toast('Lukte niet: ' + er.message); }
+  const tot = b.dataset.tot || b.dataset.weg;
+  if (!confirm((tot !== b.dataset.weg ? 'Sluitingsperiode ' + b.dataset.weg + ' t.e.m. ' + tot : 'Sluitingsdag ' + b.dataset.weg) + ' verwijderen?')) return;
+  try { await WISE.rpc('swift_sluitingsperiode_zet', { p_van: b.dataset.weg, p_tot: tot, p_omschrijving: null, p_aan: false }); toast('Verwijderd.'); laadInst(); } catch (er) { toast('Lukte niet: ' + er.message); }
 });
 $('inst').addEventListener('submit', async e => {
   if (e.target.id !== 'i-sl') return; e.preventDefault();
-  const f = e.target; try { await WISE.rpc('swift_sluitingsdag_zet', { p_datum: f.d.value, p_omschrijving: f.o.value, p_aan: true }); toast('Sluitingsdag toegevoegd.'); laadInst(); } catch (er) { toast('Lukte niet: ' + er.message); }
+  const f = e.target, tot = f.t.value || f.d.value;
+  if (tot < f.d.value) { toast('"t.e.m." ligt vóór de eerste dag.'); return; }
+  try { const d = await WISE.rpc('swift_sluitingsperiode_zet', { p_van: f.d.value, p_tot: tot, p_omschrijving: f.o.value, p_aan: true }); toast(d.aantal > 1 ? 'Sluitingsperiode toegevoegd (' + d.aantal + ' dagen).' : 'Sluitingsdag toegevoegd.'); laadInst(); } catch (er) { toast('Lukte niet: ' + er.message); }
 });
 $('inst').addEventListener('click', async e => {
   if (e.target.id !== 'i-fd') return;
@@ -217,10 +233,20 @@ $('inst').addEventListener('click', async e => {
   try { const a = await WISE.rpc('swift_feestdagen_toevoegen', { p_jaar: j }), b = await WISE.rpc('swift_feestdagen_toevoegen', { p_jaar: j + 1 }); toast((a.aantal + b.aantal) + ' feestdagen toegevoegd.'); laadInst(); }
   catch (er) { toast('Lukte niet: ' + er.message); e.target.disabled = false; }
 });
+$('rg-r').innerHTML = RECHTEN.filter(([r]) => r !== 'is_beheerder').map(([r, t]) => '<option value="' + r + '">' + t + '</option>').join('');
+['rg-aan', 'rg-uit'].forEach(id => $(id).addEventListener('click', async () => {
+  const aan = id === 'rg-aan', g = $('rg-g'), r = $('rg-r');
+  const gt = g.options[g.selectedIndex].text, rt = r.options[r.selectedIndex].text;
+  if (!confirm('"' + rt + '" ' + (aan ? 'AAN' : 'UIT') + ' zetten voor ' + gt + '?\n\nDit geldt voor iedereen die nu in die groep zit en komt in het logboek.')) return;
+  $(id).disabled = true;
+  try { const d = await WISE.rpc('swift_recht_groep', { p_groep: g.value, p_recht: r.value, p_aan: aan }); toast(rt + ' ' + (aan ? 'aan' : 'uit') + ' voor ' + d.aantal + ' personen.'); laad(); }
+  catch (er) { toast('Lukte niet: ' + er.message); }
+  finally { $(id).disabled = false; }
+}));
 $('instgroep').addEventListener('toggle', () => { if ($('instgroep').open) laadInst(); });
 laad();
 }
 </script>
-<script src="nav.js?v=20261201m"></script>
+<script src="nav.js?v=20261201n"></script>
 </body>
 </html>
