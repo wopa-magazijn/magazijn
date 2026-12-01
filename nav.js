@@ -117,3 +117,46 @@ window.wiseKiesCode = function (r, v, geldig, st) {
   document.addEventListener('swift-ik', e => zet(e.detail));
   window.WISE.klaar().then(zet).catch(() => {});
 })();
+
+// 1/12: gedeelde barcodescanner (zelfde werking als in Uitgifte). Geeft de gelezen code terug, of '' bij annuleren.
+window.wiseScan = function () {
+  return new Promise(async klaar => {
+    const melding = t => { if (window.toast) window.toast(t); else alert(t); };
+    if (!('BarcodeDetector' in window)) { melding('Scannen werkt niet op dit toestel. Gebruik 📷 om een foto van het etiket te nemen.'); return klaar(''); }
+    let det;
+    try { const ok = await BarcodeDetector.getSupportedFormats(); det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code', 'data_matrix'].filter(f => ok.includes(f)) }); }
+    catch (e) { melding('Scannen werkt niet op dit toestel.'); return klaar(''); }
+    let stroom;
+    try { stroom = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] }, audio: false }); }
+    catch (e) { melding('Geen toegang tot de camera. Sta de camera toe voor deze site.'); return klaar(''); }
+    if (!document.getElementById('swscan-stijl')) {
+      const st = document.createElement('style'); st.id = 'swscan-stijl';
+      st.textContent = '.swscan{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:210;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;box-sizing:border-box}' +
+        '.swscan .k{position:relative;width:100%;max-width:520px}.swscan video{width:100%;border-radius:14px;background:#000;display:block}' +
+        '.swscan .k::after{content:"";position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #8dc63f;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.35)}' +
+        '.swscan p{color:#fff!important;margin:0!important;text-align:center;font-size:16px!important}' +
+        '.swscan button{min-height:52px!important;border:0!important;border-radius:12px!important;padding:0 24px!important;font-weight:700!important;font-size:17px!important;background:#fff!important;color:#14181f!important;width:auto!important}';
+      document.head.appendChild(st);
+    }
+    const d = document.createElement('div'); d.className = 'swscan';
+    d.innerHTML = '<div class="k"><video playsinline muted></video></div><p>Zet de barcode in het vak – rechtop of liggend, allebei goed</p><button type="button">Annuleren</button>';
+    document.body.appendChild(d);
+    const v = d.querySelector('video'), msg = d.querySelector('p'); let lus = null, weg = false;
+    const stop = code => { if (weg) return; weg = true; clearTimeout(lus); stroom.getTracks().forEach(t => t.stop()); d.remove(); klaar(code || ''); };
+    d.querySelector('button').onclick = () => stop('');
+    v.srcObject = stroom; try { await v.play(); } catch (e) {}
+    const geldig = (c, fmt) => {
+      if (!/^(ean_13|ean_8|upc_a)$/.test(fmt || '')) return c.length >= 4;
+      if (!/^[0-9]{8,14}$/.test(c)) return false;
+      const n = c.split('').map(Number), laatste = n.pop();
+      return (10 - n.reverse().reduce((t, x, i) => t + x * (i % 2 === 0 ? 3 : 1), 0) % 10) % 10 === laatste;
+    };
+    const st = {};
+    const kijk = async () => {
+      if (weg) return;
+      try { const k = window.wiseKiesCode(await det.detect(v), v, geldig, st); msg.textContent = k.msg || msg.textContent; if (k.code) { if (navigator.vibrate) navigator.vibrate(80); return stop(k.code); } } catch (e) {}
+      lus = setTimeout(kijk, 200);
+    };
+    kijk();
+  });
+};

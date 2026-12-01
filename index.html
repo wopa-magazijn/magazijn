@@ -27,7 +27,7 @@ h1{font-size:30px;line-height:1.1;margin:4px 0 4px}
 .who{display:flex;gap:8px;align-items:center;margin-bottom:14px;font-size:15px;color:var(--mute)}
 select,input,button{font:inherit;font-size:17px}
 select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;gap:8px}
+form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px}
 #cam{background:var(--ink);color:var(--bg);font-size:24px;padding:0}
 #mic{padding:0}
 .gelezen{font-size:14px;color:var(--mute);margin:0 0 8px;overflow-wrap:anywhere}
@@ -78,6 +78,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;gap:8px}
 <input id="q" placeholder="bv. solis 8 kilowatt driefasig" aria-label="Wat zoek je?">
 <button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
 <button type="button" id="cam" class="btn" aria-label="Foto trekken">📷</button>
+<button type="button" id="scan" class="btn" aria-label="Barcode scannen" title="Barcode / EAN scannen" style="background:#2a347c;color:#fff;font-size:26px">▥</button>
 <input type="file" id="foto" accept="image/*" capture="environment" hidden>
 <button id="go" class="btn">Zoeken</button>
 </form>
@@ -168,6 +169,21 @@ async function kiesKlik(e) {
   } catch (e) { b.disabled = false; toast('Bewaren lukte niet: ' + e.message); }
 }
 $('res').addEventListener('click', kiesKlik);
+// 1/12: barcode scannen. De code wordt gezocht; kies je daarna een artikel, dan onthoudt WISE de barcode voor dat artikel.
+let scanCode = '';
+$('scan').addEventListener('click', async () => {
+  const c = await window.wiseScan(); if (!c) return;
+  scanCode = c; $('q').value = c; lastFoto = null; $('gel').textContent = '▥ Barcode ' + c + ' – staat het artikel er niet bij? Zoek het op naam en kies het, dan onthoudt WISE deze barcode.';
+  zoek(c);
+});
+$('res').addEventListener('click', e => {
+  const b = e.target.closest('button.pick, button.kies'); if (!b || !scanCode || !last) return;
+  const keuze = b.dataset.a != null ? last.alle[Number(b.dataset.a)] : last.resultaten[Number(b.dataset.i)];
+  const code = scanCode; scanCode = ''; $('gel').textContent = '';
+  if (!keuze || !keuze.exact_id || last.q === code) return; // zocht je op de barcode zelf, dan leert 'Dit is het' ze al
+  post('magazijn-bevestig', { q: code, zoek_id: null, exact_id: keuze.exact_id, naam: $('who').value })
+    .then(d => toast(d && d.inleren ? 'Onthouden: barcode ' + code + ' = ' + keuze.code : 'Barcode ' + code + ' voorgesteld voor ' + keuze.code + ' (wacht op goedkeuring)')).catch(() => {});
+}, true);
 $('alle').addEventListener('click', kiesKlik);
 let mr = null, chunks = [], timer = null, raf = null, actx = null;
 const micOff = () => { $('mic').classList.remove('on'); clearTimeout(timer); if (raf) cancelAnimationFrame(raf); raf = null; if (actx) { try { actx.close(); } catch (e) {} actx = null; } };
@@ -254,6 +270,6 @@ $('foto').addEventListener('change', async () => {
 });
 }
 </script>
-<script src="nav.js?v=20261201d"></script>
+<script src="nav.js?v=20261201e"></script>
 </body>
 </html>
