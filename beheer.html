@@ -65,8 +65,9 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .afw{background:#fff7e6;color:#7a4b00;border-radius:10px;padding:8px 12px;font-size:14px;margin:0 0 10px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
 .fout{background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;font-weight:600;display:none}
+.svr{width:100%;border-collapse:collapse;font-size:14px}.svr th,.svr td{padding:5px 6px;border-bottom:1px solid var(--line,#e3e6ea);text-align:right}.svr th:first-child,.svr td:first-child{text-align:left}
 </style>
-<script src="auth.js?v=20261201u"></script>
+<script src="auth.js?v=20261201v"></script>
 </head>
 <body>
 <main>
@@ -78,6 +79,7 @@ Aanmelden kan pas als de persoon in Supabase als gebruiker bestaat, met hetzelfd
 <div id="afwijk"></div>
 <div id="groepen"></div>
 <details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="sgroep"><summary>🛡️ Anti-speelvogel<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sv"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="rgroep"><summary>👥 Rechten per groep<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
 <p class="sub" style="margin:0 0 8px">Zet één recht in één keer aan of uit voor iedereen van een groep. Daarna kan je per persoon nog uitzonderingen maken.</p>
 <label class="keuze"><span>Groep</span><select id="rg-g"><option value="beheerders">👑 Beheerders</option><option value="bureau">🏢 Bureau</option><option value="techniekers">🔧 Techniekers</option><option value="magazijn">🧾 Team magazijn (Uitgeven)</option><option value="iedereen">Iedereen (actief)</option></select></label>
@@ -269,9 +271,40 @@ $('rg-r').innerHTML = RECHTEN.filter(([r]) => r !== 'is_beheerder').map(([r, t])
   finally { $(id).disabled = false; }
 }));
 $('instgroep').addEventListener('toggle', () => { if ($('instgroep').open) laadInst(); });
+// --- anti-speelvogel: limieten, geblokkeerde personen, rapport laatste 7 dagen ---
+const SVL = [['limiet_uur', 'Max. bestellingen per uur (per technieker)'], ['limiet_dag', 'Max. bestellingen per dag'], ['limiet_waarde', 'Max. waarde per bestelling (€, kostprijs)'],
+  ['limiet_vrij', 'Max. regels "niet gevonden" per bestelling'], ['limiet_aantal_nieuw', 'Max. aantal per artikel als het nog nooit besteld werd'], ['printer_rem', 'Max. bonnen per kwartier (heel WISE)'], ['herdruk_max', 'Max. herdrukken per bon']];
+async function laadSv() {
+  try {
+    const d = await WISE.rpc('swift_speelvogel', { p_dagen: 7 }); if (!d.ok) { $('sv').innerHTML = '<p class="sub">Alleen voor beheerders.</p>'; return; }
+    const L = d.limieten || {};
+    $('sv').innerHTML = '<p class="sub" style="margin:0 0 6px">Valt een bestelling buiten deze grenzen, dan komt ze <b>ter goedkeuring</b> bij Klaarzetten: geen bon en geen melding tot iemand van het magazijn goedkeurt. Een dubbele bestelling (zelfde artikels binnen 2 uur) en een ongewoon groot aantal (3× meer dan ooit besteld) gaan ook ter goedkeuring.</p>' +
+      SVL.map(([k, t]) => '<label class="keuze"><span>' + t + '</span><input type="number" inputmode="numeric" min="0" data-sv="' + k + '" value="' + esc(L[k] || '') + '" style="max-width:120px"></label>').join('') +
+      '<div class="kop2">🚫 Bestellen geblokkeerd</div>' + (d.geblokkeerd.length ? d.geblokkeerd.map(g => '<div class="sl"><span><b>' + esc(g.naam) + '</b> · ' + esc(g.reden) + '</span><button type="button" class="knop2" data-deblok="' + g.id + '">Terug aan</button></div>').join('') : '<p class="sub" style="margin:0">Niemand.</p>') +
+      '<div class="slnieuw" style="grid-template-columns:1fr auto"><select id="sv-wie"><option value="">Kies een persoon…</option>' + lijst.filter(g => g.actief && (g.is_technieker || g.mag_aanvragen)).map(g => '<option value="' + g.id + '">' + esc(g.naam) + '</option>').join('') + '</select><button type="button" class="knop2" id="sv-blok">🚫 Blokkeren</button></div>' +
+      '<div class="kop2">📊 Laatste 7 dagen</div>' + (d.rapport.length ? '<div style="overflow-x:auto"><table class="svr"><tr><th>Technieker</th><th>Best.</th><th>Zelf geann.</th><th>Nagekeken</th><th>Geweigerd</th><th>Vrije regels</th><th>Herdruk</th></tr>' +
+        d.rapport.map(r => '<tr' + (r.geweigerd || r.ter_goedkeuring > 2 ? ' style="color:var(--roodink,#7a2e05);font-weight:700"' : '') + '><td>' + esc(r.naam) + '</td><td>' + r.bestellingen + '</td><td>' + r.zelf_geannuleerd + '</td><td>' + r.ter_goedkeuring + '</td><td>' + r.geweigerd + '</td><td>' + r.vrije_regels + '</td><td>' + r.herdrukken + '</td></tr>').join('') + '</table></div>' : '<p class="sub" style="margin:0">Nog geen bestellingen.</p>');
+  } catch (e) { $('sv').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('sgroep').addEventListener('toggle', () => { if ($('sgroep').open) laadSv(); });
+$('sv').addEventListener('change', async e => {
+  const k = e.target.dataset.sv; if (!k) return;
+  const v = parseInt(e.target.value, 10);
+  try { const d = await WISE.rpc('swift_speelvogel_zet', { p_sleutel: k, p_waarde: v }); if (!d.ok) throw new Error(d.reden === 'ongeldig' ? 'die waarde kan niet' : d.reden); toast('Bewaard.'); }
+  catch (er) { toast('Lukte niet: ' + er.message); laadSv(); }
+});
+$('sv').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.deblok) { if (!confirm('Bestellen terug aanzetten?')) return; await WISE.rpc('swift_bestellen_blokkeer', { p_id: b.dataset.deblok, p_reden: null }); toast('Terug aan.'); return laadSv(); }
+  if (b.id === 'sv-blok') {
+    const id = $('sv-wie').value; if (!id) { toast('Kies eerst een persoon.'); return; }
+    const r = prompt('Waarom wordt bestellen geblokkeerd? (de persoon ziet dit)', 'speelt met de app'); if (!r || !r.trim()) return;
+    try { const d = await WISE.rpc('swift_bestellen_blokkeer', { p_id: id, p_reden: r.trim() }); if (!d.ok) throw new Error(d.reden); toast('Geblokkeerd.'); laadSv(); } catch (er) { toast('Lukte niet: ' + er.message); }
+  }
+});
 laad();
 }
 </script>
-<script src="nav.js?v=20261201u"></script>
+<script src="nav.js?v=20261201v"></script>
 </body>
 </html>

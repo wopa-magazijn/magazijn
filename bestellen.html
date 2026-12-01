@@ -74,7 +74,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 #bijbalk{display:none;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--geelbg);color:var(--geelink);font-weight:700;font-size:15px}
 #bijbalk button{margin-left:8px;min-height:36px;border:0;border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer}
 </style>
-<script src="auth.js?v=20261201u"></script>
+<script src="auth.js?v=20261201v"></script>
 </head>
 <body>
 <main>
@@ -242,6 +242,12 @@ $('stuur').addEventListener('click', async () => {
   const proj = $('proj').value.trim(), tijd = new Date().toISOString();
   if (!bijNr && proj.length < 2) { toast('Kies eerst de werf of "Stock bus".'); $('proj').focus(); return; }
   if (!mand.regels.length) { toast('Voeg eerst artikels toe.'); $('q').focus(); return; }
+  // al (bijna) hetzelfde besteld in de laatste 2 uur? eerst vragen (dubbel bestellen = meestal per ongeluk)
+  if (!bijNr && Array.isArray(mijn)) {
+    const sl = l => l.map(r => (r.exact_id || String(r.omschrijving || '').toLowerCase()) + 'x' + Number(r.aantal)).sort().join(',');
+    const nu = sl(mand.regels), al = mijn.find(a => a.status !== 'geannuleerd' && Date.now() - new Date(a.gemaakt).getTime() < 2 * 3600e3 && sl((a.regels || []).filter(r => !r.door_magazijn)) === nu);
+    if (al && !confirm('Je bestelde precies hetzelfde al in #' + al.nr + ' (' + al.project + ').\n\nToch nog eens bestellen? Dan kijkt het magazijn ze eerst na.')) return;
+  }
   bezig = true; $('stuur').disabled = true; $('stuur').textContent = 'Versturen…';
   bewaar();
   try {
@@ -258,7 +264,7 @@ $('stuur').addEventListener('click', async () => {
     zetBij(null);
     laadInfo(); laadMijn();
     window.scrollTo({ top: $('mijn').offsetTop - 80, behavior: 'smooth' });
-  } catch (e) { toast('Versturen lukte niet (' + e.message + '). Je lijstje blijft staan; probeer opnieuw – dubbel versturen kan niet.'); }
+  } catch (e) { toast(/tijdelijk uit/i.test(e.message) ? '🚫 ' + e.message.replace(/^.*?(Bestellen staat)/, '$1') : 'Versturen lukte niet (' + e.message + '). Je lijstje blijft staan; probeer opnieuw – dubbel versturen kan niet.'); }
   finally { bezig = false; if (info) tekenVenster(); else { $('stuur').disabled = false; $('stuur').textContent = '📨 Bestelling versturen'; } }
 });
 
@@ -283,6 +289,7 @@ function tekenMijn() {
   $('mijn').innerHTML = mijn.map(a => {
     let wie = '';
     if (a.status === 'nieuw' && a.wacht_levering) wie = '📦 Wacht op de levering van de leverancier' + (a.nalevering_van ? ' (rest van #' + esc(a.nalevering_van) + ')' : '') + '. Zodra het binnen is, zet het magazijn het klaar.';
+    else if (a.status === 'nieuw' && a.ter_goedkeuring) wie = '🛑 Het magazijn kijkt deze bestelling eerst na (' + esc(a.goedkeuring_reden || 'buiten de gewone limieten') + '). Je krijgt bericht zodra ze goedgekeurd is.';
     else if (a.status === 'nieuw') wie = a.wacht ? 'Komt binnen op ' + esc(wanneer(a.vrij_vanaf)) : 'Nog niemand eraan begonnen';
     else if (a.status === 'in_behandeling') wie = esc(a.behandelaar || 'Het magazijn') + ' zet ze klaar';
     else if (a.status === 'klaar') wie = 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' + esc(wanneer(a.klaargezet_op));
@@ -294,7 +301,7 @@ function tekenMijn() {
       return '<li><span class="a">' + esc(aantal) + '×</span><span>' + (r.bus ? '🚐 ' : '') + esc(r.omschrijving || r.code) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (RSTAT[r.status] ? '<span class="rs rs-' + esc(r.status) + '">' + esc(RSTAT[r.status]) + '</span>' : '') +
         (r.door_magazijn ? '<span class="rs rs-alternatief">extra</span>' : '') + (r.opmerking && !r.door_magazijn ? '<span class="o">💬 ' + esc(r.opmerking) + (r.nalevering && !/nalevering/i.test(r.opmerking) ? ' – komt later (nalevering)' : '') + '</span>' : '') + '</span></li>';
     }).join('');
-    return '<div class="best"><div class="k"><div><b>#' + esc(a.nr) + ' · ' + esc(a.project) + '</b><div class="d">' + esc(wanneer(a.gemaakt)) + '</div></div><span class="tag t-' + (a.wacht_levering && a.status === 'nieuw' ? 'in_behandeling' : esc(a.status)) + '">' + esc(a.wacht_levering && a.status === 'nieuw' ? 'Wacht op levering' : (STATUS[a.status] || a.status)) + '</span></div>' +
+    return '<div class="best"><div class="k"><div><b>#' + esc(a.nr) + ' · ' + esc(a.project) + '</b><div class="d">' + esc(wanneer(a.gemaakt)) + '</div></div><span class="tag t-' + ((a.wacht_levering || a.ter_goedkeuring) && a.status === 'nieuw' ? 'in_behandeling' : esc(a.status)) + '">' + esc(a.ter_goedkeuring && a.status === 'nieuw' ? 'Wordt nagekeken' : a.wacht_levering && a.status === 'nieuw' ? 'Wacht op levering' : (STATUS[a.status] || a.status)) + '</span></div>' +
       '<div class="d">' + wie + '</div>' + (a.naleveringen && a.naleveringen.length ? '<div class="d">📦 Het bestelde komt op nalevering ' + a.naleveringen.map(n => '#' + esc(n)).join(', ') + '</div>' : '') + (a.opmerking ? '<div class="d">💬 ' + esc(a.opmerking) + '</div>' : '') + '<ul>' + regels + '</ul>' +
       (a.status === 'nieuw' ? '<div class="kn">' + (!a.wacht_levering && !a.behandelaar ? '<button data-bij="' + esc(a.nr) + '" data-werf="' + esc(a.project) + '">➕ Bijbestellen</button>' : '') + '<button data-annuleer="' + esc(a.nr) + '">✕ Annuleren</button></div>' : '') +
       (a.status === 'opgehaald' && !a.ontvangen_op ? '<div class="kn"><button data-ontv="' + esc(a.nr) + '" style="background:var(--ok);color:#fff;border-color:var(--ok)">✓ Ik heb het ontvangen</button></div>' : '') + '</div>';
@@ -330,6 +337,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261201u"></script>
+<script src="nav.js?v=20261201v"></script>
 </body>
 </html>
