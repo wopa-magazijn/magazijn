@@ -84,6 +84,7 @@ a{color:inherit}
 // SWIFT praat hier rechtstreeks met de database (login), zonder n8n-executions
 const SB_URL = 'https://huixfplyxwxwwluxjsdu.supabase.co';
 const SB_KEY = '__SB_KEY__';
+if (SB_KEY === '__SB_KEY__') { document.querySelector('main').innerHTML = '<h1>Koppelen</h1><p style="background:#fde7d9;color:#7a2e05;border-radius:12px;padding:14px;font-weight:600">Koppelen werkt zodra de login aanstaat (Supabase-stap van Frederik). Je rondefoto\'s zijn veilig bewaard en wachten hier.</p>'; throw new Error('login nog niet actief'); }
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
