@@ -61,19 +61,33 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .note{margin-top:18px;font-size:13px;color:var(--mute)}
 #bon{display:none}
 @media print{
-  @page{size:80mm auto;margin:4mm}
-  body{background:#fff;color:#000;font:12px/1.35 "Hanken Grotesk",Arial,sans-serif}
-  main,.toast{display:none!important}
-  #bon{display:block;width:72mm}
-  #bon .t{text-align:center;font-size:20px;font-weight:800}
-  #bon .s{text-align:center;font-size:11px;letter-spacing:2px;font-weight:700}
-  #bon .nr{text-align:center;font-size:18px;font-weight:800;margin:6px 0}
-  #bon hr{border:0;border-top:1px dashed #000;margin:6px 0}
-  #bon table{width:100%;border-collapse:collapse}
-  #bon td{vertical-align:top;padding:2px 0}
-  #bon td.a{font-weight:800;width:14mm;white-space:nowrap}
-  #bon .c{font-weight:700}
-  #bon .vak{margin-top:8px;font-size:11px}
+  @page{size:80mm auto;margin:3mm}
+  body{background:#fff;color:#000;font:11.5px/1.35 "Hanken Grotesk",Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  main,.toast,nav,.wnav,#wnav{display:none!important}
+  #bon{display:block;width:74mm;margin:0 auto}
+  #bon .logo{display:block;width:52mm;margin:1mm auto 2mm}
+  #bon .titel{text-align:center;font-size:15px;font-weight:800;letter-spacing:3px;border-top:2px solid #000;border-bottom:2px solid #000;padding:1.5mm 0;margin:1mm 0 2mm}
+  #bon .nr{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2mm}
+  #bon .nr b{font-size:20px;font-weight:800}
+  #bon .nr span{font-size:11px}
+  #bon .info{width:100%;border-collapse:collapse;margin-bottom:2mm}
+  #bon .info td{padding:.6mm 0;vertical-align:top}
+  #bon .info td.l{width:24mm;font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+  #bon .info td.w{font-weight:700}
+  #bon .info td.big{font-size:14px;font-weight:800}
+  #bon .regels{width:100%;border-collapse:collapse;margin-top:1mm}
+  #bon .regels th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1.5px solid #000;padding:.8mm 0}
+  #bon .regels th.a,#bon .regels td.a{text-align:right;width:12mm;padding-right:2mm}
+  #bon .regels td{padding:1.2mm 0;border-bottom:1px dotted #000;vertical-align:top}
+  #bon .regels td.a{font-size:15px;font-weight:800}
+  #bon .regels .c{font-weight:800}
+  #bon .tot{display:flex;justify-content:space-between;font-weight:800;border-top:2px solid #000;margin-top:1.5mm;padding-top:1.2mm}
+  #bon .exact{border:1.5px solid #000;border-radius:2mm;padding:2mm;margin-top:3mm}
+  #bon .exact .k{font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+  #bon .exact .n{font-size:13px;font-weight:800;margin:.5mm 0 1.5mm}
+  #bon .lijn{display:flex;gap:2mm;margin-top:3mm;font-size:10px}
+  #bon .lijn span{flex:1;border-bottom:1px solid #000;height:7mm}
+  #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
 </head>
@@ -223,10 +237,26 @@ $('mic').addEventListener('click', async () => {
 
 // bewaren + afdrukken
 function maakBon(b) {
-  $('bon').innerHTML = '<div class="t">SWIFT</div><div class="s">BY WOPA · UITGIFTE</div><div class="nr">BON #' + esc(b.nr) + '</div>' +
-    '<div>' + esc(b.tijd) + '</div><div><b>Technieker:</b> ' + esc(b.technieker) + '</div>' + (b.project ? '<div><b>Project:</b> ' + esc(b.project) + '</div>' : '') + (b.door ? '<div><b>Door:</b> ' + esc(b.door) + '</div>' : '') + '<hr>' +
-    '<table>' + b.regels.map(r => '<tr><td class="a">' + esc(r.aantal) + ' ×</td><td><div class="c">' + esc(r.code) + '</div><div>' + esc(r.omschrijving) + '</div></td></tr>').join('') + '</table><hr>' +
-    '<div>' + b.regels.length + ' regels</div><div class="vak">☐ Geboekt in Exact op klant <b>' + esc(b.technieker) + '</b><br><br>Door: ____________ Datum: ________</div>';
+  const regels = b.regels || [];
+  const stuks = regels.reduce((t, r) => t + (Number(r.aantal) || 0), 0);
+  const klant = b.exact_klant || b.technieker;
+  $('bon').innerHTML =
+    '<img class="logo" src="wopa-logo-zw.png" alt="WOPA saving energy">' +
+    '<div class="titel">UITGIFTEBON</div>' +
+    '<div class="nr"><b>Nr. ' + esc(b.nr) + '</b><span>' + esc(b.tijd) + '</span></div>' +
+    '<table class="info">' +
+      '<tr><td class="l">Technieker</td><td class="w big">' + esc(b.technieker) + '</td></tr>' +
+      (b.project ? '<tr><td class="l">Project</td><td class="w">' + esc(b.project) + '</td></tr>' : '') +
+      (b.door ? '<tr><td class="l">Door</td><td class="w">' + esc(b.door) + '</td></tr>' : '') +
+    '</table>' +
+    '<table class="regels"><tr><th class="a">Aantal</th><th>Artikel</th></tr>' +
+      regels.map(r => '<tr><td class="a">' + esc(r.aantal) + '</td><td><div class="c">' + esc(r.code) + '</div><div>' + esc(r.omschrijving) + '</div></td></tr>').join('') +
+    '</table>' +
+    '<div class="tot"><span>' + regels.length + (regels.length === 1 ? ' regel' : ' regels') + '</span><span>Totaal ' + stuks + '</span></div>' +
+    '<div class="exact"><div class="k">☐ Geboekt in Exact op klant</div><div class="n">' + esc(klant) + '</div>' +
+      '<div class="lijn">Door <span></span> Datum <span></span></div></div>' +
+    '<div class="lijn">Handtekening technieker <span></span></div>' +
+    '<div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst<br>Gemaakt met WISE by WOPA</div>';
 }
 let bonnen = [];
 function tekenBonnen() {
