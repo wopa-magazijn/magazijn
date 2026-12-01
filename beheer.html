@@ -37,8 +37,12 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .tg input::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
 .tg input:checked{background:var(--groen)}.tg input:checked::after{left:21px}
 .velden{display:grid;gap:6px}
-.veld{display:grid;grid-template-columns:110px minmax(0,1fr) 82px;gap:6px;align-items:center}
-@media(max-width:480px){.veld{grid-template-columns:minmax(0,1fr) 82px}.veld span{grid-column:1/-1;margin-bottom:-4px}}
+.veld{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:6px;align-items:center}
+.veld.slot input{background:transparent;border-color:transparent;pointer-events:none;user-select:none;-webkit-user-select:none;padding-left:0}
+.veld.slot .bewaar,.veld.slot .annuleer,.veld:not(.slot) .wijzig{display:none}
+.veld:not(.slot){grid-template-columns:110px minmax(0,1fr) 92px 92px}
+.veld .wijzig,.veld .annuleer{background:var(--bg)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+@media(max-width:480px){.veld{grid-template-columns:minmax(0,1fr) 92px}.veld:not(.slot){grid-template-columns:minmax(0,1fr) 80px 80px}.veld span{grid-column:1/-1;margin-bottom:-4px}}
 .veld span{font-size:13px;color:var(--mute);font-weight:700}
 .veld input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:42px;width:100%}
 .veld button,.nieuw button{font:inherit;font-size:14px;font-weight:700;border:0;border-radius:10px;background:var(--blauw);color:#fff;min-height:42px;cursor:pointer;width:100%}
@@ -85,7 +89,8 @@ async function laad() {
   catch (e) { $('fout').textContent = 'Laden lukte niet: ' + e.message; $('fout').style.display = 'block'; }
 }
 const tg = (g, [k, t]) => '<label class="tg"><span>' + t + '</span><input type="checkbox" data-id="' + g.id + '" data-r="' + k + '"' + (g[k] ? ' checked' : '') + '></label>';
-const veld = (g, v, label, ph, type) => '<form class="veld" data-id="' + g.id + '" data-v="' + v + '"><span>' + label + '</span><input' + (type ? ' type="' + type + '"' : '') + ' placeholder="' + ph + '" value="' + esc(g[v] || '') + '"><button>Bewaar</button></form>';
+// Gegevens staan standaard op slot: eerst op ✏️ Wijzig tikken, dan pas aanpassen en bevestigen.
+const veld = (g, v, label, ph, type) => '<form class="veld slot" data-id="' + g.id + '" data-v="' + v + '" data-oud="' + esc(g[v] || '') + '"><span>' + label + '</span><input readonly tabindex="-1"' + (type ? ' type="' + type + '"' : '') + ' placeholder="' + ph + '" value="' + esc(g[v] || '') + '"><button type="button" class="wijzig">✏️ Wijzig</button><button class="bewaar">Bewaar</button><button type="button" class="annuleer">Annuleer</button></form>';
 function persoon(g) {
   const ic = RECHTEN.filter(([k]) => g[k]).map(([, t]) => t.split(' ')[0]).join('');
   return '<details class="p" data-p="' + g.id + '"' + (openP.has(g.id) ? ' open' : '') + '><summary><b>' + esc(g.naam) + '</b><span class="ic" title="rechten">' + (ic || '–') + '</span><i class="pijl">▸</i>' +
@@ -116,9 +121,19 @@ document.querySelector('main').addEventListener('change', async e => {
   catch (err) { c.checked = !c.checked; toast('Lukte niet: ' + err.message); }
   finally { c.disabled = false; }
 });
+document.querySelector('main').addEventListener('click', e => {
+  const b = e.target.closest('.wijzig, .annuleer'); if (!b) return;
+  const f = b.closest('form.veld'), i = f.querySelector('input');
+  if (b.classList.contains('wijzig')) { f.classList.remove('slot'); i.readOnly = false; i.tabIndex = 0; i.focus(); i.select(); }
+  else { i.value = f.dataset.oud; f.classList.add('slot'); i.readOnly = true; i.tabIndex = -1; }
+});
 document.querySelector('main').addEventListener('submit', async e => {
   const f = e.target; if (!f.dataset || !f.dataset.v) return; e.preventDefault();
-  try { await WISE.rpc('swift_gebruiker_veld', { p_id: f.dataset.id, p_veld: f.dataset.v, p_waarde: f.querySelector('input').value }); toast('Bewaard.'); if (f.dataset.v !== 'email') await laad(); }
+  const i = f.querySelector('input'), nieuw = i.value.trim(), oud = f.dataset.oud, label = f.querySelector('span').textContent;
+  const g = lijst.find(x => x.id === f.dataset.id);
+  if (nieuw === oud) { f.classList.add('slot'); i.readOnly = true; i.tabIndex = -1; return; }
+  if (!confirm(label + ' van ' + (g ? g.naam : 'deze persoon') + ' wijzigen?\n\nVan: ' + (oud || '(leeg)') + '\nNaar: ' + (nieuw || '(leeg)'))) return;
+  try { await WISE.rpc('swift_gebruiker_veld', { p_id: f.dataset.id, p_veld: f.dataset.v, p_waarde: nieuw }); toast(label + ' bewaard.'); await laad(); }
   catch (err) { toast('Lukte niet: ' + err.message); }
 });
 laad();
