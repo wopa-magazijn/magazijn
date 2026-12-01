@@ -76,13 +76,13 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .note{margin-top:28px;font-size:13px;color:var(--mute)}
 a{color:inherit}
 </style>
+<script src="auth.js?v=20261201b"></script>
 </head>
 <body>
 <main>
 <h1>Artikels beheren</h1>
 <p class="sub">Kies een artikel (typ of spreek in) en beheer foto's, namen, leverancierscodes en categorieën. Alleen Frederik en Walter kunnen foto's goedkeuren of verwijderen. <a href="./" id="terug">Naar zoeken</a> · <a href="werklijst.html" id="wl">Werklijst</a></p>
-<div class="who"><label for="who">Wie ben je?</label>
-<select id="who"><option>Frederik Steegen</option><option>Walter Opsteegh</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option></select></div>
+<div class="who"><label>Aangemeld als</label> <input id="who" type="hidden"><b data-swift-naam style="color:var(--ink);user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</b></div>
 <form id="f" autocomplete="off" style="grid-template-columns:minmax(0,1fr) 56px auto">
 <input id="q" placeholder="Artikel zoeken, bv. teconex 16A of solis 8 kw" aria-label="Artikel zoeken">
 <button type="button" class="mic" id="micZoek" aria-label="Inspreken om te zoeken">🎤</button>
@@ -374,6 +374,6 @@ $('cands').addEventListener('click', async e => {
 });
 }
 </script>
-<script src="nav.js?v=20261201c"></script>
+<script src="nav.js?v=20261201d"></script>
 </body>
 </html>

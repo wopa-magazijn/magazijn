@@ -109,3 +109,11 @@ window.wiseKiesCode = function (r, v, geldig, st) {
   if (st.aantal >= nodig) return { code: best.c, msg: 'Gelezen: ' + best.c };
   return { msg: 'Gelezen: ' + best.c + ' – even stil houden…' + meer };
 };
+
+// 1/12: op elke pagina is "wie" altijd de aangemelde gebruiker (niet meer te kiezen).
+(function () {
+  const w = document.getElementById('who'); if (!w || !window.WISE) return;
+  const zet = ik => { if (ik && ik.naam && w.value !== ik.naam) { w.value = ik.naam; try { localStorage.setItem('wopa_who', ik.naam); } catch (e) {} w.dispatchEvent(new Event('change')); } };
+  document.addEventListener('swift-ik', e => zet(e.detail));
+  window.WISE.klaar().then(zet).catch(() => {});
+})();

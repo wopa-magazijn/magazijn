@@ -67,13 +67,13 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;gap:8px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none}
 .note{margin-top:28px;font-size:13px;color:var(--mute)}
 </style>
+<script src="auth.js?v=20261201b"></script>
 </head>
 <body>
 <main>
 <h1>Artikel zoeken</h1>
-<p class="sub">Testversie. Typ, spreek in (tik 1 keer op de microfoon) of trek een foto van het etiket.</p>
-<div class="who"><label for="who">Wie test er?</label>
-<select id="who"><option>Frederik Steegen</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Walter Opsteegh</option><option>Frederick Abeels</option></select></div>
+<p class="sub">Typ, spreek in (tik 1 keer op de microfoon) of trek een foto van het etiket.</p>
+<div class="who"><label>Aangemeld als</label> <input id="who" type="hidden"><b data-swift-naam style="color:var(--ink);user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</b></div>
 <form id="f" autocomplete="off">
 <input id="q" placeholder="bv. solis 8 kilowatt driefasig" aria-label="Wat zoek je?">
 <button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
@@ -128,19 +128,29 @@ function render(d) {
   $('st').textContent = breed ? 'Algemene vraag: ' + (d.alle.length) + ' artikels passen bij "' + d.q + '". Hier de beste voorstellen, de volledige lijst staat eronder.' : list.length + ' voorstellen voor "' + d.q + '"';
   $('res').innerHTML = list.map((r, i) => {
     const v = r.voorraad == null ? 'voorraad ?' : 'voorraad ' + r.voorraad;
-    const z = Math.max(0, Math.min(100, Number(r.zekerheid) || 0));
+    const metZ = r.zekerheid != null, z = Math.max(0, Math.min(100, Number(r.zekerheid) || 0));
     return '<div class="card">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="Foto van ' + esc(r.code) + '" loading="lazy">' : '') + '<div class="top"><div><div class="name">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.groep ? ' · ' + esc(r.groep) : '') + '</div></div><span class="stock' + (Number(r.voorraad) < 0 ? ' neg' : '') + '">' + esc(v) + '</span></div>' +
-      '<div class="meter" title="zekerheid ' + z + '%"><i style="width:' + z + '%"></i></div><div class="why">' + z + '% zeker · ' + esc(r.reden) + '</div>' +
+      (metZ ? '<div class="meter" title="zekerheid ' + z + '%"><i style="width:' + z + '%"></i></div><div class="why">' + z + '% zeker · ' + esc(r.reden) + '</div>' : '<div class="why">' + esc(r.reden) + '</div>') +
       '<button class="pick" data-i="' + i + '">' + (breed ? 'Kies' : 'Dit is het') + '</button></div>';
   }).join('') + '<button class="none" id="none">Geen van deze</button>';
   tekenAlle();
 }
-async function zoek(q) {
-  q = (q || '').trim(); if (q.length < 2) return;
-  $('st').textContent = 'Zoeken…'; $('res').innerHTML = '';
+// 1/12: eerst snel in de database zoeken (geen n8n, geen AI). Pas als er niets gevonden wordt, of op vraag, zoekt de AI mee.
+async function zoekAI(q) {
+  $('st').textContent = '🧠 Slimmer zoeken met AI…'; $('res').innerHTML = '';
   try { render(await post('magazijn-zoek', { q })); }
   catch (e) { $('st').textContent = 'Zoeken lukte niet: ' + e.message; }
 }
+async function zoek(q) {
+  q = (q || '').trim(); if (q.length < 2) return;
+  $('st').textContent = 'Zoeken…'; $('res').innerHTML = '';
+  let lijst = [];
+  try { const d = await WISE.rpc('swift_zoek', { p_q: q }); lijst = (d && d.resultaten) || []; } catch (e) { lijst = []; }
+  if (!lijst.length) return zoekAI(q);
+  render({ q, zoek_id: null, alle: lijst.length > 1 ? lijst : [], resultaten: lijst.slice(0, 5).map(r => Object.assign({ reden: r.reden || 'gevonden in Exact' }, r)) });
+  $('res').insertAdjacentHTML('beforeend', '<button class="none" id="aiknop" type="button">🧠 Niet gevonden? Slimmer zoeken met AI</button>');
+}
+$('res').addEventListener('click', e => { if (e.target.id === 'aiknop') { e.stopPropagation(); zoekAI(last && last.q); } }, true);
 $('f').addEventListener('submit', e => { e.preventDefault(); lastFoto = null; $('gel').textContent = ''; zoek($('q').value); });
 async function kiesKlik(e) {
   const f = e.target.closest('button[data-f]');
@@ -244,6 +254,6 @@ $('foto').addEventListener('change', async () => {
 });
 }
 </script>
-<script src="nav.js?v=20261201c"></script>
+<script src="nav.js?v=20261201d"></script>
 </body>
 </html>

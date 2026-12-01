@@ -43,13 +43,13 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;backgrou
 .leeg{color:var(--mute);font-size:15px;margin-top:16px}
 a{color:inherit}
 </style>
+<script src="auth.js?v=20261201b"></script>
 </head>
 <body>
 <main>
 <h1>Fotoronde</h1>
 <p class="sub">Loop door het magazijn en trek foto's van etiketten, zoveel je wil. Ze worden op de gsm bewaard (ook zonder netwerk) en op de achtergrond gelezen. Daarna tik je per foto het juiste artikel aan. <a id="terug" href="./">Naar zoeken</a></p>
-<div class="who"><label for="who">Wie ben je?</label>
-<select id="who"><option>Frederik Steegen</option><option>Walter Opsteegh</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option></select></div>
+<div class="who"><label>Aangemeld als</label> <input id="who" type="hidden"><b data-swift-naam style="color:var(--ink);user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</b></div>
 <label style="display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:15px;cursor:pointer"><input type="checkbox" id="pc" style="width:24px;height:24px;margin-top:2px;flex:none"><span><b>Koppelen doe ik later op de pc</b><br><span style="color:var(--mute)">Gelezen foto's gaan vanzelf naar het scherm 🔗 Koppelen en verdwijnen dan van deze gsm.</span></span></label>
 <button class="big" id="cam">📷 Foto trekken</button>
 <input type="file" id="foto" accept="image/*" capture="environment" hidden>
@@ -250,6 +250,6 @@ $('lijst').addEventListener('click', async e => {
 open().then(x => { db = x; teken(); verwerk(); }).catch(e => { $('lijst').textContent = 'Deze browser kan geen foto\'s bewaren: ' + e.message; });
 }
 </script>
-<script src="nav.js?v=20261201c"></script>
+<script src="nav.js?v=20261201d"></script>
 </body>
 </html>

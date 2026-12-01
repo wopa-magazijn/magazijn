@@ -54,13 +54,13 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 #scanbox p{color:#fff;margin:0;text-align:center;font-size:16px}
 #scanbox button{min-height:52px;border:0;border-radius:12px;padding:0 24px;font-weight:700;font-size:17px}
 </style>
+<script src="auth.js?v=20261201b"></script>
 </head>
 <body>
 <main>
 <div class="kop"><b>Scanronde</b><span>BARCODES LEREN</span></div>
 <p class="sub">Loop door het magazijn: scan de barcode, kies het juiste artikel, volgende. WISE onthoudt welke barcode bij welk artikel hoort. Exact wordt niet aangeraakt.</p>
-<div class="veld"><label for="who">Wie scant er?</label>
-<select id="who"><option>Frederik Steegen</option><option>Walter Opsteegh</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option></select></div>
+<div class="veld"><label>Aangemeld als</label> <input id="who" type="hidden"><b data-swift-naam style="color:var(--ink);user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</b></div>
 
 <button type="button" class="groot" id="scan">▥ Scan barcode</button>
 
@@ -219,6 +219,6 @@ $('scan').addEventListener('click', async () => {
 tekenRij();
 }
 </script>
-<script src="nav.js?v=20261201c"></script>
+<script src="nav.js?v=20261201d"></script>
 </body>
 </html>

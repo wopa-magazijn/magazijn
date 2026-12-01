@@ -52,13 +52,13 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;backgrou
 .leeg{color:var(--mute);font-size:15px}
 a{color:inherit}
 </style>
+<script src="auth.js?v=20261201b"></script>
 </head>
 <body>
 <main>
 <h1>Werklijst</h1>
 <p class="sub">Wat nog nagekeken moet worden. Alles gebeurt in onze eigen database, in Exact verandert niets. <a id="terug" href="./">Naar zoeken</a> · <a id="beheer" href="fotos.html">Artikels beheren</a></p>
-<div class="who"><label for="who">Wie ben je?</label>
-<select id="who"><option>Frederik Steegen</option><option>Walter Opsteegh</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option></select></div>
+<div class="who"><label>Aangemeld als</label> <input id="who" type="hidden"><b data-swift-naam style="color:var(--ink);user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</b></div>
 
 <div class="tiles" id="tiles"></div>
 <p class="status" id="st">Laden…</p>
@@ -357,6 +357,6 @@ async function laad() {
 }
 laad();
 </script>
-<script src="nav.js?v=20261201c"></script>
+<script src="nav.js?v=20261201d"></script>
 </body>
 </html>
