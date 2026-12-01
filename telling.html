@@ -23,7 +23,14 @@ select,input,button{font:inherit;font-size:17px}
 .veld{display:grid;gap:4px;margin-bottom:10px}
 .veld input,.veld select{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:50px}
 .rij{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;gap:8px;margin-top:6px}
+form{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px 52px;gap:6px;margin-top:6px}
+#scan{font-size:26px;padding:0;background:#2a347c;color:#fff}
+#scanbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+#scanbox video{width:100%;max-width:520px;border-radius:14px;background:#000}
+#scanbox .kader{position:relative;width:100%;max-width:520px}
+#scanbox .kader::after{content:"";position:absolute;left:8%;right:8%;top:42%;height:16%;border:3px solid #8dc63f;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.25)}
+#scanbox p{color:#fff;margin:0;text-align:center;font-size:16px}
+#scanbox button{min-height:52px;border:0;border-radius:12px;padding:0 24px;font-weight:700;font-size:17px}
 #q{padding:12px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);min-height:56px}
 .btn{min-height:56px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;padding:0 16px}
 #mic{background:var(--acc);color:#fff;font-size:24px;padding:0}
@@ -93,8 +100,10 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <input id="q" placeholder="Zoek artikel: typ, spreek in of foto" aria-label="Artikel zoeken">
 <button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
 <button type="button" id="cam" class="btn" aria-label="Foto van etiket">📷</button>
+<button type="button" id="scan" class="btn" aria-label="Barcode scannen" title="Barcode / EAN scannen">▥</button>
 <input type="file" id="foto" accept="image/*" capture="environment" hidden>
 </form>
+<div id="scanbox" role="dialog" aria-label="Barcode scannen"><div class="kader"><video id="scanvid" playsinline muted></video></div><p id="scanmsg">Richt op de barcode (EAN) van de doos of het etiket</p><button type="button" id="scanstop">Annuleren</button></div>
 <div class="status" id="st"></div>
 <div class="res" id="res"></div>
 
@@ -172,6 +181,7 @@ $('lijst').addEventListener('change', e => {
 let laatste = [];
 let toonAlles = false;
 function toon(d) {
+  if (d) toon.zoek_id = d.zoek_id;
   if (d) { laatste = (d.alle && d.alle.length > 1 ? d.alle : d.resultaten) || []; toonAlles = false; toon.q = d.q; }
   if (!laatste.length) { $('st').textContent = 'Niets gevonden voor "' + toon.q + '".'; $('res').innerHTML = ''; return; }
   const n = toonAlles ? laatste.length : Math.min(10, laatste.length);
@@ -326,6 +336,47 @@ $('druk').addEventListener('click', async () => {
 });
 $('wis').addEventListener('click', () => { if (regels.length && !confirm('Hele telling wissen zonder te bewaren?')) return; regels = []; bewaar(); tekenLijst(); });
 tekenLijst();
+// --- barcode / EAN scannen (camera van de gsm, geen AI, geen n8n) ---
+// Gevonden code gaat in het zoekvak. Kent WISE de EAN (uit Exact of eerder geleerd), dan staat het artikel bovenaan.
+// Kies je na een scan een artikel uit meerdere voorstellen, dan onthoudt WISE die EAN voor dat artikel.
+let scanStream = null, scanLoop = null, scanCode = '';
+async function stopScan() {
+  clearTimeout(scanLoop); scanLoop = null;
+  if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  $('scanbox').style.display = 'none';
+}
+$('scanstop').addEventListener('click', stopScan);
+$('scan').addEventListener('click', async () => {
+  if (!('BarcodeDetector' in window)) { toast('Scannen werkt niet op dit toestel. Gebruik 📷 om een foto van het etiket te nemen.'); return; }
+  let det;
+  try {
+    const ok = await BarcodeDetector.getSupportedFormats();
+    det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf'].filter(f => ok.includes(f)) });
+  } catch (e) { toast('Scannen werkt niet op dit toestel.'); return; }
+  try { scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false }); }
+  catch (e) { toast('Geen toegang tot de camera. Sta de camera toe voor deze site.'); return; }
+  const v = $('scanvid'); v.srcObject = scanStream; $('scanbox').style.display = 'flex'; $('scanmsg').textContent = 'Richt op de barcode (EAN) van de doos of het etiket';
+  try { await v.play(); } catch (e) {}
+  const kijk = async () => {
+    if (!scanStream) return;
+    try {
+      const r = await det.detect(v);
+      const c = r && r[0] && String(r[0].rawValue || '').trim();
+      if (c) { if (navigator.vibrate) navigator.vibrate(80); await stopScan(); scanCode = c; $('q').value = c; zoek(c); return; }
+    } catch (e) {}
+    scanLoop = setTimeout(kijk, 200);
+  };
+  kijk();
+});
+$('res').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b || !scanCode) return;
+  const r = laatste[+b.dataset.i]; const code = scanCode; scanCode = '';
+  if (!r || !r.exact_id || laatste.length < 2) return; // één duidelijk resultaat = al gekend
+  post('magazijn-bevestig', { q: code, zoek_id: toon.zoek_id || null, exact_id: r.exact_id, naam: ($('who') && $('who').value) || '' })
+    .then(d => toast(d && d.inleren ? 'Onthouden: barcode ' + code + ' = ' + r.code : 'Barcode ' + code + ' voorgesteld voor ' + r.code + ' (wacht op goedkeuring)')).catch(() => {});
+}, true);
+$('q').addEventListener('input', () => { scanCode = ''; });
+
 }
 </script>
 <script src="nav.js"></script>
