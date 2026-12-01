@@ -358,7 +358,7 @@ $('scan').addEventListener('click', async () => {
   let det;
   try {
     const ok = await BarcodeDetector.getSupportedFormats();
-    det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf'].filter(f => ok.includes(f)) });
+    det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code', 'data_matrix'].filter(f => ok.includes(f)) });
   } catch (e) { toast('Scannen werkt niet op dit toestel.'); return; }
   try { scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false }); }
   catch (e) { toast('Geen toegang tot de camera. Sta de camera toe voor deze site.'); return; }
