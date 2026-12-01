@@ -2,7 +2,7 @@
 // De publieke (anon/publishable) sleutel mag hier staan; de beveiliging zit in de database (login + rechten).
 (function () {
   const SB_URL = 'https://huixfplyxwxwwluxjsdu.supabase.co';
-  const SB_KEY = '__SB_KEY__';
+  const SB_KEY = 'sb_publishable_Mjad2893nbrxQ-4mn_UcTw_0ZGILPxC';
   let sb = null, ik = null, klaarBelofte = null;
   const wachters = [];
 
