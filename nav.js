@@ -400,3 +400,57 @@ window.wiseMeldingen = async function (pId, naam) {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && timer) kijk(); });
   window.WISE.klaar().then(start).catch(() => {});
 })();
+
+// 1/12: locatie ingeven voor een artikel zonder locatie in Exact. Komt meteen in WISE en op de lijst "Te boeken" → "Locaties in Exact zetten".
+// Kardex = K + lade (2 cijfers) + rij (2 cijfers), rek = letter + 3 cijfers (bv. A211). Geeft {locatie, tekst} terug of null.
+window.wiseLocatie = function (art) {
+  return new Promise(async klaar => {
+    if (!window.WISE) { klaar(null); return; }
+    let lijst = [];
+    try { const d = await window.WISE.rpc('swift_locaties', {}); if (!d.ok) { alert('Je mag geen locaties ingeven.'); klaar(null); return; } lijst = d.locaties || []; } catch (e) { alert('Laden lukte niet: ' + e.message); klaar(null); return; }
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const tekst = c => /^K\d{4}$/.test(c) ? 'Kardex · lade ' + (+c.substr(1, 2)) + ' · rij ' + (+c.substr(3, 2)) : c ? 'Rek ' + c : '';
+    const rekken = lijst.filter(l => !/^K\d{4}$/.test(l.code));
+    const opt = (n, m) => Array.from({ length: m }, (_, i) => '<option value="' + String(i + 1).padStart(2, '0') + '">' + (i + 1) + '</option>').join('');
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px;font-family:"Hanken Grotesk",system-ui,sans-serif';
+    const ip = 'min-height:46px;border:1px solid #d0d5dd;border-radius:10px;padding:0 10px;font:inherit;font-size:17px;background:#fff;color:#14181f;width:100%';
+    d.innerHTML = '<div role="dialog" aria-label="Locatie ingeven" style="background:#fff;color:#14181f;border-radius:16px;max-width:400px;width:100%;max-height:92vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px">' +
+      '<h2 style="margin:0;font-size:20px;color:#2a347c">📍 Waar ligt het?</h2>' +
+      '<div style="font-weight:700;line-height:1.25">' + esc(art.omschrijving || art.code) + '</div><div style="font-size:13px;color:#5b6472;margin-top:-6px">' + esc(art.code) + '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button type="button" data-s="k" style="min-height:44px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer">🗄️ Kardex</button><button type="button" data-s="r" style="min-height:44px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer">🧱 Rek</button></div>' +
+      '<div id="wl-k" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label style="font-size:13px;font-weight:700;color:#5b6472">Lade<select id="wl-lade" style="' + ip + '">' + opt(0, 30) + '</select></label><label style="font-size:13px;font-weight:700;color:#5b6472">Rij<select id="wl-rij" style="' + ip + '">' + opt(0, 20) + '</select></label></div>' +
+      '<div id="wl-r" style="display:none"><label style="font-size:13px;font-weight:700;color:#5b6472">Rekcode (letter + 3 cijfers, bv. A211)<input id="wl-code" list="wl-dl" autocomplete="off" autocapitalize="characters" maxlength="6" style="' + ip + ';text-transform:uppercase"></label><datalist id="wl-dl">' + rekken.map(l => '<option value="' + esc(l.code) + '">' + esc(l.n + ' artikel(s)') + '</option>').join('') + '</datalist></div>' +
+      '<div id="wl-vw" style="background:#e8ebf7;color:#2a347c;border-radius:10px;padding:10px 12px;font-weight:700"></div>' +
+      '<p style="margin:0;font-size:13px;color:#5b6472">Exact wordt niet aangepast. De locatie komt op de lijst "Te boeken" zodat ze in Exact gezet wordt.</p>' +
+      '<div style="display:flex;gap:8px"><button type="button" data-s="weg" style="flex:1;min-height:48px;border:0;border-radius:12px;background:#eef0f4;color:#14181f;font:inherit;font-weight:700;cursor:pointer">Annuleren</button><button type="button" data-s="ok" style="flex:2;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;font:inherit;font-weight:800;cursor:pointer">📍 Bewaren</button></div></div>';
+    document.body.appendChild(d);
+    let soort = 'k';
+    const q = s => d.querySelector(s);
+    const code = () => soort === 'k' ? 'K' + q('#wl-lade').value + q('#wl-rij').value : q('#wl-code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const toon = () => {
+      d.querySelectorAll('[data-s="k"],[data-s="r"]').forEach(b => { const aan = b.dataset.s === soort; b.style.background = aan ? '#2a347c' : '#fff'; b.style.color = aan ? '#fff' : '#14181f'; b.style.border = '1px solid ' + (aan ? '#2a347c' : '#d0d5dd'); });
+      q('#wl-k').style.display = soort === 'k' ? 'grid' : 'none'; q('#wl-r').style.display = soort === 'r' ? 'block' : 'none';
+      const c = code(), goed = /^(K\d{4}|[A-Z]\d{3})$/.test(c), bestaat = lijst.some(l => l.code === c);
+      q('#wl-vw').innerHTML = goed ? esc(c) + ' = ' + esc(tekst(c)) + (bestaat ? '' : '<div style="font-size:13px;font-weight:600;color:#7a2e05;margin-top:2px">Nieuwe locatie: bestaat nog niet in Exact.</div>') : '<span style="color:#7a2e05">Vul een geldige code in (bv. A211).</span>';
+      q('[data-s="ok"]').disabled = !goed; q('[data-s="ok"]').style.opacity = goed ? '1' : '.5';
+    };
+    const sluit = v => { d.remove(); klaar(v); };
+    d.addEventListener('change', toon); d.addEventListener('input', toon);
+    d.addEventListener('click', async e => {
+      if (e.target === d) { sluit(null); return; }
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.s === 'k' || b.dataset.s === 'r') { soort = b.dataset.s; toon(); if (soort === 'r') q('#wl-code').focus(); return; }
+      if (b.dataset.s === 'weg') { sluit(null); return; }
+      if (b.dataset.s === 'ok') {
+        b.disabled = true;
+        try {
+          const r = await window.WISE.rpc('swift_locatie_zet', { p_exact_id: art.exact_id, p_locatie: code() });
+          if (!r.ok) { b.disabled = false; alert(r.reden === 'heeft_locatie' ? 'Dit artikel heeft in Exact al een locatie: ' + r.locatie + '.' : r.reden === 'vorm' ? 'Die code klopt niet. Kardex: kies lade en rij. Rek: letter + 3 cijfers, bv. A211.' : r.reden === 'geen_recht' ? 'Je mag geen locaties ingeven.' : 'Niet bewaard (' + r.reden + ').'); return; }
+          sluit({ locatie: r.locatie, tekst: r.tekst, nieuw: r.nieuw_in_exact });
+        } catch (er) { b.disabled = false; alert('Bewaren lukte niet: ' + er.message); }
+      }
+    });
+    toon();
+  });
+};
