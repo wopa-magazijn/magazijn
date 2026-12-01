@@ -50,7 +50,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 #scanbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
 #scanbox video{width:100%;max-width:520px;border-radius:14px;background:#000}
 #scanbox .kader{position:relative;width:100%;max-width:520px}
-#scanbox .kader::after{content:"";position:absolute;left:8%;right:8%;top:42%;height:16%;border:3px solid #8dc63f;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.25)}
+#scanbox .kader::after{content:"";position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #8dc63f;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.25);max-height:86%}
 #scanbox p{color:#fff;margin:0;text-align:center;font-size:16px}
 #scanbox button{min-height:52px;border:0;border-radius:12px;padding:0 24px;font-weight:700;font-size:17px}
 </style>
@@ -189,20 +189,19 @@ $('scan').addEventListener('click', async () => {
   let det;
   try { const ok = await BarcodeDetector.getSupportedFormats(); det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code', 'data_matrix'].filter(f => ok.includes(f)) }); }
   catch (e) { toast('Scannen werkt niet op dit toestel.'); return; }
-  try { scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false }); }
+  try { scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] }, audio: false }); }
   catch (e) { toast('Geen toegang tot de camera. Sta de camera toe voor deze site.'); return; }
   const v = $('scanvid'); v.srcObject = scanStream; $('scanbox').style.display = 'flex'; $('scanmsg').textContent = 'Richt op de barcode (EAN)';
   try { await v.play(); } catch (e) {}
-  let vorige = '', aantal = 0;
+  let vorige = '', aantal = 0; const kst = {};
   const kijk = async () => {
     if (!scanStream) return;
     try {
       const r = await det.detect(v);
-      const c = r && r[0] && String(r[0].rawValue || '').trim();
-      if (c && geldig(c, r[0].format)) {
-        if (c === vorige) aantal++; else { vorige = c; aantal = 1; }
-        $('scanmsg').textContent = 'Gelezen: ' + c + (aantal < 3 ? ' – even stil houden…' : '');
-        if (aantal >= 3) {
+      const k = window.wiseKiesCode(r, v, geldig, kst); const c = k.code;
+      $('scanmsg').textContent = k.msg;
+      if (c) {
+        {
           if (navigator.vibrate) navigator.vibrate(80);
           await stopScan();
           const al = rij.find(x => x.ean === c);
