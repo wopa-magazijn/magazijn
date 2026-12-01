@@ -216,7 +216,28 @@ $('foto').addEventListener('change', async () => {
 
 // inspreken
 let mr = null, chunks = [], timer = null;
+// Snel inspreken via de spraakherkenning van de gsm zelf (geen n8n, meteen tekst). Lukt dat niet, dan de oude manier via n8n.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let sr = null;
+function spreekSnel() {
+  if (sr) { try { sr.stop(); } catch (e) {} return true; }
+  let laatste = '', fout = '';
+  try { sr = new SR(); } catch (e) { sr = null; return false; }
+  sr.lang = 'nl-BE'; sr.interimResults = true; sr.maxAlternatives = 1; sr.continuous = false;
+  sr.onresult = e => { laatste = Array.from(e.results).map(r => r[0].transcript).join(' ').trim(); $('q').value = laatste; };
+  sr.onerror = e => { fout = e.error || ''; };
+  sr.onend = () => {
+    $('mic').classList.remove('on'); sr = null;
+    if (laatste) { zoek(laatste); return; }
+    if (fout === 'not-allowed' || fout === 'service-not-allowed') { toast('Geen toegang tot de microfoon. Sta de microfoon toe voor deze site.'); $('st').textContent = ''; return; }
+    $('st').textContent = 'Ik verstond niets. Tik op de microfoon en spreek iets dichter bij de gsm.';
+  };
+  $('mic').classList.add('on'); $('st').textContent = 'Ik luister… spreek nu.';
+  try { sr.start(); } catch (e) { sr = null; $('mic').classList.remove('on'); return false; }
+  return true;
+}
 $('mic').addEventListener('click', async () => {
+  if (SR && !(mr && mr.state === 'recording') && spreekSnel()) return;
   if (mr && mr.state === 'recording') { mr.stop(); return; }
   if (!navigator.mediaDevices || !window.MediaRecorder) { toast('Opnemen werkt niet in deze browser.'); return; }
   let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { toast('Geen toegang tot de microfoon.'); return; }
