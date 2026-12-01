@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="auth.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -52,13 +53,13 @@ td .v{color:var(--mute);font-size:12px}
 <body>
 <main>
 <div class="kop"><b>Te boeken in Exact</b><span>VERZAMELLIJST</span></div>
-<p class="sub">Alle uitgiftes die nog niet in Exact staan, <b>per technieker per dag opgeteld</b>. Maak per blok één verkooporder in Exact op de klant die erbij staat. Daarna tik je <b>✓ Alles geboekt</b> en staan die bonnen op slot.</p>
-<div class="veld noprint"><label for="who">Wie boekt?</label>
+<p class="sub">Alle uitgiftes die nog niet in Exact staan, <b>per technieker per dag opgeteld</b>, en de telbonnen met verschillen. Maak per blok één verkooporder in Exact op de klant die erbij staat. Daarna tik je <b>✓ Alles geboekt</b> en staan die bonnen op slot.</p>
+<div class="veld noprint" style="display:none"><label for="who">Wie boekt?</label>
 <select id="who"><option>Frederik Steegen</option><option>Walter Opsteegh</option><option>An Peumans</option><option>Wim Heedfeld</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Frederick Abeels</option></select></div>
 <button class="btn noprint" id="laad">↻ Lijst laden</button>
 <div class="samen" id="samen"></div>
 <div id="lijst"></div>
-<p class="note noprint">Een rood blok is van een vorige dag en had al geboekt moeten zijn. Elke werkdag om 16:31 krijgen de beheerders deze lijst ook per mail, als er iets te boeken is. Lijst laden kost één n8n-uitvoering.</p>
+<p class="note noprint">Een rood blok is van een vorige dag en had al geboekt moeten zijn. Elke werkdag om 16:31 krijgen de beheerders deze lijst ook per mail, als er iets te boeken is. </p>
 </main>
 <div class="toast" id="toast"></div>
 <script>
@@ -76,11 +77,11 @@ async function post(path, body) {
 try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } catch (e) {}
 $('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
 
-let groepen = [];
+let groepen = [], tellingen = [];
 const getal = n => { const v = Number(n); return Number.isInteger(v) ? String(v) : String(v).replace('.', ','); };
 function teken() {
-  const nb = groepen.reduce((s, g) => s + (g.bonnen || []).length, 0), laat = groepen.filter(g => g.te_laat).length;
-  $('samen').innerHTML = groepen.length ? '<b>' + groepen.length + '</b> verkooporder(s) te maken voor <b>' + nb + '</b> bon(nen)' + (laat ? ' · <b style="color:var(--rood)">' + laat + ' te laat</b>' : '') : '';
+  const nb = groepen.reduce((s, g) => s + (g.bonnen || []).length, 0), laat = groepen.filter(g => g.te_laat).length + tellingen.filter(t => t.te_laat).length;
+  $('samen').innerHTML = (groepen.length ? '<b>' + groepen.length + '</b> verkooporder(s) voor <b>' + nb + '</b> bon(nen)' : '') + (groepen.length && tellingen.length ? ' · ' : '') + (tellingen.length ? '<b>' + tellingen.length + '</b> telbon(nen)' : '') + (laat ? ' · <b style="color:var(--rood)">' + laat + ' te laat</b>' : '');
   $('lijst').innerHTML = groepen.length ? groepen.map((g, i) => {
     const bon = (g.bonnen || []).map(b => '#' + b.nr + (b.project ? ' (' + esc(b.project) + ')' : '')).join(' · ');
     const rij = (g.artikels || []).map(a => '<tr><td class="n">' + esc(getal(a.aantal)) + '</td><td><div class="c">' + esc(a.code) + '</div><div class="o">' + esc(a.omschrijving) + '</div>' + ((g.bonnen || []).length > 1 ? '<div class="v">bon ' + (a.bonnen || []).map(n => '#' + n).join(', ') + '</div>' : '') + '</td></tr>').join('');
@@ -88,11 +89,21 @@ function teken() {
       '<div class="klant">Klant in Exact: <b>' + esc(g.klant) + '</b></div><div class="bonnen">Bonnen: ' + bon + '</div>' +
       '<table><tr><th style="text-align:right">Aantal</th><th>Artikel</th></tr>' + rij + '</table>' +
       '<div class="kn"><button class="btn wit" data-k="' + i + '">📋 Kopieer</button><button class="btn ok" data-g="' + i + '">✓ Alles geboekt</button></div></div>';
-  }).join('') : '<p class="leeg">Niets te boeken. Alles staat in Exact. 🎉</p>';
+  }).join('') : (tellingen.length ? '' : '<p class="leeg">Niets te boeken. Alles staat in Exact. 🎉</p>');
+  if (tellingen.length) {
+    $('lijst').innerHTML += '<h2 style="font-size:20px;margin:22px 0 4px">Telcorrecties</h2><p class="sub" style="margin:0 0 6px">Corrigeer in Exact de voorraad naar het getelde aantal. Daarna tik je ✓.</p>' + tellingen.map((t, i) => {
+      const v = t.verschillen || [];
+      const rij = v.map(a => '<tr><td><div class="c">' + esc(a.code) + '</div><div class="o">' + esc(a.omschrijving) + '</div></td><td class="n">' + esc(getal(a.geteld)) + '</td><td class="n" style="font-weight:600">' + esc(getal(a.exact)) + '</td><td class="n" style="color:' + (Number(a.verschil) < 0 ? 'var(--rood)' : 'var(--ok)') + '">' + (Number(a.verschil) > 0 ? '+' : '') + esc(getal(a.verschil)) + '</td></tr>').join('');
+      return '<div class="groep' + (t.te_laat ? ' laat' : '') + '"><div class="gk"><b>Telbon #' + esc(t.nr) + '</b><span>' + esc(t.tijd) + (t.te_laat ? ' <span class="tag">te laat</span>' : '') + '</span></div><div class="bonnen">' + esc(t.wat) + (t.door ? ' · geteld door ' + esc(t.door) : '') + '</div>' +
+        (v.length ? '<table><tr><th>Artikel</th><th style="text-align:right">Geteld</th><th style="text-align:right">Exact</th><th style="text-align:right">Verschil</th></tr>' + rij + '</table>' : '<p class="bonnen">Geen verschillen met Exact. Er is niets te corrigeren.</p>') +
+        '<div class="kn" style="grid-template-columns:1fr"><button class="btn ok" data-t="' + i + '">' + (v.length ? '✓ Gecorrigeerd in Exact' : '✓ Afvinken') + '</button></div></div>';
+    }).join('');
+  }
 }
+const boekAf = nrs => WISE.rpc('swift_alles_geboekt', { p_nrs: nrs });
 async function laad() {
   $('laad').textContent = 'Laden…';
-  try { const d = await post('magazijn-uitgifte', { actie: 'teboeken' }); groepen = d.groepen || []; teken(); }
+  try { const d = await WISE.rpc('swift_te_boeken', {}); groepen = d.groepen || []; tellingen = d.tellingen || []; teken(); }
   catch (e) { toast('Laden lukte niet: ' + e.message); }
   finally { $('laad').textContent = '↻ Vernieuwen'; }
 }
@@ -105,11 +116,19 @@ $('lijst').addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(tekst); toast('Gekopieerd: ' + (g.artikels || []).length + ' regels.'); } catch (err) { toast('Kopiëren lukte niet op dit toestel.'); }
     return;
   }
+  if (b.dataset.t != null) {
+    const t = tellingen[+b.dataset.t];
+    if (!confirm('Telbon #' + t.nr + ' afvinken als gecorrigeerd in Exact?\n\nDe bon gaat op slot. Terugzetten kan alleen een beheerder met zijn of haar code.')) return;
+    b.disabled = true;
+    try { const d = await boekAf([t.nr]); if (!d.ok) throw new Error(d.reden || 'niet gelukt'); toast('Telbon #' + t.nr + ' afgevinkt.'); await laad(); }
+    catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
+    return;
+  }
   if (b.dataset.g != null) {
     const g = groepen[+b.dataset.g]; const nrs = (g.bonnen || []).map(x => x.nr);
     if (!confirm('Staat de verkooporder voor ' + g.technieker + ' (' + g.dag_tekst + ') in Exact?\n\nBonnen ' + nrs.map(n => '#' + n).join(', ') + ' gaan op "geboekt" en op slot. Terugzetten kan alleen een beheerder met zijn of haar code.')) return;
     b.disabled = true;
-    try { const d = await post('magazijn-uitgifte', { actie: 'allesgeboekt', nrs, naam: $('who').value }); if (!d.ok) throw new Error('niet gelukt'); toast(d.aantal + ' bon(nen) op geboekt gezet.'); await laad(); }
+    try { const d = await boekAf(nrs); if (!d.ok) throw new Error(d.reden || 'niet gelukt'); toast(d.aantal + ' bon(nen) op geboekt gezet.'); await laad(); }
     catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
   }
 });

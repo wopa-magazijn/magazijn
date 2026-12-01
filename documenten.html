@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="auth.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -49,7 +50,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <div class="kop"><b>Documenten</b><span>LEVERANCIERS</span></div>
 <p class="sub">Factuur, leverbon of artikellijst van een leverancier? Laad ze hier op of trek een foto. Ze komen in de juiste map en WISE leest ze 's nachts in om artikels beter te herkennen. Exact wordt niet aangeraakt.</p>
 
-<div class="veld"><label for="who">Wie laadt op?</label>
+<div class="veld" style="display:none"><label for="who">Wie laadt op?</label>
 <select id="who"><option>Frederik Steegen</option><option>Walter Opsteegh</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option><option>An Peumans</option></select></div>
 
 <div class="veld"><span class="lbl">Leverancier</span>
@@ -80,7 +81,6 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 4000); }
 async function post(path, body) {
-  if (!K) throw new Error('toegangscode ontbreekt op dit toestel: open WISE eerst via je eigen link');
   const r = await fetch('https://wopariemst1.app.n8n.cloud/webhook/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) });
   if (!r.ok) throw new Error('server gaf fout ' + r.status);
   return r.json();
@@ -162,7 +162,9 @@ $('stuur').addEventListener('click', async () => {
       const bestanden = [];
       for (const f of pak) bestanden.push({ naam: f.naam, mime: f.mime, data: await naarBase64(f.blob) });
       try {
-        const d = await post('magazijn-document', { naam: $('who').value, leverancier: naamLev, soort, bestanden });
+        // WISE met login: kortlopend uploadticket van de aangemelde gebruiker (geen gedeelde code nodig)
+        const tk = await WISE.rpc('swift_upload_ticket', {});
+        const d = await post('magazijn-document', { ticket: tk.ticket, naam: tk.naam, leverancier: naamLev, soort, bestanden });
         if (!d || !d.ok) throw new Error('niet bewaard');
         gedaan += d.aantal || pak.length;
       } catch (e) { files.unshift(...pak); throw e; }
