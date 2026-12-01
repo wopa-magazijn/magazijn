@@ -13,11 +13,13 @@
   function scherm() {
     let o = document.getElementById('swlogin'); if (o) return o;
     const st = document.createElement('style');
-    st.textContent = '#swlogin{position:fixed;inset:0;z-index:80;background:rgba(10,14,30,.75);display:none;align-items:center;justify-content:center;padding:16px;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
-      '#swlogin form{background:#fff;color:#14181f;border-radius:16px;max-width:400px;width:100%;padding:20px;display:grid;gap:10px}' +
-      '#swlogin h2{margin:0;color:#2a347c;font-size:22px}#swlogin p{margin:0;font-size:14px;color:#5b6472}' +
-      '#swlogin input{font:inherit;font-size:17px;padding:12px;border:1px solid #d0d5dd;border-radius:10px;min-height:48px}' +
-      '#swlogin button{font:inherit;font-size:18px;font-weight:700;min-height:52px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}' +
+    // Eigen, afgeschermde stijl: de pagina's hebben algemene regels voor form/input/button die hier niet mogen doorwerken.
+    st.textContent = '#swlogin{position:fixed;inset:0;z-index:80;background:rgba(10,14,30,.75);display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
+      '#swlogin *{box-sizing:border-box}' +
+      '#swlogin form{background:#fff!important;color:#14181f;border-radius:16px;max-width:360px!important;width:100%!important;margin:0!important;padding:18px!important;display:flex!important;flex-direction:column!important;gap:10px!important;grid-template-columns:none!important}' +
+      '#swlogin h2{margin:0!important;color:#2a347c;font-size:20px!important;display:block!important;text-align:left}#swlogin p{margin:0!important;font-size:14px!important;color:#5b6472!important;text-align:left!important}' +
+      '#swlogin input{display:block!important;width:100%!important;height:auto!important;font:inherit;font-size:16px!important;font-weight:400!important;text-align:left!important;padding:10px 12px!important;border:1px solid #d0d5dd!important;border-radius:10px!important;min-height:46px!important;background:#fff!important;color:#14181f!important}' +
+      '#swlogin button{display:block!important;width:100%!important;height:auto!important;font:inherit;font-size:17px!important;font-weight:700!important;min-height:48px!important;padding:0 16px!important;border:0!important;border-radius:12px!important;background:#2a347c!important;color:#fff!important;cursor:pointer}' +
       '#swlogin .f{color:#b3261e;font-weight:600;font-size:14px;min-height:18px}';
     document.head.appendChild(st);
     o = document.createElement('div'); o.id = 'swlogin';
