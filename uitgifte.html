@@ -133,7 +133,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 </div>
 <div class="recent"><h2>Recente bonnen <small id="rtel"></small></h2><button class="btn" id="laad" style="width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line)">Toon recente bonnen</button><div id="rlijst"></div></div>
 <p class="note">Exact wordt niet aangeraakt. De bon wordt bewaard in de eigen database (voor later: nacalculatie per werf en controle "geboekt in Exact"). <a id="terug" href="index.html">← Zoeken</a></p>
-<p class="note"><button class="btn" id="codeknop" style="min-height:44px;background:var(--card);color:var(--ink);border:1px solid var(--line)">🔒 Ontgrendelcode instellen of wijzigen</button> Een doorgestuurde bon kan niet meer gewijzigd worden. "Geboekt in Exact" terugzetten kan alleen met deze code (alleen voor beheerders).</p>
+<p class="note"><button class="btn" id="codeknop" style="min-height:44px;background:var(--card);color:var(--ink);border:1px solid var(--line)">🔒 Mijn ontgrendelcode instellen of wijzigen</button> Een doorgestuurde bon kan niet meer gewijzigd worden. "Geboekt in Exact" terugzetten kan alleen een beheerder, met zijn of haar eigen code.</p>
 <p class="note"><button class="btn" id="qrknop" style="min-height:44px;background:var(--card);color:var(--ink);border:1px solid var(--line)">📱 Deze pagina openen op een andere gsm (QR-code)</button></p>
 <div id="qrvak" style="display:none;margin-top:10px;text-align:center"><div id="qr" style="display:inline-block;background:#fff;padding:12px;border-radius:12px"></div><p class="note">Scan deze code met de camera van de andere gsm. Daarna kent die gsm de toegang. Toon deze code alleen aan WOPA-collega's.</p></div>
 </main>
@@ -312,22 +312,23 @@ $('rlijst').addEventListener('click', async e => {
   if (b.dataset.g != null) {
     const bon = bonnen[+b.dataset.g]; const aan = !bon.geboekt_exact;
     let code = '';
-    if (!aan) { if (!confirm('Bon #' + bon.nr + ' staat op geboekt in Exact. Terugzetten kan alleen met de ontgrendelcode. Verder?')) return; code = await window.wiseVraagCode('Ontgrendelcode', 'Bon #' + bon.nr + ' terugzetten op "niet geboekt".'); if (!code) return; }
+    if (!aan) { if (!confirm('Bon #' + bon.nr + ' staat op geboekt in Exact. Terugzetten kan alleen met de ontgrendelcode. Verder?')) return; code = await window.wiseVraagCode('Ontgrendelcode van ' + 'jou', 'Bon #' + bon.nr + ' terugzetten op "niet geboekt".'); if (!code) return; }
     b.disabled = true;
-    try { const d = await (aan ? WISE.rpc('swift_uitgifte_geboekt', { p_nr: bon.nr, p_geboekt: true }) : WISE.rpc('wise_uitgifte_terugzetten', { p_nr: bon.nr, p_code: code })); if (!d.ok) { toast(d.reden === 'code_fout' ? 'Verkeerde code. De bon blijft op geboekt.' : d.reden === 'geen_code' ? 'Er is nog geen ontgrendelcode ingesteld (knop 🔒 onderaan Uitgifte).' : 'Niet gelukt' + (d.reden ? ': ' + d.reden : '') + '.'); b.disabled = false; return; } toast(aan ? 'Bon #' + bon.nr + ' staat op geboekt.' : 'Bon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
+    try { const d = await (aan ? WISE.rpc('swift_uitgifte_geboekt', { p_nr: bon.nr, p_geboekt: true }) : WISE.rpc('wise_uitgifte_terugzetten', { p_nr: bon.nr, p_code: code })); if (!d.ok) { toast(d.reden === 'code_fout' ? 'Verkeerde code. De bon blijft op geboekt.' : d.reden === 'geen_recht' ? 'Alleen beheerders (Frederik, Walter, An) kunnen ontgrendelen.' : d.reden === 'geen_code' ? 'Je hebt nog geen persoonlijke ontgrendelcode (knop 🔒 onderaan Uitgifte).' : 'Niet gelukt' + (d.reden ? ': ' + d.reden : '') + '.'); b.disabled = false; return; } toast(aan ? 'Bon #' + bon.nr + ' staat op geboekt.' : 'Bon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
     catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
   }
 });
 $('codeknop').addEventListener('click', async () => {
   try {
     const st = await WISE.rpc('wise_code_status', {});
+    if (!st.mag) { toast('Alleen beheerders (Frederik, Walter, An) hebben een ontgrendelcode.'); return; }
     let oud = '';
-    if (st.bestaat) { oud = await window.wiseVraagCode('Huidige ontgrendelcode', 'Nodig om de code te wijzigen.'); if (!oud) return; }
-    const n1 = await window.wiseVraagCode('Nieuwe ontgrendelcode', 'Minstens 6 tekens. Deel ze alleen met beheerders.'); if (!n1) return;
+    if (st.bestaat) { oud = await window.wiseVraagCode('Huidige code van ' + 'jou', 'Nodig om de code te wijzigen.'); if (!oud) return; }
+    const n1 = await window.wiseVraagCode('Nieuwe code voor ' + 'jou', 'Minstens 6 tekens. Persoonlijk: deel ze met niemand.'); if (!n1) return;
     if (n1.length < 6) { toast('Minstens 6 tekens.'); return; }
     const n2 = await window.wiseVraagCode('Herhaal de nieuwe code', ''); if (n1 !== n2) { toast('De twee codes zijn niet gelijk.'); return; }
     const d = await WISE.rpc('wise_code_wijzig', { p_oud: oud, p_nieuw: n1 });
-    toast(d.ok ? 'Ontgrendelcode bewaard.' : d.reden === 'oude_code_fout' ? 'De huidige code klopt niet.' : d.reden === 'geen_beheerder' ? 'Alleen beheerders kunnen dit.' : 'Niet gelukt.');
+    toast(d.ok ? 'Ontgrendelcode bewaard.' : d.reden === 'oude_code_fout' ? 'De huidige code klopt niet.' : (d.reden === 'geen_recht' || d.reden === 'geen_beheerder') ? 'Alleen beheerders kunnen dit.' : 'Niet gelukt.');
   } catch (e) { toast('Lukte niet: ' + e.message); }
 });
 $('druk').addEventListener('click', async () => {

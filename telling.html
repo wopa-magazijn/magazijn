@@ -331,9 +331,9 @@ $('rlijst').addEventListener('click', async e => {
   if (b.dataset.g != null) {
     const bon = bonnen[+b.dataset.g]; const aan = !bon.geboekt_exact;
     let code = '';
-    if (!aan) { if (!confirm('Bon #' + bon.nr + ' staat op geboekt in Exact. Terugzetten kan alleen met de ontgrendelcode. Verder?')) return; code = await window.wiseVraagCode('Ontgrendelcode', 'Bon #' + bon.nr + ' terugzetten op "niet geboekt".'); if (!code) return; }
+    if (!aan) { if (!confirm('Bon #' + bon.nr + ' staat op geboekt in Exact. Terugzetten kan alleen met de ontgrendelcode. Verder?')) return; code = await window.wiseVraagCode('Ontgrendelcode van ' + 'jou', 'Bon #' + bon.nr + ' terugzetten op "niet geboekt".'); if (!code) return; }
     b.disabled = true;
-    try { const d = await (aan ? WISE.rpc('swift_uitgifte_geboekt', { p_nr: bon.nr, p_geboekt: true }) : WISE.rpc('wise_uitgifte_terugzetten', { p_nr: bon.nr, p_code: code })); if (!d.ok) { toast(d.reden === 'code_fout' ? 'Verkeerde code. De bon blijft op geboekt.' : d.reden === 'geen_code' ? 'Er is nog geen ontgrendelcode ingesteld (knop 🔒 onderaan Uitgifte).' : 'Niet gelukt' + (d.reden ? ': ' + d.reden : '') + '.'); b.disabled = false; return; } toast(aan ? 'Bon #' + bon.nr + ' staat op geboekt.' : 'Bon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
+    try { const d = await (aan ? WISE.rpc('swift_uitgifte_geboekt', { p_nr: bon.nr, p_geboekt: true }) : WISE.rpc('wise_uitgifte_terugzetten', { p_nr: bon.nr, p_code: code })); if (!d.ok) { toast(d.reden === 'code_fout' ? 'Verkeerde code. De bon blijft op geboekt.' : d.reden === 'geen_recht' ? 'Alleen beheerders (Frederik, Walter, An) kunnen ontgrendelen.' : d.reden === 'geen_code' ? 'Je hebt nog geen persoonlijke ontgrendelcode (knop 🔒 onderaan Uitgifte).' : 'Niet gelukt' + (d.reden ? ': ' + d.reden : '') + '.'); b.disabled = false; return; } toast(aan ? 'Bon #' + bon.nr + ' staat op geboekt.' : 'Bon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
     catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
   }
 });
