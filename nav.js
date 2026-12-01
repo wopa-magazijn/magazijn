@@ -75,3 +75,25 @@ window.wiseVraagCode = function (titel, uitleg) {
     setTimeout(() => i.focus(), 50);
   });
 };
+
+// 1/12: slimmer scannen. Kiest de code die het dichtst bij het midden van het beeld zit (werkt rechtop én liggend),
+// geeft voorrang aan winkelbarcodes (EAN/UPC) en negeert korte lot-, datum- en interne codes op dozen.
+window.wiseKiesCode = function (r, v, geldig, st) {
+  const RETAIL = /^(ean_13|ean_8|upc_a|upc_e)$/;
+  const lijst = (r || []).map(x => ({ c: String(x.rawValue || '').trim(), f: x.format || '', b: x.boundingBox || null }))
+    .filter(x => x.c && geldig(x.c, x.f))
+    .filter(x => RETAIL.test(x.f) || (x.f === 'itf' ? /^[0-9]{14}$/.test(x.c) : x.c.length >= 6));
+  if (!lijst.length) { st.vorige = ''; st.aantal = 0; return { msg: 'Zet de barcode in het vak – rechtop of liggend, allebei goed' }; }
+  const winkel = lijst.filter(x => RETAIL.test(x.f));
+  const kand = winkel.length ? winkel : lijst;
+  const W = v.videoWidth || 1, H = v.videoHeight || 1;
+  const afst = x => { if (!x.b) return 0.5; const cx = (x.b.x + x.b.width / 2) / W - 0.5, cy = (x.b.y + x.b.height / 2) / H - 0.5; return Math.hypot(cx, cy); };
+  kand.sort((a, b) => afst(a) - afst(b));
+  const best = kand[0];
+  if (afst(best) > 0.32) { st.vorige = ''; st.aantal = 0; return { msg: 'Barcode gezien – schuif hem naar het midden van het vak' }; }
+  const nodig = RETAIL.test(best.f) ? 3 : 5;
+  if (best.c === st.vorige) st.aantal = (st.aantal || 0) + 1; else { st.vorige = best.c; st.aantal = 1; }
+  const meer = kand.length > 1 ? ' (' + kand.length + ' codes in beeld, ik neem die in het midden)' : '';
+  if (st.aantal >= nodig) return { code: best.c, msg: 'Gelezen: ' + best.c };
+  return { msg: 'Gelezen: ' + best.c + ' – even stil houden…' + meer };
+};

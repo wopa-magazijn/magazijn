@@ -28,7 +28,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px 52px;gap:6px;mar
 #scanbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
 #scanbox video{width:100%;max-width:520px;border-radius:14px;background:#000}
 #scanbox .kader{position:relative;width:100%;max-width:520px}
-#scanbox .kader::after{content:"";position:absolute;left:8%;right:8%;top:42%;height:16%;border:3px solid #8dc63f;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.25)}
+#scanbox .kader::after{content:"";position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #8dc63f;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.25);max-height:86%}
 #scanbox p{color:#fff;margin:0;text-align:center;font-size:16px}
 #scanbox button{min-height:52px;border:0;border-radius:12px;padding:0 24px;font-weight:700;font-size:17px}
 #q{padding:12px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);min-height:56px}
@@ -120,7 +120,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <button type="button" id="scan" class="btn" aria-label="Barcode scannen" title="Barcode / EAN scannen">▥</button>
 <input type="file" id="foto" accept="image/*" capture="environment" hidden>
 </form>
-<div id="scanbox" role="dialog" aria-label="Barcode scannen"><div class="kader"><video id="scanvid" playsinline muted></video></div><p id="scanmsg">Richt op de barcode (EAN) van de doos of het etiket</p><button type="button" id="scanstop">Annuleren</button></div>
+<div id="scanbox" role="dialog" aria-label="Barcode scannen"><div class="kader"><video id="scanvid" playsinline muted></video></div><p id="scanmsg">Zet de barcode in het vak – rechtop of liggend, allebei goed</p><button type="button" id="scanstop">Annuleren</button></div>
 <div class="status" id="st"></div>
 <div class="res" id="res"></div>
 
@@ -384,9 +384,9 @@ $('scan').addEventListener('click', async () => {
     const ok = await BarcodeDetector.getSupportedFormats();
     det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code', 'data_matrix'].filter(f => ok.includes(f)) });
   } catch (e) { toast('Scannen werkt niet op dit toestel.'); return; }
-  try { scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false }); }
+  try { scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] }, audio: false }); }
   catch (e) { toast('Geen toegang tot de camera. Sta de camera toe voor deze site.'); return; }
-  const v = $('scanvid'); v.srcObject = scanStream; $('scanbox').style.display = 'flex'; $('scanmsg').textContent = 'Richt op de barcode (EAN) van de doos of het etiket';
+  const v = $('scanvid'); v.srcObject = scanStream; $('scanbox').style.display = 'flex'; $('scanmsg').textContent = 'Zet de barcode in het vak – rechtop of liggend, allebei goed';
   try { await v.play(); } catch (e) {}
   const kijk = async () => {
     if (!scanStream) return;
@@ -394,11 +394,10 @@ $('scan').addEventListener('click', async () => {
       const r = await det.detect(v);
       // Pas aanvaarden als dezelfde code 3 keer na elkaar gelezen wordt (tegen misgelezen strepen),
       // en bij EAN/UPC alleen als het controlecijfer klopt.
-      const c = r && r[0] && String(r[0].rawValue || '').trim();
-      if (c && geldig(c, r[0].format)) {
-        if (c === kijk.vorige) kijk.aantal = (kijk.aantal || 1) + 1; else { kijk.vorige = c; kijk.aantal = 1; }
-        $('scanmsg').textContent = 'Gelezen: ' + c + (kijk.aantal < 3 ? ' – even stil houden…' : '');
-        if (kijk.aantal >= 3) { if (navigator.vibrate) navigator.vibrate(80); await stopScan(); zetEan(c); $('q').value = c; zoek(c); return; }
+      const k = window.wiseKiesCode(r, v, geldig, kijk.st || (kijk.st = {})); const c = k.code;
+      $('scanmsg').textContent = k.msg;
+      if (c) {
+        { if (navigator.vibrate) navigator.vibrate(80); await stopScan(); zetEan(c); $('q').value = c; zoek(c); return; }
       }
     } catch (e) {}
     scanLoop = setTimeout(kijk, 200);
