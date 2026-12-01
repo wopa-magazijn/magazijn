@@ -311,7 +311,10 @@ window.wiseMeldingen = async function (pId, naam) {
 // 1/12: menu volgens je rechten + meldingen nieuwe bestellingen (badge, geluid, trilling) voor het team magazijn.
 (function () {
   if (!window.WISE) return;
-  const RECHT = { 'bestellen.html': ik => ik.mag_aanvragen, 'aanvragen.html': ik => ik.mag_uitgeven, 'beheer.html': ik => ik.is_beheerder };
+  const RECHT = { 'bestellen.html': ik => ik.mag_aanvragen, 'aanvragen.html': ik => ik.mag_uitgeven, 'beheer.html': ik => ik.is_beheerder,
+    'uitgifte.html': ik => ik.mag_uitgeven, 'telling.html': ik => ik.mag_tellen, 'teboeken.html': ik => ik.mag_uitgeven || ik.mag_afboeken,
+    'ronde.html': ik => ik.mag_inleren || ik.is_beheerder, 'scanronde.html': ik => ik.mag_inleren || ik.is_beheerder, 'koppelen.html': ik => ik.mag_inleren || ik.is_beheerder,
+    'documenten.html': ik => ik.is_beheerder || ik.mag_afboeken || ik.mag_uitgeven, 'werklijst.html': ik => ik.is_beheerder || ik.mag_inleren };
   const menu = ik => { if (!ik) return; document.querySelectorAll('#swnav a[data-f]').forEach(a => { const f = RECHT[a.dataset.f]; if (f) a.style.display = f(ik) ? '' : 'none'; }); };
   let ctx = null, timer = null;
   const ontgrendel = () => { try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) {} };
