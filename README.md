@@ -5,7 +5,7 @@ Interne magazijnapp van WOPA (artikels zoeken, uitgifte, telling, fotoronde, kop
 **Naam:** WISE by WOPA (sinds 30/11/2026, voorheen "SWIFT"). W = WOPA / Warehouse, I = Inventory, S = Stock / Steegen, E = Efficiency. Logo: een uil in het open groene WOPA-vierkant (`logo/`).
 > De databasefuncties heten nog `swift_*` (oude naam). Dat is bewust zo gelaten: hernoemen zou niets opleveren en kan dingen breken.
 Eigenaar: Frederik Steegen (Chief IT & AI Officer). Gebouwd samen met Claude.
-Laatst bijgewerkt: 30/11/2026.
+Laatst bijgewerkt: 1/12/2026 (avond).
 
 > ⚠️ **Nooit geheimen in deze map zetten** (wachtwoorden, database-wachtwoord, service_role-sleutel, API-sleutels, de toegangscode van de app).
 > Alles in deze map is zichtbaar voor wie de repository kan zien, en de app-bestanden zijn publiek op internet.
@@ -49,6 +49,12 @@ Laatst bijgewerkt: 30/11/2026.
 | `auth.js` | Aanmelden (één keer per toestel) en praten met de database |
 | `beheer.html` | 👥 Beheer – personen, rollen (bureau/technieker), rechten, e-mail, klant in Exact |
 | `nav.js` | Menubalk bovenaan elke pagina + knop 📲 App (installeren / QR-code) |
+| `bestellen.html` | 📦 Bestellen door techniekers (werf of 🚐 bus, bijbestellen, ontvangen bevestigen) |
+| `aanvragen.html` | 📥 Klaarzetten (team magazijn): opnemen, klaar/deels/niet, nalevering, uitgeven, bon |
+| `teboeken.html` | 📋 Te boeken in Exact: uitgiftes per technieker per dag, telcorrecties, 📍 locaties |
+| `inkoop.html` | 🛍️ Inkoopbon (typen/spreken/scannen → Exact-code + leveranciers, bewaren en afdrukken; niets in Exact) |
+| `printstation.html` | 🖨️ Printstation: toestel met de bonprinter drukt bonnen af (browser of RawBT), eigen sleutel, geen login |
+| `documenten.html` | 📄 Facturen/leverbonnen oploaden naar Drive |
 | `manifest.webmanifest`, `sw.js`, iconen | Maken dat WISE als app op het beginscherm kan |
 
 ---
@@ -109,4 +115,15 @@ Laatst bijgewerkt: 30/11/2026.
 - **Leveranciersfacturen**: tabellen `leverancier_bestand` en `leverancier_regels`. Koppeling via leverancierscode, artikelcode, zoekcode, code-voorvoegsel, einde van de code of omschrijving. Er wordt alleen gekoppeld als precies 1 artikel past.
 - **Scannen**: `window.wiseKiesCode` in `nav.js` kiest de code die het dichtst bij het midden van het beeld zit, geeft voorrang aan EAN/UPC en negeert korte lot- en datumcodes. QR en DataMatrix worden ook gelezen.
 - **Wegen (loginversie)**: tabel `artikel_gewicht` met de rpc's `swift_gewicht` en `swift_gewicht_bewaar`.
-- **Rechten**: geen enkele `swift_`- of `wise_`-functie kan door `anon` uitgevoerd worden.
+- **Rechten**: geen enkele `swift_`- of `wise_`-functie kan door `anon` uitgevoerd worden, behalve (sinds 1/12 avond) `swift_wachtwoord_herstel` (met herstelcode + pogingenrem) en de printstation-functies `swift_ps_ophalen`, `swift_ps_klaar`, `swift_ps_hartslag` (alleen met de printstation-sleutel; in de database staat enkel een sha256-hash).
+
+
+## Wijzigingen 1 december 2026 (avond)
+
+- **Pushmeldingen** via ntfy.sh: `gebruikers.push_topic` (geheim kanaal per persoon), `push_log` (geen dubbels), `wise_push` (pg_net `net.http_post`), cronjob `wise-push` (pg_cron, elke minuut `wise_push_tick()`), trigger `aanvraag_push` (klaar/opgehaald/geannuleerd → technieker). Rpc's: `swift_push_info`, `swift_push_test`, `swift_push_uit`. UI: ⚙️ Ik → 📳. Geen namen in meldingen. 0 n8n.
+- **Locaties**: tabel `wise_locatie`, functie `wise_loc_tekst`, trigger `exact_locatie_houd` op `exact_artikels` (bij elke sync, herkend aan een gewijzigde `locatie_bijgewerkt`: Exact leeg → WISE-code blijft in `locatie_code`; Exact gevuld → status `in_exact`). Rpc's `swift_locatie_zet`, `swift_locaties`, `swift_locatie_todo`, `swift_locatie_afvinken`. Codes: `K` + lade(2) + rij(2) of letter + 3 cijfers. `locatie_tekst` is een berekende kolom.
+- **Kardex-slot**: instelling `kardex_slot` (rpc `swift_kardex_slot`, beheerder). Aan = enkel beheerders mogen K-locaties ingeven.
+- **Wachtwoord vergeten zonder mail**: tabellen `wachtwoord_herstel` (bcrypt-hash van de code, 30 min, max 5 pogingen) en `herstel_poging` (rem: 5 per e-mail per 15 min, 30 in totaal per uur). Rpc's `swift_herstelcode_maak` (beheerder) en `swift_wachtwoord_herstel` (openbaar). Zet `auth.users.encrypted_password` en verwijdert de sessies. Scherm in `auth.js`, knop in Beheer.
+- **Printstation**: `print_opdracht.opgehaald_op`, instelling `printstation_hash` (sha256), rpc's `swift_ps_sleutel_maak` (beheerder) en de drie openbare `swift_ps_*`. Een opgehaalde bon wordt 3 minuten niet opnieuw gegeven; na 4 pogingen status `fout`. Bonnen van geannuleerde of meegegeven bestellingen → `overgeslagen`. `printer_gezien`/`printer_status` voeden `wise_printer_probleem()` (meldingen aan het team).
+- **Inkoopbon**: compact invoervak, ▥ scannen (nog eens scannen = +1).
+- SQL-bestanden van deze delen: `push_K`, `locatie_L`, `herstel_M`, `printstation_N` (+ tests `test_K`…`test_N`, telkens teruggedraaid).
