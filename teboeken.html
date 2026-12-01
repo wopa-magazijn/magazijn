@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Te boeken in Exact – WOPA WISE</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a347c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--blauw:#2a347c;--groen:#93c03f;--ok:#3f7d1c;--rood:#c0392b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:16px 16px 80px}
+.kop{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.kop b{font-size:26px;color:var(--blauw)}
+.kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
+.sub{color:var(--mute);font-size:15px;margin:0 0 14px}
+label{font-size:14px;color:var(--mute);font-weight:600}
+select,button{font:inherit;font-size:17px}
+.veld{display:grid;gap:4px;margin-bottom:10px}
+.veld select{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:50px}
+.btn{min-height:50px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;padding:0 16px}
+.btn.wit{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.ok{background:var(--ok);color:#fff}
+#laad{width:100%}
+.samen{margin:12px 0;color:var(--mute);font-size:15px}
+.groep{border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;background:var(--card)}
+.groep.laat{border:2px solid var(--rood)}
+.gk{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.gk b{font-size:20px}
+.tag{font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--rood);color:#fff}
+.klant{font-size:15px;margin:4px 0}
+.klant b{font-size:17px}
+.bonnen{font-size:14px;color:var(--mute);margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg);border-radius:10px;overflow:hidden}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:700;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;font-weight:800;font-size:17px;white-space:nowrap}
+td .c{font-weight:700;overflow-wrap:anywhere}
+td .o{color:var(--mute);font-size:13px}
+td .v{color:var(--mute);font-size:12px}
+.kn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.leeg{color:var(--mute);font-size:15px;text-align:center;padding:30px 0}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
+.note{margin-top:18px;font-size:13px;color:var(--mute)}
+@media print{.noprint,#swnav,.kn{display:none!important}.groep{break-inside:avoid;background:#fff}body{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<div class="kop"><b>Te boeken in Exact</b><span>VERZAMELLIJST</span></div>
+<p class="sub">Alle uitgiftes die nog niet in Exact staan, <b>per technieker per dag opgeteld</b>. Maak per blok één verkooporder in Exact op de klant die erbij staat. Daarna tik je <b>✓ Alles geboekt</b> en staan die bonnen op slot.</p>
+<div class="veld noprint"><label for="who">Wie boekt?</label>
+<select id="who"><option>Frederik Steegen</option><option>Walter Opsteegh</option><option>An Peumans</option><option>Wim Heedfeld</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Frederick Abeels</option></select></div>
+<button class="btn noprint" id="laad">↻ Lijst laden</button>
+<div class="samen" id="samen"></div>
+<div id="lijst"></div>
+<p class="note noprint">Een rood blok is van een vorige dag en had al geboekt moeten zijn. Elke werkdag om 16:31 krijgen de beheerders deze lijst ook per mail, als er iets te boeken is. Lijst laden kost één n8n-uitvoering.</p>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const K = (() => { let k = new URLSearchParams(location.search).get('k') || ''; try { if (k) localStorage.setItem('wopa_k', k); else k = localStorage.getItem('wopa_k') || ''; } catch (e) {} return k; })();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 4000); }
+async function post(path, body) {
+  if (!K) throw new Error('toegangscode ontbreekt op dit toestel: open WISE eerst via je eigen link');
+  const r = await fetch('https://wopariemst1.app.n8n.cloud/webhook/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) });
+  if (!r.ok) throw new Error('server gaf fout ' + r.status);
+  return r.json();
+}
+try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } catch (e) {}
+$('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
+
+let groepen = [];
+const getal = n => { const v = Number(n); return Number.isInteger(v) ? String(v) : String(v).replace('.', ','); };
+function teken() {
+  const nb = groepen.reduce((s, g) => s + (g.bonnen || []).length, 0), laat = groepen.filter(g => g.te_laat).length;
+  $('samen').innerHTML = groepen.length ? '<b>' + groepen.length + '</b> verkooporder(s) te maken voor <b>' + nb + '</b> bon(nen)' + (laat ? ' · <b style="color:var(--rood)">' + laat + ' te laat</b>' : '') : '';
+  $('lijst').innerHTML = groepen.length ? groepen.map((g, i) => {
+    const bon = (g.bonnen || []).map(b => '#' + b.nr + (b.project ? ' (' + esc(b.project) + ')' : '')).join(' · ');
+    const rij = (g.artikels || []).map(a => '<tr><td class="n">' + esc(getal(a.aantal)) + '</td><td><div class="c">' + esc(a.code) + '</div><div class="o">' + esc(a.omschrijving) + '</div>' + ((g.bonnen || []).length > 1 ? '<div class="v">bon ' + (a.bonnen || []).map(n => '#' + n).join(', ') + '</div>' : '') + '</td></tr>').join('');
+    return '<div class="groep' + (g.te_laat ? ' laat' : '') + '"><div class="gk"><b>' + esc(g.technieker) + '</b><span>' + esc(g.dag_tekst) + (g.te_laat ? ' <span class="tag">te laat</span>' : '') + '</span></div>' +
+      '<div class="klant">Klant in Exact: <b>' + esc(g.klant) + '</b></div><div class="bonnen">Bonnen: ' + bon + '</div>' +
+      '<table><tr><th style="text-align:right">Aantal</th><th>Artikel</th></tr>' + rij + '</table>' +
+      '<div class="kn"><button class="btn wit" data-k="' + i + '">📋 Kopieer</button><button class="btn ok" data-g="' + i + '">✓ Alles geboekt</button></div></div>';
+  }).join('') : '<p class="leeg">Niets te boeken. Alles staat in Exact. 🎉</p>';
+}
+async function laad() {
+  $('laad').textContent = 'Laden…';
+  try { const d = await post('magazijn-uitgifte', { actie: 'teboeken' }); groepen = d.groepen || []; teken(); }
+  catch (e) { toast('Laden lukte niet: ' + e.message); }
+  finally { $('laad').textContent = '↻ Vernieuwen'; }
+}
+$('laad').addEventListener('click', laad);
+$('lijst').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k != null) {
+    const g = groepen[+b.dataset.k];
+    const tekst = 'Klant: ' + g.klant + ' (' + g.dag_tekst + ')\n' + (g.artikels || []).map(a => getal(a.aantal) + '\t' + a.code + '\t' + a.omschrijving).join('\n');
+    try { await navigator.clipboard.writeText(tekst); toast('Gekopieerd: ' + (g.artikels || []).length + ' regels.'); } catch (err) { toast('Kopiëren lukte niet op dit toestel.'); }
+    return;
+  }
+  if (b.dataset.g != null) {
+    const g = groepen[+b.dataset.g]; const nrs = (g.bonnen || []).map(x => x.nr);
+    if (!confirm('Staat de verkooporder voor ' + g.technieker + ' (' + g.dag_tekst + ') in Exact?\n\nBonnen ' + nrs.map(n => '#' + n).join(', ') + ' gaan op "geboekt" en op slot. Terugzetten kan alleen een beheerder met zijn of haar code.')) return;
+    b.disabled = true;
+    try { const d = await post('magazijn-uitgifte', { actie: 'allesgeboekt', nrs, naam: $('who').value }); if (!d.ok) throw new Error('niet gelukt'); toast(d.aantal + ' bon(nen) op geboekt gezet.'); await laad(); }
+    catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
+  }
+});
+teken(); $('lijst').innerHTML = '<p class="leeg">Tik op <b>Lijst laden</b>.</p>';
+}
+</script>
+<script src="nav.js"></script>
+</body>
+</html>
