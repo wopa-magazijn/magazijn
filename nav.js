@@ -276,6 +276,8 @@ window.wiseMeldingen = async function (pId, naam) {
   }
   const D = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
   let blokken = (m.blokken || []).map(b => ({ dagen: b.dagen.slice(), van: b.van, tot: b.tot }));
+  let afwezig = (m.afwezig || []).map(p => ({ van: p.van, tot: p.tot || p.van }));
+  const DAGF = s => { try { return new Date(s + 'T12:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return s; } };
   const d = document.createElement('div'); d.className = 'swmeld'; document.body.appendChild(d);
   const teken = () => {
     d.innerHTML = '<div><h2>🔔 Meldingsuren' + (naam ? ' – ' + naam : '') + '</h2>' +
@@ -284,25 +286,32 @@ window.wiseMeldingen = async function (pId, naam) {
       blokken.map((b, i) => '<div class="blok" data-i="' + i + '"><div class="dagen">' + D.map((t, j) => '<button type="button" data-d="' + (j + 1) + '"' + (b.dagen.includes(j + 1) ? ' class="aan"' : '') + '>' + t + '</button>').join('') + '</div>' +
         '<div class="tijd"><input type="time" class="van" value="' + b.van + '"><span>tot</span><input type="time" class="tot" value="' + b.tot + '"><button type="button" class="weg" aria-label="Blok weg">✕</button></div></div>').join('') +
       '<button type="button" class="plus">+ Blok toevoegen (bv. na de middag)</button>' +
-      '<label class="r">Afwezig / verlof tot en met<input type="date" id="mk-afw" value="' + (m.afwezig_tot || '') + '" style="max-width:170px"></label>' +
+      '<label class="r" style="margin-top:4px">🏖️ Verlof / afwezig</label>' +
+      (afwezig.length ? afwezig.map((p, i) => '<div class="tijd" style="grid-template-columns:minmax(0,1fr) 44px"><span>' + DAGF(p.van) + (p.tot && p.tot !== p.van ? ' t.e.m. ' + DAGF(p.tot) : '') + '</span><button type="button" class="weg" data-afw="' + i + '" aria-label="Verlof weg">✕</button></div>').join('') : '<p>Geen verlof ingepland.</p>') +
+      '<div class="tijd"><input type="date" id="mk-van" aria-label="Van"><span>t.e.m.</span><input type="date" id="mk-tot" aria-label="Tot en met (mag leeg voor 1 dag)"><button type="button" class="weg" id="mk-afwplus" style="background:#e3f1d3!important;color:#2f5f10!important" aria-label="Verlof toevoegen">+</button></div>' +
+      '<p>Eén dag? Laat "t.e.m." leeg. Feestdagen en sluitingsdagen van het magazijn tellen vanzelf mee (Beheer → Instellingen magazijn).</p>' +
       '<div class="k"><button type="button" class="nee">Annuleren</button><button type="button" class="ok">Bewaren</button></div></div>';
   };
   const lees = () => d.querySelectorAll('.blok').forEach(el => { const b = blokken[+el.dataset.i]; b.van = el.querySelector('.van').value; b.tot = el.querySelector('.tot').value; });
   teken();
   d.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (e.target === d) { d.remove(); return; } if (!b) return;
-    if (b.dataset.d) { lees(); const bl = blokken[+b.closest('.blok').dataset.i], n = +b.dataset.d; bl.dagen = bl.dagen.includes(n) ? bl.dagen.filter(x => x !== n) : bl.dagen.concat(n).sort(); m.aan = d.querySelector('#mk-aan').checked; m.afwezig_tot = d.querySelector('#mk-afw').value || null; teken(); return; }
-    if (b.classList.contains('weg')) { lees(); blokken.splice(+b.closest('.blok').dataset.i, 1); m.aan = d.querySelector('#mk-aan').checked; m.afwezig_tot = d.querySelector('#mk-afw').value || null; teken(); return; }
-    if (b.classList.contains('plus')) { lees(); blokken.push({ dagen: [1, 2, 3, 4, 5], van: '13:00', tot: '15:00' }); m.aan = d.querySelector('#mk-aan').checked; m.afwezig_tot = d.querySelector('#mk-afw').value || null; teken(); return; }
+    if (b.dataset.d) { lees(); const bl = blokken[+b.closest('.blok').dataset.i], n = +b.dataset.d; bl.dagen = bl.dagen.includes(n) ? bl.dagen.filter(x => x !== n) : bl.dagen.concat(n).sort(); m.aan = d.querySelector('#mk-aan').checked; teken(); return; }
+    if (b.id === 'mk-afwplus') { lees(); const v = d.querySelector('#mk-van').value, t = d.querySelector('#mk-tot').value || v; if (!v) { alert('Kies de eerste verlofdag.'); return; } if (t < v) { alert('"t.e.m." ligt vóór de eerste dag.'); return; } afwezig.push({ van: v, tot: t }); afwezig.sort((a, c) => a.van < c.van ? -1 : 1); m.aan = d.querySelector('#mk-aan').checked; teken(); return; }
+    if (b.dataset.afw != null) { lees(); afwezig.splice(+b.dataset.afw, 1); m.aan = d.querySelector('#mk-aan').checked; teken(); return; }
+    if (b.classList.contains('weg')) { lees(); blokken.splice(+b.closest('.blok').dataset.i, 1); m.aan = d.querySelector('#mk-aan').checked; teken(); return; }
+    if (b.classList.contains('plus')) { lees(); blokken.push({ dagen: [1, 2, 3, 4, 5], van: '13:00', tot: '15:00' }); m.aan = d.querySelector('#mk-aan').checked; teken(); return; }
     if (b.classList.contains('nee')) { d.remove(); return; }
     if (b.classList.contains('ok')) {
       lees();
       if (blokken.some(x => !x.dagen.length || !x.van || !x.tot || x.van >= x.tot)) { alert('Elk blok heeft minstens één dag nodig, en "van" moet vóór "tot" liggen.'); return; }
       b.disabled = true;
       try {
-        const r = await window.WISE.rpc('swift_melding_zet', { p_aan: d.querySelector('#mk-aan').checked, p_blokken: blokken, p_afwezig_tot: d.querySelector('#mk-afw').value || null, p_id: pId || null });
+        const r = await window.WISE.rpc('swift_melding_zet', { p_aan: d.querySelector('#mk-aan').checked, p_blokken: blokken, p_afwezig: afwezig, p_id: pId || null });
         if (!r.ok) { alert('Niet bewaard: controleer de uren.'); b.disabled = false; return; }
         d.remove(); document.dispatchEvent(new CustomEvent('wise-meldingen-bewaard'));
+        const zin = (!r.volgende && !r.op_dienst ? 'Bewaard. Meldingen staan uit.' : r.op_dienst ? 'Bewaard. Je staat nu op dienst: je krijgt meldingen.' : 'Bewaard. Je volgende meldingsuren beginnen ' + new Date(r.volgende).toLocaleString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.');
+        if (window.toast) window.toast(zin); else alert(zin);
       } catch (er) { alert('Bewaren lukte niet: ' + er.message); b.disabled = false; }
     }
   });

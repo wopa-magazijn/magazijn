@@ -66,7 +66,7 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
 .fout{background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;font-weight:600;display:none}
 </style>
-<script src="auth.js?v=20261201l"></script>
+<script src="auth.js?v=20261201m"></script>
 </head>
 <body>
 <main>
@@ -188,7 +188,9 @@ async function laadInst() {
       '<p class="sub" style="margin:6px 0 0">Magazijnuren (bestellingen en bonnetjes komen binnen): weekdagen ' + esc(i.magazijn_venster) + '. Daarbuiten: de volgende werkdag om ' + esc(String(i.magazijn_venster).split('-')[0]) + '.</p>' +
       '<div class="kop2">Sluitingsdagen (geen werkdag)</div>' +
       (i.sluitingsdagen.length ? i.sluitingsdagen.map(d => '<div class="sl"><span><b>' + new Date(d.datum + 'T12:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) + '</b>' + (d.omschrijving ? ' · ' + esc(d.omschrijving) : '') + '</span><button type="button" data-weg="' + d.datum + '">Weg</button></div>').join('') : '<p class="sub" style="margin:0">Nog geen sluitingsdagen.</p>') +
-      '<form class="slnieuw" id="i-sl"><input type="date" name="d" required><input name="o" placeholder="bv. Kerstmis, bouwverlof"><button>Toevoegen</button></form>';
+      '<form class="slnieuw" id="i-sl"><input type="date" name="d" required><input name="o" placeholder="bv. Kerstmis, bouwverlof"><button>Toevoegen</button></form>' +
+      '<div class="slnieuw" style="grid-template-columns:1fr"><button type="button" class="knop2" id="i-fd">🇧🇪 Wettelijke feestdagen ' + new Date().getFullYear() + ' en ' + (new Date().getFullYear() + 1) + ' toevoegen</button></div>' +
+      '<p class="sub" style="margin:4px 0 0">Sluitingsdagen gelden voor iedereen: geen bestellingen binnen, geen bonnetjes, geen meldingen. Voor één persoon: verlof in zijn meldingsuren.</p>';
   } catch (e) { $('inst').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 $('inst').addEventListener('change', async e => {
@@ -207,10 +209,18 @@ $('inst').addEventListener('submit', async e => {
   if (e.target.id !== 'i-sl') return; e.preventDefault();
   const f = e.target; try { await WISE.rpc('swift_sluitingsdag_zet', { p_datum: f.d.value, p_omschrijving: f.o.value, p_aan: true }); toast('Sluitingsdag toegevoegd.'); laadInst(); } catch (er) { toast('Lukte niet: ' + er.message); }
 });
+$('inst').addEventListener('click', async e => {
+  if (e.target.id !== 'i-fd') return;
+  const j = new Date().getFullYear();
+  if (!confirm('De Belgische wettelijke feestdagen van ' + j + ' en ' + (j + 1) + ' als sluitingsdag zetten? (Pasen, Hemelvaart en Pinksteren worden berekend; wat er al staat, blijft staan.)')) return;
+  e.target.disabled = true;
+  try { const a = await WISE.rpc('swift_feestdagen_toevoegen', { p_jaar: j }), b = await WISE.rpc('swift_feestdagen_toevoegen', { p_jaar: j + 1 }); toast((a.aantal + b.aantal) + ' feestdagen toegevoegd.'); laadInst(); }
+  catch (er) { toast('Lukte niet: ' + er.message); e.target.disabled = false; }
+});
 $('instgroep').addEventListener('toggle', () => { if ($('instgroep').open) laadInst(); });
 laad();
 }
 </script>
-<script src="nav.js?v=20261201l"></script>
+<script src="nav.js?v=20261201m"></script>
 </body>
 </html>

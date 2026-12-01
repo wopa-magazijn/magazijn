@@ -86,7 +86,7 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261201l"></script>
+<script src="auth.js?v=20261201m"></script>
 </head>
 <body>
 <main>
@@ -237,7 +237,12 @@ function toonDienst(m) {
   const d = $('dienst'); d.style.display = 'block';
   d.className = 'band ' + (m.ik_ontvanger ? 'groen' : 'blauw');
   const wie = (m.op_dienst || []).length ? 'Nu op dienst: ' + m.op_dienst.map(esc).join(', ') + '.' : 'Nu staat niemand op dienst.';
-  d.innerHTML = (m.ik_ontvanger ? '🔔 Jij krijgt nu meldingen (' + esc(m.reden) + ').' : '🔕 Jij krijgt nu geen meldingen.') + ' ' + wie +
+  const volg = m.mijn_volgende ? new Date(m.mijn_volgende).toLocaleString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+  const ikzin = m.ik_ontvanger ? (m.reden && m.reden.startsWith('vangnet') ? '🚨 Jij krijgt nu meldingen omdat niemand op dienst staat.' : '🔔 Jij staat op dienst en krijgt meldingen.')
+    : !m.mijn_aan ? '🔕 Je meldingen staan uit.'
+    : m.mijn_afwezig_vandaag ? '🏖️ Je bent vandaag met verlof: geen meldingen.' + (volg ? ' Weer vanaf ' + esc(volg) + '.' : '')
+    : '🔕 Je meldingen staan aan, maar je uren zijn nu niet bezig.' + (volg ? ' Volgende keer: ' + esc(volg) + '.' : '');
+  d.innerHTML = ikzin + ' ' + wie + (m.magazijn_open === false ? ' Het magazijn is nu dicht.' : '') +
     '<br><button type="button" id="mijnuren">🔔 Mijn meldingsuren</button>' + ('Notification' in window && Notification.permission === 'default' ? ' <button type="button" id="melding_toestel">📳 Meldingen op dit toestel toestaan</button>' : '');
 }
 let printerActief = false;
@@ -384,6 +389,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261201l"></script>
+<script src="nav.js?v=20261201m"></script>
 </body>
 </html>
