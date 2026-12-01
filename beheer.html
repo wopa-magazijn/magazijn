@@ -116,6 +116,12 @@ $('nform').addEventListener('submit', async e => {
 });
 document.querySelector('main').addEventListener('change', async e => {
   const c = e.target; if (!c.dataset || !c.dataset.r) return;
+  // Gevoelige schakelaars eerst bevestigen (per ongeluk tikken mag niets veranderen).
+  const GEVOELIG = { is_beheerder: ['👑 beheerder maken', '👑 beheerdersrecht afnemen'], actief: ['✅ terug actief zetten', '⏸️ op niet actief zetten (kan dan niet meer aanmelden)'], is_technieker: ['🔧 technieker maken', '🔧 niet langer technieker maken'] };
+  if (GEVOELIG[c.dataset.r]) {
+    const g = lijst.find(x => x.id === c.dataset.id);
+    if (!confirm((g ? g.naam : 'Deze persoon') + ' ' + GEVOELIG[c.dataset.r][c.checked ? 0 : 1] + '?')) { c.checked = !c.checked; return; }
+  }
   c.disabled = true;
   try { await WISE.rpc('swift_recht_zet', { p_id: c.dataset.id, p_recht: c.dataset.r, p_aan: c.checked }); toast('Opgeslagen.'); const g = lijst.find(x => x.id === c.dataset.id); if (g) { g[c.dataset.r] = c.checked; teken(); } }
   catch (err) { c.checked = !c.checked; toast('Lukte niet: ' + err.message); }
