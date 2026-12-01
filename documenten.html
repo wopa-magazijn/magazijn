@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documenten – WOPA WISE</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a347c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--blauw:#2a347c;--groen:#93c03f;--ok:#3f7d1c;--acc:#e8590c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px 16px 80px}
+.kop{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.kop b{font-size:26px;color:var(--blauw)}
+.kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
+.sub{color:var(--mute);font-size:15px;margin:0 0 14px}
+label,.lbl{font-size:14px;color:var(--mute);font-weight:600}
+select,input,button{font:inherit;font-size:17px}
+.veld{display:grid;gap:6px;margin-bottom:14px}
+.veld select,.veld input[type=text]{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:50px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:46px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 16px;cursor:pointer;font-weight:600}
+.chip.on{background:var(--blauw);border-color:var(--blauw);color:#fff}
+.knoppen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
+.groot{min-height:68px;border:0;border-radius:16px;background:var(--blauw);color:#fff;font-size:19px;font-weight:800;cursor:pointer}
+.groot.wit{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+h2{font-size:20px;margin:20px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-size:14px;color:var(--mute);font-weight:600}
+.lijn{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;font-size:15px}
+.lijn .i{font-size:24px;text-align:center}
+.lijn .n{font-weight:600;overflow-wrap:anywhere;line-height:1.3}
+.lijn .g{font-size:13px;color:var(--mute)}
+.lijn button{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
+.leeg{color:var(--mute);font-size:15px}
+.acties{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line);margin-top:16px}
+#stuur{width:100%;min-height:60px;border:0;border-radius:14px;background:var(--ok);color:#fff;font-weight:800;font-size:19px;cursor:pointer}
+#stuur:disabled{opacity:.5}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
+.klaar{display:none;margin-top:12px;background:#e3f1d3;color:#2f5f10;border-radius:12px;padding:12px 14px;font-weight:700}
+.note{margin-top:18px;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<div class="kop"><b>Documenten</b><span>LEVERANCIERS</span></div>
+<p class="sub">Factuur, leverbon of artikellijst van een leverancier? Laad ze hier op of trek een foto. Ze komen in de juiste map en WISE leest ze 's nachts in om artikels beter te herkennen. Exact wordt niet aangeraakt.</p>
+
+<div class="veld"><label for="who">Wie laadt op?</label>
+<select id="who"><option>Frederik Steegen</option><option>Walter Opsteegh</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option><option>An Peumans</option></select></div>
+
+<div class="veld"><span class="lbl">Leverancier</span>
+<div class="chips" id="lev"></div>
+<input type="text" id="levander" placeholder="Naam van de leverancier" style="display:none" autocomplete="off"></div>
+
+<div class="veld"><span class="lbl">Soort document</span>
+<div class="chips" id="soort"></div></div>
+
+<div class="knoppen">
+  <button type="button" class="groot" id="foto">📷 Foto trekken</button>
+  <button type="button" class="groot wit" id="kies">📄 Bestand kiezen</button>
+</div>
+<input type="file" id="fotoin" accept="image/*" capture="environment" hidden>
+<input type="file" id="kiesin" accept="application/pdf,image/*,.xlsx,.xls,.csv" multiple hidden>
+
+<h2>Klaar om op te laden <small id="tel"></small></h2>
+<div id="lijst"><p class="leeg">Nog niets gekozen.</p></div>
+<div class="klaar" id="klaar"></div>
+<div class="acties"><button id="stuur" disabled>⬆️ Opladen</button></div>
+<p class="note">PDF, foto's, Excel of CSV, max. 6 MB per bestand. Alles wat je samen oplaadt kost één n8n-uitvoering (per 6 MB). Foto's worden eerst verkleind. Meerdere bladzijden? Trek gewoon meerdere foto's. Excel-lijsten worden bewaard; ze inlezen gebeurt op vraag.</p>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const K = (() => { let k = new URLSearchParams(location.search).get('k') || ''; try { if (k) localStorage.setItem('wopa_k', k); else k = localStorage.getItem('wopa_k') || ''; } catch (e) {} return k; })();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 4000); }
+async function post(path, body) {
+  if (!K) throw new Error('toegangscode ontbreekt op dit toestel: open WISE eerst via je eigen link');
+  const r = await fetch('https://wopariemst1.app.n8n.cloud/webhook/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) });
+  if (!r.ok) throw new Error('server gaf fout ' + r.status);
+  return r.json();
+}
+try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } catch (e) {}
+$('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
+
+const LEV = ['Maxicool', 'Cebeo', 'Rexel', 'Van Oirschot', 'Ambrava', 'BayWa', 'Andere…'];
+const SOORT = [['factuur', 'Factuur'], ['leverbon', 'Leverbon'], ['artikellijst', 'Artikellijst / prijslijst'], ['ander', 'Iets anders']];
+let lev = '', soort = 'factuur', files = [];
+try { lev = localStorage.getItem('wopa_doc_lev') || ''; } catch (e) {}
+function chips() {
+  $('lev').innerHTML = LEV.map(l => '<button type="button" class="chip' + ((l === lev || (l === 'Andere…' && lev && !LEV.includes(lev))) ? ' on' : '') + '" data-l="' + esc(l) + '">' + esc(l) + '</button>').join('');
+  $('soort').innerHTML = SOORT.map(([v, t]) => '<button type="button" class="chip' + (v === soort ? ' on' : '') + '" data-s="' + v + '">' + t + '</button>').join('');
+  const ander = lev && !LEV.slice(0, -1).includes(lev);
+  $('levander').style.display = ander || lev === 'Andere…' ? 'block' : 'none';
+  if (ander && lev !== 'Andere…') $('levander').value = lev;
+}
+$('lev').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lev = b.dataset.l; if (lev === 'Andere…') { $('levander').value = ''; } chips(); if (lev === 'Andere…') $('levander').focus(); try { localStorage.setItem('wopa_doc_lev', lev); } catch (e) {} });
+$('levander').addEventListener('input', () => { try { localStorage.setItem('wopa_doc_lev', $('levander').value.trim() || 'Andere…'); } catch (e) {} });
+$('soort').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; soort = b.dataset.s; chips(); });
+chips();
+
+const icoon = m => /pdf/.test(m) ? '📄' : /^image\//.test(m) ? '🖼️' : '📊';
+const mb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' kB';
+function teken() {
+  $('tel').textContent = files.length ? files.length + (files.length === 1 ? ' bestand' : ' bestanden') : '';
+  $('stuur').disabled = !files.length;
+  $('lijst').innerHTML = files.length ? files.map((f, i) => '<div class="lijn"><span class="i">' + icoon(f.mime) + '</span><span><span class="n">' + esc(f.naam) + '</span><br><span class="g">' + mb(f.grootte) + '</span></span><button type="button" data-x="' + i + '" aria-label="Weghalen">✕</button></div>').join('') : '<p class="leeg">Nog niets gekozen.</p>';
+}
+$('lijst').addEventListener('click', e => { const b = e.target.closest('button[data-x]'); if (!b) return; files.splice(+b.dataset.x, 1); teken(); });
+
+async function naarBase64(blob) { return await new Promise((ok, nok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = nok; r.readAsDataURL(blob); }); }
+async function verklein(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, nok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = nok; i.src = url; });
+    const max = 2200, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+const MIME_OK = /^(application\/pdf|image\/(jpeg|png|webp)|text\/csv|application\/vnd\.ms-excel|application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet)$/;
+function raadMime(f) {
+  if (f.type) return f.type;
+  const n = f.name.toLowerCase();
+  return n.endsWith('.pdf') ? 'application/pdf' : n.endsWith('.csv') ? 'text/csv' : n.endsWith('.xlsx') ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : n.endsWith('.xls') ? 'application/vnd.ms-excel' : '';
+}
+async function voegToe(list) {
+  for (const f of list) {
+    let mime = raadMime(f), blob = f, naam = f.name || 'foto.jpg';
+    if (/^image\//.test(mime)) { try { blob = await verklein(f); mime = 'image/jpeg'; naam = naam.replace(/\.[^.]+$/, '') + '.jpg'; } catch (e) { toast('Deze foto kon ik niet openen: ' + naam); continue; } }
+    if (!MIME_OK.test(mime)) { toast('Dit soort bestand kan niet: ' + naam); continue; }
+    if (blob.size > 6000000) { toast('Te groot (max 6 MB): ' + naam); continue; }
+    if (naam === 'image.jpg' || /^foto\.jpg$/i.test(naam)) naam = 'foto ' + new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/:/g, '.') + '.jpg';
+    files.push({ naam, mime, grootte: blob.size, blob });
+  }
+  $('klaar').style.display = 'none';
+  teken();
+}
+$('foto').addEventListener('click', () => $('fotoin').click());
+$('kies').addEventListener('click', () => $('kiesin').click());
+$('fotoin').addEventListener('change', async () => { const l = [...($('fotoin').files || [])]; $('fotoin').value = ''; await voegToe(l); });
+$('kiesin').addEventListener('change', async () => { const l = [...($('kiesin').files || [])]; $('kiesin').value = ''; await voegToe(l); });
+
+$('stuur').addEventListener('click', async () => {
+  const naamLev = lev === 'Andere…' || (lev && !LEV.includes(lev)) ? $('levander').value.trim() : lev;
+  if (!naamLev) { toast('Kies eerst de leverancier.'); return; }
+  if (!files.length) return;
+  $('stuur').disabled = true;
+  let gedaan = 0;
+  try {
+    // in pakketten van max. ±6 MB (de server neemt max. ±8 MB per keer aan)
+    while (files.length) {
+      const pak = []; let som = 0;
+      while (files.length && (pak.length === 0 || som + files[0].grootte < 6000000) && pak.length < 20) { const f = files.shift(); som += f.grootte; pak.push(f); }
+      $('stuur').textContent = 'Opladen… (' + (gedaan + pak.length) + ')';
+      const bestanden = [];
+      for (const f of pak) bestanden.push({ naam: f.naam, mime: f.mime, data: await naarBase64(f.blob) });
+      try {
+        const d = await post('magazijn-document', { naam: $('who').value, leverancier: naamLev, soort, bestanden });
+        if (!d || !d.ok) throw new Error('niet bewaard');
+        gedaan += d.aantal || pak.length;
+      } catch (e) { files.unshift(...pak); throw e; }
+    }
+    $('klaar').textContent = '✓ ' + gedaan + (gedaan === 1 ? ' bestand' : ' bestanden') + ' bewaard in de map ' + naamLev + '. WISE leest ze vannacht in.';
+    $('klaar').style.display = 'block';
+    toast('Opgeladen.');
+  } catch (e) {
+    toast('Opladen lukte niet: ' + e.message + '. Wat nog niet opgeladen is, blijft in de lijst.');
+  } finally {
+    $('stuur').textContent = '⬆️ Opladen';
+    teken();
+  }
+});
+teken();
+}
+</script>
+<script src="nav.js"></script>
+</body>
+</html>
