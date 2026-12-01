@@ -66,7 +66,7 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
 .fout{background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;font-weight:600;display:none}
 </style>
-<script src="auth.js?v=20261201p"></script>
+<script src="auth.js?v=20261201q"></script>
 </head>
 <body>
 <main>
@@ -122,6 +122,7 @@ function persoon(g) {
     (g.mag_uitgeven ? '<div class="kop2">Magazijn</div><div class="velden"><label class="keuze"><span>Rol (ter info – meldingen gaan naar iedereen op zijn uren)</span><select data-sel="uitgever_rol" data-id="' + g.id + '">' +
       [['vervanger', 'Helpt mee / vervanger'], ['vast', 'Vaste uitgever']].map(([v, t]) => '<option value="' + v + '"' + ((g.uitgever_rol || 'vervanger') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
       '<label class="keuze"><span>Meldingen</span><button type="button" class="knop2 meldknop" data-id="' + g.id + '" data-naam="' + esc(g.naam) + '">🔔 ' + (g.melding_aan ? 'Aan' : 'Uit') + (g.afwezig_tot ? ' · afwezig t.e.m. ' + esc(g.afwezig_tot) : '') + ' – uren instellen</button></label></div>' : '') +
+    (g.heeft_login ? '<div class="kop2">Aanmelden</div><div class="velden"><label class="keuze"><span>Wachtwoord vergeten? Maak een eenmalige code (30 min geldig). Er gaat geen mail weg.</span><button type="button" class="knop2 herstelknop" data-id="' + g.id + '" data-naam="' + esc(g.naam) + '">🔑 Herstelcode maken</button></label></div>' : '') +
     '<div class="kop2">Gegevens</div><div class="velden">' + veld(g, 'naam', 'Naam', 'Voornaam Achternaam') + veld(g, 'email', 'E-mail', 'e-mailadres voor aanmelden', 'email') +
     (g.is_technieker ? veld(g, 'exact_klant', 'Exact-klant', 'klantnaam zoals in Exact') : '') + '</div>' +
     (g.is_technieker && !g.exact_klant ? '<p class="waarsch">⚠️ Nog geen klant in Exact. Maak die aan in Exact en vul de naam hier in.</p>' : '') + '</div></details>';
@@ -177,6 +178,15 @@ document.querySelector('main').addEventListener('change', async e => {
   try { await WISE.rpc('swift_gebruiker_veld', { p_id: sel.dataset.id, p_veld: sel.dataset.sel, p_waarde: sel.value }); toast('Bewaard.'); await laad(); }
   catch (err) { sel.value = oud; toast('Lukte niet: ' + err.message); }
 });
+document.querySelector('main').addEventListener('click', async e => {
+  const h = e.target.closest('.herstelknop'); if (!h) return;
+  if (!confirm('Herstelcode maken voor ' + h.dataset.naam + '?\n\nGeef de code mondeling of telefonisch door (niet per mail). Een eerdere code vervalt.')) return;
+  h.disabled = true;
+  try { const r = await WISE.rpc('swift_herstelcode_maak', { p_id: h.dataset.id }); if (!r.ok) throw new Error(r.reden === 'geen_login' ? 'deze persoon heeft nog geen login' : r.reden);
+    alert('Herstelcode voor ' + r.naam + ':\n\n      ' + r.code.slice(0, 3) + ' ' + r.code.slice(3) + '\n\nGeldig tot ' + r.geldig_tot + '. Op het aanmeldscherm: "Wachtwoord vergeten?" → e-mail, deze code en een nieuw wachtwoord (min. 10 tekens). Daarna is ' + r.naam + ' op alle toestellen afgemeld.'); }
+  catch (er) { toast('Lukte niet: ' + er.message); }
+  finally { h.disabled = false; }
+});
 document.querySelector('main').addEventListener('click', e => {
   const b = e.target.closest('.meldknop'); if (!b) return;
   window.wiseMeldingen(b.dataset.id, b.dataset.naam);
@@ -199,14 +209,18 @@ async function laadInst() {
       (i.printer_actief ? '<p class="sub" style="margin:4px 0 6px">' + (i.printer_probleem ? '⚠️ <b>' + esc(i.printer_probleem) + '</b>' : '✅ Geen problemen') + (i.printer_gezien ? ' · laatst gezien ' + esc(new Date(i.printer_gezien).toLocaleString('nl-BE')) : '') + '</p>' : '') +
       '<label class="keuze"><span>Aantal bonnetjes</span><select id="i-kop">' + [1, 2, 3].map(n => '<option' + (i.bon_kopieen === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
       '<p class="sub" style="margin:6px 0 0">Magazijnuren (bestellingen en bonnetjes komen binnen): weekdagen ' + esc(i.magazijn_venster) + '. Daarbuiten: de volgende werkdag om ' + esc(String(i.magazijn_venster).split('-')[0]) + '.</p>' +
+      '<div id="i-kdx"></div>' +
       '<div class="kop2">Sluitingsdagen (geen werkdag)</div>' +
       (i.sluitingsdagen.length ? periodes(i.sluitingsdagen).map(p => '<div class="sl"><span><b>' + dagT(p.van) + (p.tot !== p.van ? ' t.e.m. ' + dagT(p.tot) : '') + '</b>' + (p.omschrijving ? ' · ' + esc(p.omschrijving) : '') + '</span><button type="button" data-weg="' + p.van + '" data-tot="' + p.tot + '">Weg</button></div>').join('') : '<p class="sub" style="margin:0">Nog geen sluitingsdagen.</p>') +
       '<form class="slnieuw" id="i-sl" style="grid-template-columns:1fr 1fr"><label class="sub" style="margin:0">Van<input type="date" name="d" required></label><label class="sub" style="margin:0">t.e.m. (leeg = 1 dag)<input type="date" name="t"></label><input name="o" placeholder="bv. Bouwverlof, Kerstverlof" style="grid-column:1/-1"><button style="grid-column:1/-1">Toevoegen</button></form>' +
       '<div class="slnieuw" style="grid-template-columns:1fr"><button type="button" class="knop2" id="i-fd">🇧🇪 Wettelijke feestdagen ' + new Date().getFullYear() + ' en ' + (new Date().getFullYear() + 1) + ' toevoegen</button></div>' +
       '<p class="sub" style="margin:4px 0 0">Sluitingsdagen gelden voor iedereen: geen bestellingen binnen, geen bonnetjes, geen meldingen. Voor één persoon: verlof in zijn meldingsuren.</p>';
-  } catch (e) { $('inst').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+  } catch (e) { $('inst').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; return; }
+  try { const l = await WISE.rpc('swift_locaties'); if (l && l.ok && $('i-kdx')) $('i-kdx').innerHTML = '<label class="tg"><span>🔒 Kardex vergrendeld: enkel beheerders mogen Kardex-locaties ingeven (aanzetten zodra de Kardex-bakken echt ingericht zijn)</span><input type="checkbox" id="i-kslot"' + (l.kardex_slot ? ' checked' : '') + '></label>'; } catch (e) {}
 }
 $('inst').addEventListener('change', async e => {
+  if (e.target.id === 'i-kslot') { const aan = e.target.checked; if (!confirm(aan ? 'Kardex vergrendelen? Enkel beheerders kunnen dan nog een Kardex-locatie ingeven.' : 'Kardex ontgrendelen? Iedereen van het magazijn kan dan Kardex-locaties ingeven voor artikels zonder locatie.')) { e.target.checked = !aan; return; }
+    try { const r = await WISE.rpc('swift_kardex_slot', { p_aan: aan }); if (!r.ok) throw new Error(r.reden); toast(aan ? 'Kardex vergrendeld.' : 'Kardex ontgrendeld.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
   if (e.target.id === 'i-bon') { const aan = e.target.checked; if (!confirm(aan ? 'Bonnetjes weer afdrukken bij elke bestelling?' : 'Bonnetjes UITzetten? Bestellingen blijven gewoon in WISE zichtbaar.')) { e.target.checked = !aan; return; }
     try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'bonnen_aan', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'Bonnetjes aan.' : 'Bonnetjes uit.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
   if (e.target.id === 'i-prn') { const aan = e.target.checked; if (!confirm(aan ? 'Bonprinter aangesloten? Vanaf nu krijgt het team een melding als de printer niet bereikbaar is of een fout geeft.' : 'Bonprinter als NIET aangesloten zetten? Er komen dan geen printermeldingen meer.')) { e.target.checked = !aan; return; }
@@ -247,6 +261,6 @@ $('instgroep').addEventListener('toggle', () => { if ($('instgroep').open) laadI
 laad();
 }
 </script>
-<script src="nav.js?v=20261201p"></script>
+<script src="nav.js?v=20261201q"></script>
 </body>
 </html>

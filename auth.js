@@ -23,13 +23,21 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
       '#swlogin h2{margin:0!important;color:#2a347c;font-size:20px!important;display:block!important;text-align:left}#swlogin p{margin:0!important;font-size:14px!important;color:#5b6472!important;text-align:left!important}' +
       '#swlogin input{display:block!important;width:100%!important;height:auto!important;font:inherit;font-size:16px!important;font-weight:400!important;text-align:left!important;padding:10px 12px!important;border:1px solid #d0d5dd!important;border-radius:10px!important;min-height:46px!important;background:#fff!important;color:#14181f!important}' +
       '#swlogin button{display:block!important;width:100%!important;height:auto!important;font:inherit;font-size:17px!important;font-weight:700!important;min-height:48px!important;padding:0 16px!important;border:0!important;border-radius:12px!important;background:#2a347c!important;color:#fff!important;cursor:pointer}' +
-      '#swlogin .f{color:#b3261e;font-weight:600;font-size:14px;min-height:18px}';
+      '#swlogin .f{color:#b3261e;font-weight:600;font-size:14px;min-height:18px}#swlogin .ok{color:#3f7d1c}' +
+      '#swlogin a{color:#2a347c;font-size:14px;font-weight:700;text-align:center;text-decoration:underline;cursor:pointer}#swlogin form.herstel{display:none!important}#swlogin.h form{display:none!important}#swlogin.h form.herstel{display:flex!important}';
     document.head.appendChild(st);
     o = document.createElement('div'); o.id = 'swlogin';
     o.innerHTML = '<form><h2>🔐 Aanmelden bij WISE</h2><p>Eén keer per toestel. Daarna blijf je aangemeld.</p>' +
       '<input type="email" name="m" autocomplete="username" placeholder="E-mailadres" required>' +
       '<input type="password" name="p" autocomplete="current-password" placeholder="Wachtwoord" required>' +
-      '<button>Aanmelden</button><div class="f"></div></form>';
+      '<button>Aanmelden</button><div class="f"></div><a data-h="1">Wachtwoord vergeten?</a></form>' +
+      // wachtwoord vergeten ZONDER mail: een beheerder geeft je een herstelcode van 6 cijfers (30 min geldig)
+      '<form class="herstel"><h2>🔑 Nieuw wachtwoord</h2><p>Vraag een beheerder (Frederik, Walter of An) om een <b>herstelcode</b>. Die maken ze in Beheer → Gebruikers. De code is 30 minuten geldig.</p>' +
+      '<input type="email" name="m" autocomplete="username" placeholder="E-mailadres" required>' +
+      '<input type="text" name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="Herstelcode (6 cijfers)" required>' +
+      '<input type="password" name="n" autocomplete="new-password" placeholder="Nieuw wachtwoord (min. 10 tekens)" required>' +
+      '<input type="password" name="n2" autocomplete="new-password" placeholder="Nieuw wachtwoord nog eens" required>' +
+      '<button>Wachtwoord instellen</button><div class="f"></div><a data-h="0">← Terug naar aanmelden</a></form>';
     document.body.appendChild(o);
     o.querySelector('form').addEventListener('submit', async e => {
       e.preventDefault(); const f = e.target, b = f.querySelector('button'), fout = f.querySelector('.f');
@@ -44,9 +52,24 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
       } catch (err) { fout.textContent = 'Aanmelden lukte niet: ' + err.message; }
       finally { b.disabled = false; }
     });
+    o.addEventListener('click', e => { const l = e.target.closest('a[data-h]'); if (!l) return; e.preventDefault(); o.classList.toggle('h', l.dataset.h === '1'); const m = o.querySelector(l.dataset.h === '1' ? 'form.herstel input[name=m]' : 'form input[name=m]'); const v = o.querySelector(l.dataset.h === '1' ? 'form input[name=m]' : 'form.herstel input[name=m]').value; if (v && !m.value) m.value = v; m.focus(); });
+    o.querySelector('form.herstel').addEventListener('submit', async e => {
+      e.preventDefault(); e.stopPropagation(); const f = e.target, b = f.querySelector('button'), fout = f.querySelector('.f');
+      fout.className = 'f'; fout.textContent = '';
+      if (f.n.value.length < 10) { fout.textContent = 'Kies een wachtwoord van minstens 10 tekens.'; return; }
+      if (f.n.value !== f.n2.value) { fout.textContent = 'De twee wachtwoorden zijn niet gelijk.'; return; }
+      b.disabled = true;
+      try {
+        const r = await rpcRuw('swift_wachtwoord_herstel', { p_email: f.m.value, p_code: f.c.value.replace(/\D/g, ''), p_nieuw: f.n.value });
+        if (!r || !r.ok) throw new Error(r && r.reden === 'te_veel' ? 'te veel pogingen. Wacht 15 minuten en vraag een nieuwe code.' : r && r.reden === 'kort' ? 'wachtwoord te kort (min. 10 tekens).' : 'e-mail of code klopt niet (of de code is verlopen).');
+        const lm = o.querySelector('form:not(.herstel)'); lm.m.value = f.m.value; f.reset(); o.classList.remove('h');
+        const lf = lm.querySelector('.f'); lf.className = 'f ok'; lf.textContent = '✓ Wachtwoord ingesteld. Meld je nu aan met je nieuwe wachtwoord.'; lm.p.focus();
+      } catch (err) { fout.textContent = 'Lukte niet: ' + err.message; }
+      finally { b.disabled = false; }
+    });
     return o;
   }
-  function toonLogin(msg) { const o = scherm(); o.querySelector('.f').textContent = msg || ''; o.style.display = 'flex'; setTimeout(() => { const i = o.querySelector('input'); if (i) i.focus(); }, 50); }
+  function toonLogin(msg) { const o = scherm(); o.classList.remove('h'); const ff = o.querySelector('.f'); ff.className = 'f'; ff.textContent = msg || ''; o.style.display = 'flex'; setTimeout(() => { const i = o.querySelector('input'); if (i) i.focus(); }, 50); }
   async function rpcRuw(fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; }
   function toonNaam() { document.querySelectorAll('[data-swift-naam]').forEach(el => el.textContent = ik ? ik.naam : ''); document.dispatchEvent(new CustomEvent('swift-ik', { detail: ik })); }
 
