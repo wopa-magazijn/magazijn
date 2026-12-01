@@ -66,7 +66,7 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
 .fout{background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;font-weight:600;display:none}
 </style>
-<script src="auth.js?v=20261201q"></script>
+<script src="auth.js?v=20261201r"></script>
 </head>
 <body>
 <main>
@@ -207,6 +207,7 @@ async function laadInst() {
     $('inst').innerHTML = '<label class="tg"><span>🧾 Bonnetjes afdrukken bij een bestelling</span><input type="checkbox" id="i-bon"' + (i.bonnen_aan ? ' checked' : '') + '></label>' +
       '<label class="tg"><span>🖨️ Bonprinter is aangesloten (pas aanzetten als de printer er staat)</span><input type="checkbox" id="i-prn"' + (i.printer_actief ? ' checked' : '') + '></label>' +
       (i.printer_actief ? '<p class="sub" style="margin:4px 0 6px">' + (i.printer_probleem ? '⚠️ <b>' + esc(i.printer_probleem) + '</b>' : '✅ Geen problemen') + (i.printer_gezien ? ' · laatst gezien ' + esc(new Date(i.printer_gezien).toLocaleString('nl-BE')) : '') + '</p>' : '') +
+      '<div class="slnieuw" style="grid-template-columns:1fr"><button type="button" class="knop2" id="i-ps">🖨️ Printstation koppelen (toestel waar de bonprinter aan hangt)</button></div>' +
       '<label class="keuze"><span>Aantal bonnetjes</span><select id="i-kop">' + [1, 2, 3].map(n => '<option' + (i.bon_kopieen === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
       '<p class="sub" style="margin:6px 0 0">Magazijnuren (bestellingen en bonnetjes komen binnen): weekdagen ' + esc(i.magazijn_venster) + '. Daarbuiten: de volgende werkdag om ' + esc(String(i.magazijn_venster).split('-')[0]) + '.</p>' +
       '<div id="i-kdx"></div>' +
@@ -218,6 +219,16 @@ async function laadInst() {
   } catch (e) { $('inst').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; return; }
   try { const l = await WISE.rpc('swift_locaties'); if (l && l.ok && $('i-kdx')) $('i-kdx').innerHTML = '<label class="tg"><span>🔒 Kardex vergrendeld: enkel beheerders mogen Kardex-locaties ingeven (aanzetten zodra de Kardex-bakken echt ingericht zijn)</span><input type="checkbox" id="i-kslot"' + (l.kardex_slot ? ' checked' : '') + '></label>'; } catch (e) {}
 }
+$('inst').addEventListener('click', async e => {
+  if (e.target.id !== 'i-ps') return;
+  if (!confirm('Een nieuwe printstation-sleutel maken?\n\nOpen de link daarna op het toestel waar de bonprinter aan hangt. Een eerder gekoppeld toestel drukt dan niets meer af.')) return;
+  try { const r = await WISE.rpc('swift_ps_sleutel_maak'); if (!r.ok) throw new Error(r.reden);
+    const url = location.href.replace(/[^/]*$/, '') + 'printstation.html#k=' + r.sleutel;
+    try { await navigator.clipboard.writeText(url); } catch (er) {}
+    prompt('Link voor de printstation (al gekopieerd). Open ze op het printstation-toestel en deel ze met niemand anders:', url);
+    if (!document.getElementById('i-prn').checked) toast('Tip: zet daarna ook "Bonprinter is aangesloten" aan, dan krijgt het team een melding als de printer niet bereikbaar is.');
+  } catch (er) { toast('Lukte niet: ' + er.message); }
+});
 $('inst').addEventListener('change', async e => {
   if (e.target.id === 'i-kslot') { const aan = e.target.checked; if (!confirm(aan ? 'Kardex vergrendelen? Enkel beheerders kunnen dan nog een Kardex-locatie ingeven.' : 'Kardex ontgrendelen? Iedereen van het magazijn kan dan Kardex-locaties ingeven voor artikels zonder locatie.')) { e.target.checked = !aan; return; }
     try { const r = await WISE.rpc('swift_kardex_slot', { p_aan: aan }); if (!r.ok) throw new Error(r.reden); toast(aan ? 'Kardex vergrendeld.' : 'Kardex ontgrendeld.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
@@ -261,6 +272,6 @@ $('instgroep').addEventListener('toggle', () => { if ($('instgroep').open) laadI
 laad();
 }
 </script>
-<script src="nav.js?v=20261201q"></script>
+<script src="nav.js?v=20261201r"></script>
 </body>
 </html>

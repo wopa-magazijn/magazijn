@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Printstation – WISE by WOPA</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--blauw:#2a347c;--groen:#93c03f;--ok:#3f7d1c;--rood:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px 16px 60px}
+.kop{display:flex;align-items:center;gap:10px}.kop b{font-size:26px;color:var(--blauw)}.kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
+.sub{color:var(--mute);font-size:15px}
+.status{border-radius:16px;padding:16px;margin:12px 0;font-weight:800;font-size:22px;display:flex;gap:12px;align-items:center}
+.status.ok{background:#e3f1d3;color:#2f5f10}.status.fout{background:#fde7d9;color:#7a2e05}.status.uit{background:var(--card);color:var(--mute)}
+.status small{display:block;font-size:14px;font-weight:600}
+.btn{min-height:50px;border:0;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;padding:0 16px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.blauw{background:var(--blauw);color:#fff;border:0}.btn.rood{background:#fde7d9;color:#7a2e05;border:0}
+.rij{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+label.k{display:block;margin:10px 0 4px;font-size:13px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+select,input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;background:var(--bg);color:var(--ink)}
+.log{font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-top:14px;padding-top:8px;max-height:220px;overflow:auto}
+details{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:12px}summary{font-weight:800;cursor:pointer}
+#bon{display:none}
+@media print{
+  @page{margin:0}
+  body{background:#fff;color:#000}
+  main{display:none!important}
+  #bon{display:block;font:11pt/1.25 "Hanken Grotesk",Arial,sans-serif;color:#000}
+  .b{width:var(--bw,72mm);padding:2mm 2mm 6mm;break-after:page;page-break-after:always}
+  .b:last-child{break-after:auto;page-break-after:auto}
+  .b .h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:.6mm solid #000;padding-bottom:1mm;margin-bottom:1.5mm}
+  .b .h b{font-size:13pt;letter-spacing:.5mm}.b .h span{font-size:8pt}
+  .b .nr{font-size:22pt;font-weight:800;line-height:1.05}
+  .b .kop2{font-size:8pt;font-weight:800;text-transform:uppercase;border:.4mm solid #000;display:inline-block;padding:0 1.5mm;margin:1mm 0}
+  .b .w{font-size:11pt;font-weight:700}.b .m{font-size:9pt}
+  .b table{width:100%;border-collapse:collapse;margin-top:1.5mm}
+  .b td{vertical-align:top;padding:1.2mm 0;border-top:.3mm dashed #000}
+  .b td.a{width:12mm;font-size:13pt;font-weight:800;text-align:right;padding-right:2mm}
+  .b td.v{width:5mm;font-size:12pt}
+  .b .c{font-weight:800;font-size:10pt;word-break:break-all}.b .o{font-size:9pt}.b .l{font-size:9pt;font-weight:700}
+  .b .opm{border:.4mm solid #000;padding:1mm;margin-top:1.5mm;font-size:9pt}
+  .b .v2{margin-top:3mm;font-size:8pt;border-top:.6mm solid #000;padding-top:1mm}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="kop"><b>WISE</b><span>BY WOPA · PRINTSTATION</span></div>
+<p class="sub">Dit toestel drukt de bestelbonnen af op de printer die eraan hangt. Laat deze pagina open, met het scherm aan. Niemand hoeft hier aangemeld te zijn.</p>
+
+<div id="koppel" style="display:none">
+  <label class="k">Printstation-sleutel</label>
+  <input id="sl" placeholder="ps-…" autocomplete="off">
+  <p class="sub">Een beheerder maakt de sleutel in Beheer → Instellingen → "🖨️ Printstation koppelen". Open die link op dit toestel, of plak de sleutel hier.</p>
+  <button class="btn blauw" id="slok">Koppelen</button>
+</div>
+
+<div id="werk" style="display:none">
+  <div class="status uit" id="st">⏳ Starten…</div>
+  <div class="rij">
+    <button class="btn rood" id="probleem">⚠️ Printer heeft een probleem</button>
+    <button class="btn" id="test">🧾 Testbon</button>
+  </div>
+  <details id="inst"><summary>⚙️ Instellingen van dit toestel</summary>
+    <label class="k">Hoe afdrukken?</label>
+    <select id="methode">
+      <option value="browser">Via de browser (pc / laptop / Raspberry Pi / tablet – elke printer die het toestel kent)</option>
+      <option value="rawbt">Via de app RawBT (Android + bonprinter via USB, Bluetooth of netwerk)</option>
+      <option value="toon">Niet afdrukken, alleen tonen (test)</option>
+    </select>
+    <label class="k">Papierbreedte</label>
+    <select id="breedte"><option value="80">80 mm (standaard)</option><option value="58">58 mm (klein)</option><option value="a4">A4 / gewone printer</option></select>
+    <div class="sub" id="uitleg" style="margin-top:8px"></div>
+    <div class="rij"><button class="btn" id="ontkoppel">Ontkoppelen</button></div>
+  </details>
+  <div class="log" id="log"></div>
+</div>
+</main>
+<div id="bon"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+{
+const SB_URL = 'https://huixfplyxwxwwluxjsdu.supabase.co', SB_KEY = 'sb_publishable_Mjad2893nbrxQ-4mn_UcTw_0ZGILPxC';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ls = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+const zet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+const getal = n => { const v = Number(n); return Number.isInteger(v) ? String(v) : String(v).replace('.', ','); };
+let sb = null, sleutel = '', probleem = '', bezig = false, aantal = 0, laatstOk = null;
+
+// sleutel uit de link (#k=...) overnemen en meteen uit de adresbalk halen
+const h = new URLSearchParams(location.hash.slice(1)); if (h.get('k')) { zet('wise_ps', h.get('k')); history.replaceState(null, '', location.pathname); }
+sleutel = ls('wise_ps', ''); probleem = ls('wise_ps_probleem', '');
+
+function log(t) { const d = new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); $('log').insertAdjacentHTML('afterbegin', '<div>' + d + ' · ' + esc(t) + '</div>'); while ($('log').children.length > 60) $('log').lastChild.remove(); }
+function status(soort, t, klein) { $('st').className = 'status ' + soort; $('st').innerHTML = '<div>' + t + (klein ? '<small>' + klein + '</small>' : '') + '</div>'; }
+const UITLEG = {
+  browser: 'Zet de bonprinter als <b>standaardprinter</b> van dit toestel. Om af te drukken zonder telkens op "Afdrukken" te tikken: start Chrome met <code>--kiosk-printing</code> (snelkoppeling op pc/Raspberry Pi). Op een tablet verschijnt anders telkens het afdrukvenster.',
+  rawbt: 'Installeer de app <b>RawBT</b> (Play Store), koppel daar de bonprinter (USB, Bluetooth of netwerk) en zet in RawBT "afdrukken zonder bevestiging" aan. Werkt met bijna elke ESC/POS-bonprinter (Epson, Star, Xprinter, Munbyn, Bixolon…).',
+  toon: 'Testmodus: de bon wordt alleen op het scherm getoond en als afgedrukt gemeld.'
+};
+function inst() { $('methode').value = ls('wise_ps_methode', /Android/i.test(navigator.userAgent) ? 'rawbt' : 'browser'); $('breedte').value = ls('wise_ps_breedte', '80'); $('uitleg').innerHTML = UITLEG[$('methode').value]; }
+$('methode').addEventListener('change', () => { zet('wise_ps_methode', $('methode').value); inst(); });
+$('breedte').addEventListener('change', () => { zet('wise_ps_breedte', $('breedte').value); });
+
+// ---------- bon opmaken ----------
+const LABEL = { 1: [''], 2: ['MAGAZIJN', 'TECHNIEKER'], 3: ['MAGAZIJN', 'TECHNIEKER', 'EXTRA'] };
+function bonHtml(o, test) {
+  const a = o.bestelling || {}, nr = a.nr || (o.inhoud && o.inhoud.nr) || '?', k = Math.max(1, Math.min(3, +o.kopieen || 1));
+  const regels = a.regels || [];
+  const wanneer = a.gemaakt ? new Date(a.gemaakt).toLocaleString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  const een = lab => '<div class="b"><div class="h"><b>WISE · WOPA</b><span>' + (test ? 'TESTBON' : 'bestelbon') + '</span></div>' +
+    '<div class="nr">#' + esc(nr) + '</div>' + (lab ? '<div class="kop2">' + lab + '</div>' : '') +
+    (a.nalevering_van ? '<div class="kop2">NALEVERING VAN #' + esc(a.nalevering_van) + '</div>' : '') +
+    '<div class="w">' + esc(a.technieker || (o.inhoud && o.inhoud.technieker) || '') + '</div>' +
+    '<div class="m">' + esc(a.project || (o.inhoud && o.inhoud.project) || '') + (wanneer ? ' · ' + esc(wanneer) : '') + '</div>' +
+    (a.opmerking ? '<div class="opm">' + esc(a.opmerking) + '</div>' : '') +
+    '<table>' + regels.map(r => '<tr><td class="v">☐</td><td class="a">' + esc(getal(r.aantal)) + '</td><td><div class="c">' + (r.vrij ? 'NIET IN EXACT' : esc(r.code)) + '</div><div class="o">' + esc(r.omschrijving) + '</div>' +
+      ((r.locatie || r.bus) ? '<div class="l">' + (r.locatie ? esc(r.locatie) : '') + (r.bus ? (r.locatie ? ' · ' : '') + 'VOOR DE BUS' : '') + '</div>' : '') + (r.opmerking ? '<div class="o"><i>' + esc(r.opmerking) + '</i></div>' : '') + '</td></tr>').join('') + '</table>' +
+    '<div class="v2">' + regels.length + ' regel(s) · afgedrukt ' + new Date().toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</div></div>';
+  return (LABEL[k] || LABEL[1]).map(een).join('');
+}
+// platte tekst voor RawBT (ESC/POS): geen emoji, vaste breedte
+function bonTekst(o, test) {
+  const a = o.bestelling || {}, w = ls('wise_ps_breedte', '80') === '58' ? 32 : 48, k = Math.max(1, Math.min(3, +o.kopieen || 1));
+  const lijn = c => c.repeat(w), knip = (t, n) => { const out = []; let s = String(t || ''); while (s.length > n) { let i = s.lastIndexOf(' ', n); if (i < n * .5) i = n; out.push(s.slice(0, i)); s = s.slice(i).trim(); } if (s) out.push(s); return out; };
+  const regels = a.regels || [];
+  const een = lab => ['WISE - WOPA' + (test ? '   TESTBON' : ''), lijn('='), 'BESTELLING #' + (a.nr || '?') + (lab ? '   [' + lab + ']' : ''), a.nalevering_van ? 'NALEVERING VAN #' + a.nalevering_van : null, String(a.technieker || ''), ...knip(a.project, w), ...(a.opmerking ? ['', ...knip('Opm: ' + a.opmerking, w)] : []), lijn('-'),
+    ...regels.flatMap(r => { const q = getal(r.aantal).padStart(4) + ' x '; return [q + (r.vrij ? 'NIET IN EXACT' : r.code), ...knip(r.omschrijving, w - 7).map(t => '       ' + t), ...((r.locatie || r.bus) ? ['       > ' + [r.locatie, r.bus ? 'VOOR DE BUS' : ''].filter(Boolean).join(' - ')] : []), '']; }),
+    lijn('-'), regels.length + ' regel(s) - ' + new Date().toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), '', '', ''].filter(x => x !== null).join('\n');
+  // bonprinters kennen meestal geen speciale tekens: · – é ... omzetten naar gewone letters
+  return (LABEL[k] || LABEL[1]).map(een).join('\n\n').replace(/[·•]/g, '-').replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x0a\x20-\x7e]/g, '?');
+}
+
+// ---------- afdrukken ----------
+function drukBrowser(o, test) {
+  return new Promise(ok => {
+    const b = ls('wise_ps_breedte', '80');
+    document.documentElement.style.setProperty('--bw', b === '58' ? '50mm' : b === 'a4' ? '120mm' : '72mm');
+    let st = document.getElementById('pagina'); if (!st) { st = document.createElement('style'); st.id = 'pagina'; document.head.appendChild(st); }
+    st.textContent = b === 'a4' ? '@media print{@page{size:A4;margin:12mm}}' : '@media print{@page{size:' + (b === '58' ? '58mm' : '80mm') + ' auto;margin:0}}';
+    $('bon').innerHTML = bonHtml(o, test);
+    let klaar = false; const af = () => { if (klaar) return; klaar = true; window.removeEventListener('afterprint', af); ok(true); };
+    window.addEventListener('afterprint', af); setTimeout(() => { try { window.print(); } catch (e) {} setTimeout(af, 1500); }, 150);
+  });
+}
+function drukRawbt(o, test) {
+  const t = bonTekst(o, test), b64 = btoa(unescape(encodeURIComponent(t)));
+  location.href = 'intent:base64,' + b64 + '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+  return new Promise(ok => setTimeout(() => ok(true), 2500));
+}
+async function druk(o, test) {
+  const m = ls('wise_ps_methode', 'browser');
+  if (m === 'toon') { $('bon').innerHTML = bonHtml(o, test); log('Getoond (testmodus): #' + ((o.bestelling || {}).nr || '?')); return true; }
+  return m === 'rawbt' ? drukRawbt(o, test) : drukBrowser(o, test);
+}
+
+// ---------- lus ----------
+async function rpc(fn, a) { const { data, error } = await sb.rpc(fn, a); if (error) throw new Error(error.message); return data; }
+async function ronde() {
+  if (bezig || !sleutel) return; bezig = true;
+  try {
+    // bij een printerprobleem geen bonnen ophalen (ze blijven wachten), alleen een levensteken met het probleem
+    const r = probleem ? Object.assign(await rpc('swift_ps_hartslag', { p_sleutel: sleutel, p_status: probleem }) || {}, { opdrachten: [] }) : await rpc('swift_ps_ophalen', { p_sleutel: sleutel, p_status: 'ok' });
+    if (!r || !r.ok) { if (r && r.reden === 'sleutel') { status('fout', '🔑 Sleutel niet (meer) geldig', 'Een beheerder heeft een nieuwe sleutel gemaakt. Koppel opnieuw.'); zet('wise_ps', null); sleutel = ''; toonKoppel(); } return; }
+    laatstOk = new Date();
+    for (const o of r.opdrachten || []) {
+      log('Afdrukken: bestelling #' + ((o.bestelling || {}).nr || (o.inhoud || {}).nr || '?') + ' (' + o.kopieen + 'x)');
+      let gelukt = false, fout = '';
+      try { gelukt = await druk(o); } catch (e) { fout = e.message; }
+      await rpc('swift_ps_klaar', { p_sleutel: sleutel, p_id: o.id, p_ok: gelukt, p_fout: fout || null });
+      if (gelukt) aantal++;
+    }
+    toonStatus(r.bonnen_aan);
+  } catch (e) { status('fout', '📡 Geen verbinding', 'Opnieuw proberen… (' + e.message + ')'); }
+  finally { bezig = false; }
+}
+function toonStatus(bonnenAan) {
+  const t = laatstOk ? laatstOk.toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '–';
+  if (probleem) status('fout', '⚠️ ' + esc(probleem), 'Het team krijgt een melding. Bonnen wachten tot je op "Printer werkt weer" tikt. Bestellingen komen gewoon door.');
+  else if (bonnenAan === false) status('uit', '⏸️ Bonnetjes staan uit', 'In Beheer → Instellingen. Laatst gecontroleerd ' + t + '.');
+  else status('ok', '🟢 Printstation actief', aantal + ' bon(nen) afgedrukt sinds de start · laatst gecontroleerd ' + t);
+  $('probleem').textContent = probleem ? '✓ Printer werkt weer' : '⚠️ Printer heeft een probleem';
+}
+$('probleem').addEventListener('click', async () => {
+  if (probleem) { probleem = ''; zet('wise_ps_probleem', null); log('Printer werkt weer'); }
+  else {
+    const keuzes = ['papier op', 'papier vast', 'printer uit / geen verbinding', 'andere fout'];
+    const k = prompt('Wat is er mis? Typ het nummer:\n' + keuzes.map((x, i) => (i + 1) + '. ' + x).join('\n'), '1'); if (!k) return;
+    probleem = keuzes[+k - 1] || String(k).slice(0, 60); zet('wise_ps_probleem', probleem); log('Probleem gemeld: ' + probleem);
+  }
+  try { await rpc('swift_ps_hartslag', { p_sleutel: sleutel, p_status: probleem || 'ok' }); } catch (e) {}
+  toonStatus();
+});
+$('test').addEventListener('click', async () => {
+  const o = { kopieen: 1, bestelling: { nr: 'TEST', technieker: 'Testbon', project: 'Printstation', gemaakt: new Date().toISOString(), regels: [{ aantal: 2, code: 'INV-HUA-10K-MAP0', omschrijving: 'Omvormer Huawei SUN2000-10KTL-M1', locatie: 'Kardex · lade 10 · rij 6' }, { aantal: 1, code: 'ACC-HUA-EMMA', omschrijving: 'Huawei EMMA', bus: true }, { aantal: 1, vrij: true, omschrijving: 'Warmtepompboiler 300 liter' }] } };
+  log('Testbon'); await druk(o, true);
+});
+$('ontkoppel').addEventListener('click', () => { if (!confirm('Dit toestel ontkoppelen? Er worden dan geen bonnen meer afgedrukt.')) return; zet('wise_ps', null); sleutel = ''; toonKoppel(); });
+function toonKoppel() { $('koppel').style.display = 'block'; $('werk').style.display = 'none'; }
+$('slok').addEventListener('click', () => { const v = $('sl').value.trim().replace(/^.*#k=/, ''); if (v.length < 20) { alert('Die sleutel is te kort.'); return; } zet('wise_ps', v); sleutel = v; start(); });
+
+let wl = null;
+async function wakker() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wl = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wakker(); ronde(); } });
+let timer = null;
+function start() {
+  if (!sleutel) { toonKoppel(); return; }
+  $('koppel').style.display = 'none'; $('werk').style.display = 'block'; inst(); wakker();
+  if (!window.supabase) { status('fout', '📡 Geen internet', 'De pagina kon niet laden. Herlaad ze.'); return; }
+  sb = sb || window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  log('Gestart'); ronde(); clearInterval(timer); timer = setInterval(ronde, 10000);
+}
+start();
+}
+</script>
+</body>
+</html>
