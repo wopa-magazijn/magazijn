@@ -181,7 +181,7 @@ let toonAlles = false;
 function toon(d) {
   if (d) toon.zoek_id = d.zoek_id;
   if (d) { laatste = (d.alle && d.alle.length > 1 ? d.alle : d.resultaten) || []; toonAlles = false; toon.q = d.q; }
-  if (!laatste.length) { $('st').textContent = 'Niets gevonden voor "' + toon.q + '".'; $('res').innerHTML = ''; return; }
+  if (!laatste.length) { $('st').textContent = (scanCode && toon.q === scanCode) ? 'Deze barcode kent WISE nog niet. Zoek het artikel door te typen of in te spreken en kies het: dan onthoudt WISE de barcode.' : 'Niets gevonden voor "' + toon.q + '".'; $('res').innerHTML = ''; return; }
   const n = toonAlles ? laatste.length : Math.min(10, laatste.length);
   $('st').textContent = laatste.length + ' gevonden voor "' + toon.q + '"' + (laatste.length > 10 ? ' – tip: zeg er het merk of vermogen bij, bv. "omvormer Huawei 10 kW"' : '');
   $('res').innerHTML = laatste.slice(0, n).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</div></div><button class="plus" data-i="' + i + '">+ Toevoegen</button></div>').join('') +
@@ -371,20 +371,29 @@ $('scan').addEventListener('click', async () => {
     try {
       const r = await det.detect(v);
       const c = r && r[0] && String(r[0].rawValue || '').trim();
-      if (c) { if (navigator.vibrate) navigator.vibrate(80); await stopScan(); scanCode = c; $('q').value = c; zoek(c); return; }
+      if (c) { if (navigator.vibrate) navigator.vibrate(80); await stopScan(); zetEan(c); $('q').value = c; zoek(c); return; }
     } catch (e) {}
     scanLoop = setTimeout(kijk, 200);
   };
   kijk();
 });
+// Een gescande barcode blijft "wachten" tot je een artikel kiest, ook als je daarna zelf verder zoekt (typen of inspreken).
+function zetEan(c) {
+  scanCode = c;
+  let el = $('eanbalk');
+  if (!el) { el = document.createElement('div'); el.id = 'eanbalk'; el.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:12px;background:#e8ebf7;color:#2a347c;font-size:15px;display:flex;gap:8px;align-items:center;justify-content:space-between'; $('st').before(el); }
+  if (!c) { el.remove(); return; }
+  el.innerHTML = '<span>▥ Barcode <b>' + esc(c) + '</b> – staat dit nummer ook onder de streepjes? Kies hieronder het juiste artikel (of zoek het eerst), dan onthoudt WISE deze barcode.</span><button type="button" id="eanweg" style="border:0;background:transparent;font-size:20px;color:inherit;min-width:36px;min-height:36px" aria-label="Barcode vergeten">✕</button>';
+  $('eanweg').onclick = () => zetEan('');
+}
 $('res').addEventListener('click', e => {
   const b = e.target.closest('button[data-i]'); if (!b || !scanCode) return;
-  const r = laatste[+b.dataset.i]; const code = scanCode; scanCode = '';
-  if (!r || !r.exact_id || laatste.length < 2) return; // één duidelijk resultaat = al gekend
+  const r = laatste[+b.dataset.i]; const code = scanCode; zetEan('');
+  if (!r || !r.exact_id) return;
+  if (toon.q === code && laatste.length === 1) return; // barcode was al gekend
   post('magazijn-bevestig', { q: code, zoek_id: toon.zoek_id || null, exact_id: r.exact_id, naam: ($('who') && $('who').value) || '' })
     .then(d => toast(d && d.inleren ? 'Onthouden: barcode ' + code + ' = ' + r.code : 'Barcode ' + code + ' voorgesteld voor ' + r.code + ' (wacht op goedkeuring)')).catch(() => {});
 }, true);
-$('q').addEventListener('input', () => { scanCode = ''; });
 
 }
 </script>
