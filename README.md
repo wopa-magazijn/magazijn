@@ -91,3 +91,14 @@ Laatst bijgewerkt: 30/11/2026.
 - 2FA + herstelcodes voor GitHub (`wopa-magazijn`) en Supabase in de veiligheidsenvelop; tweede eigenaar.
 - Bevestigen welk GitHub-account precies gebruikt wordt om in Supabase in te loggen.
 - Nakijken of deze repository publiek of privé is.
+
+## Wijzigingen 1 december 2026
+
+- **Bonslot**: trigger `uitgifte_slot` (functie `wise_uitgifte_slot`). Een doorgestuurde bon kan niet meer gewijzigd of gewist worden. `geboekt_exact` terugzetten kan alleen met de persoonlijke ontgrendelcode van een beheerder (tabel `wise_codes`, alleen bcrypt-hash). Daarvoor dienen `wise_ontgrendel` (intern), `wise_code_instellen` (intern) en de rpc's `wise_code_status`, `wise_code_wijzig` en `wise_uitgifte_terugzetten`. Verkeerde codes worden in `logboek` gezet.
+- **Barcodeslot**: trigger `barcode_slot` op `artikel_kennis` (soort `ean`). Geweigerde pogingen worden gelogd in `barcode_wijziging`. Wijzigen gebeurt alleen via `wise_barcode_wijzigen` (beheerder). De view `barcodes_voor_exact` toont wat nog met de hand in Exact te importeren is.
+- **Te boeken in Exact**: de views `te_boeken_exact` (uitgiftes per technieker per dag, opgeteld) en `te_boeken_telling` (telbonnen met verschillen). Pagina `teboeken.html`. De loginversie gebruikt de rpc's `swift_te_boeken` en `swift_alles_geboekt`. Dagmail op werkdagen om 16:31 vanuit de workflow "leverancierslijsten, documenten en dagmail". Ontvangers zijn `gebruikers.email` van beheerders; als dat veld leeg is, wordt er geen mail verstuurd.
+- **Documenten**: pagina `documenten.html` laadt op naar de Drive-map "Leverancierslijsten WISE" (een submap per leverancier, wordt automatisch aangemaakt). Ze worden elke nacht om 03:17 ingelezen. Dubbele facturen (zelfde leverancier en documentnummer) krijgen `leverancier_bestand.dubbel_van` en tellen niet mee. De loginversie gebruikt een uploadticket (`swift_upload_ticket`, 15 minuten geldig) in plaats van de gedeelde code.
+- **Leveranciersfacturen**: tabellen `leverancier_bestand` en `leverancier_regels`. Koppeling via leverancierscode, artikelcode, zoekcode, code-voorvoegsel, einde van de code of omschrijving. Er wordt alleen gekoppeld als precies 1 artikel past.
+- **Scannen**: `window.wiseKiesCode` in `nav.js` kiest de code die het dichtst bij het midden van het beeld zit, geeft voorrang aan EAN/UPC en negeert korte lot- en datumcodes. QR en DataMatrix worden ook gelezen.
+- **Wegen (loginversie)**: tabel `artikel_gewicht` met de rpc's `swift_gewicht` en `swift_gewicht_bewaar`.
+- **Rechten**: geen enkele `swift_`- of `wise_`-functie kan door `anon` uitgevoerd worden.
