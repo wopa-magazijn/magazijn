@@ -223,7 +223,7 @@ window.wiseSpreek = function (o) {
   pas();
   const st = document.createElement('style');
   st.textContent = '#swik-pan{position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
-    '#swik-pan>div{background:#fff;color:#14181f;border-radius:16px;max-width:380px;width:100%;padding:18px;display:flex;flex-direction:column;gap:12px}' +
+    '#swik-pan>div{background:#fff;color:#14181f;border-radius:16px;max-width:380px;width:100%;max-height:92vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}' +
     '#swik-pan h2{margin:0;font-size:20px;color:#2a347c}#swik-pan .l{font-size:13px;font-weight:800;color:#5b6472;text-transform:uppercase;letter-spacing:.04em;margin-bottom:-4px}' +
     '#swik-pan .k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}' +
     '#swik-pan .k button{min-height:44px!important;border:1px solid #d0d5dd!important;border-radius:10px!important;background:#fff!important;color:#14181f!important;font:inherit;font-size:15px!important;font-weight:700!important;cursor:pointer;padding:0 6px!important;width:auto!important}' +
@@ -238,7 +238,7 @@ window.wiseSpreek = function (o) {
     pan.firstChild.innerHTML = '<h2>⚙️ ' + (ik && ik.naam ? ik.naam : 'Mijn instellingen') + '</h2>' +
       '<div class="l">Thema</div>' + knoppen('wise_thema', [['auto', '🌗 Auto'], ['licht', '☀️ Licht'], ['donker', '🌙 Donker']]) +
       '<div class="l">Tekstgrootte</div>' + knoppen('wise_tekst', [['1', 'Normaal'], ['1.15', 'Groot'], ['1.3', 'Extra groot']]) +
-      '<p>Deze keuze geldt voor dit toestel.</p>' + (ik && ik.mag_uitgeven ? '<button type="button" class="meld" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔔 Mijn meldingsuren</button>' : '') +
+      '<p>Deze keuze geldt voor dit toestel.</p>' + (window.WISE ? '<button type="button" class="push" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">📳 Meldingen op je gsm</button>' : '') + (ik && ik.mag_uitgeven ? '<button type="button" class="meld" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔔 Mijn meldingsuren</button>' : '') +
       '<div class="r">' + (window.WISE ? '<button type="button" class="uit">Afmelden</button>' : '') + '<button type="button" class="dicht">Sluiten</button></div>';
     pan.style.display = 'flex';
   }
@@ -247,8 +247,37 @@ window.wiseSpreek = function (o) {
     if (e.target === pan || (b && b.classList.contains('dicht'))) { pan.style.display = 'none'; return; }
     if (b && b.dataset.k) { schrijf(b.dataset.k, b.dataset.v); pas(); toon(); return; }
     if (b && b.classList.contains('meld')) { pan.style.display = 'none'; window.wiseMeldingen(); return; }
+    if (b && b.classList.contains('push')) { toonPush(false); return; }
+    if (b && b.dataset.p === 'test') { b.disabled = true; window.WISE.rpc('swift_push_test', {}).then(r => { b.disabled = false; b.textContent = r && r.ok ? '✓ Verstuurd – kijk op je gsm' : 'Lukte niet – eerst abonneren'; }).catch(er => { b.disabled = false; alert('Lukte niet: ' + er.message); }); return; }
+    if (b && b.dataset.p === 'kopie') { try { navigator.clipboard.writeText(b.dataset.t); b.textContent = '✓ Gekopieerd'; } catch (er) { prompt('Kopieer deze naam:', b.dataset.t); } return; }
+    if (b && b.dataset.p === 'nieuw') { if (confirm('Een nieuw kanaal maken? Het oude krijgt dan geen meldingen meer; je moet je in de app opnieuw abonneren.')) toonPush(true); return; }
+    if (b && b.dataset.p === 'uit') { if (confirm('Geen meldingen meer op je gsm?')) window.WISE.rpc('swift_push_uit', {}).then(() => { pan.style.display = 'none'; }).catch(er => alert('Lukte niet: ' + er.message)); return; }
+    if (b && b.dataset.p === 'terug') { toon(); return; }
     if (b && b.classList.contains('uit')) { if (confirm('Afmelden op dit toestel?')) { pan.style.display = 'none'; window.WISE.afmelden(); } }
   });
+  // 1/12: pushmeldingen via de gratis app ntfy – komen ook binnen als de gsm op slot staat of WISE dicht is.
+  async function toonPush(nieuw) {
+    let r; try { r = await window.WISE.rpc('swift_push_info', { p_nieuw: !!nieuw }); } catch (e) { alert('Laden lukte niet: ' + e.message); return; }
+    const t = r.topic, ios = /iPhone|iPad|iPod/i.test(navigator.userAgent), andr = /Android/i.test(navigator.userAgent);
+    const ik = window.WISE.ik && window.WISE.ik(), team = ik && (ik.mag_uitgeven || ik.is_beheerder);
+    const a = 'display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;font-weight:700;text-decoration:none;';
+    const knop = (p, tx, st) => '<button type="button" data-p="' + p + '" style="min-height:44px;border:1px solid #d0d5dd;border-radius:12px;background:#fff;color:#14181f;font:inherit;font-weight:700;cursor:pointer;' + (st || '') + '">' + tx + '</button>';
+    pan.firstChild.innerHTML = '<h2>📳 Meldingen op je gsm</h2>' +
+      '<p>Ook als je gsm op slot staat of WISE dicht is. ' + (team ? 'Je krijgt een melding bij een nieuwe bestelling (op je meldingsuren) en bij een printerprobleem.' : 'Je krijgt een melding als je bestelling klaar staat, meegegeven is of geannuleerd werd.') + ' Er staan geen namen in de melding.</p>' +
+      '<div class="l">1. Installeer de gratis app ntfy</div>' +
+      (ios ? '' : '<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener" style="' + a + 'background:#eef0f4;color:#14181f">▶️ ntfy voor Android</a>') +
+      (andr ? '' : '<a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener" style="' + a + 'background:#eef0f4;color:#14181f">🍎 ntfy voor iPhone</a>') +
+      '<div class="l">2. Abonneer je op jouw kanaal</div>' +
+      '<a href="ntfy://ntfy.sh/' + t + '" style="' + a + 'background:#2a347c;color:#fff">🔔 Open in de ntfy-app</a>' +
+      '<p style="font-size:13px">Lukt de knop niet? Tik in ntfy op <b>+</b> en vul deze naam in (server ntfy.sh): <b style="user-select:all;word-break:break-all">' + t + '</b></p>' +
+      knop('kopie', '📋 Naam kopiëren').replace('data-p="kopie"', 'data-p="kopie" data-t="' + t + '"') +
+      '<div class="l">3. Probeer het</div>' + knop('test', '🔔 Stuur een testmelding', 'border-color:#2a347c;color:#2a347c') +
+      '<p style="font-size:13px">Deel je kanaalnaam met niemand: wie ze kent, ziet je meldingen.</p>' +
+      '<div class="r">' + knop('nieuw', '🔄 Nieuw kanaal', 'flex:1;background:#eef0f4') + knop('uit', 'Uitzetten', 'flex:1;background:#fde7d9;color:#7a2e05;border:0') + '</div>' +
+      '<div class="r"><button type="button" data-p="terug" style="background:#eef0f4!important;color:#14181f!important">← Terug</button></div>';
+    pan.style.display = 'flex';
+  }
+  window.wisePush = toonPush;
   const knop = document.getElementById('swik'); if (knop) knop.addEventListener('click', e => { e.preventDefault(); toon(); });
 })();
 
