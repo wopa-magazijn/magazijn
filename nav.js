@@ -4,16 +4,16 @@
   try { k = new URLSearchParams(location.search).get('k') || localStorage.getItem('wopa_k') || ''; } catch (e) {}
   const q = k ? '?k=' + encodeURIComponent(k) : '';
   const hier = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const items = [['index.html', '🔎', 'Zoeken'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['koppelen.html', '🔗', 'Koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['beheer.html', '👥', 'Beheer']];
+  const items = [['index.html', '🔎', 'Zoeken'], ['bestellen.html', '🛒', 'Bestellen'], ['aanvragen.html', '📥', 'Klaarzetten'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['koppelen.html', '🔗', 'Koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['beheer.html', '👥', 'Beheer']];
   const st = document.createElement('style');
   st.textContent = '#swnav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:4px;padding:6px 8px;background:#2a347c;color:#fff;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
     '#swnav b{font-size:15px;letter-spacing:.5px;margin-right:auto;padding-left:4px}#swnav b span{color:#93c03f}' +
     '#swnav a{display:flex;flex-direction:column;align-items:center;min-width:58px;padding:4px 6px;border-radius:10px;color:#fff;text-decoration:none;font-size:11px;font-weight:700;line-height:1.1}' +
-    '#swnav a i{font-style:normal;font-size:20px;line-height:1.2}#swnav a.hier{background:rgba(147,192,63,.28)}' +
+    '#swnav a i{font-style:normal;font-size:20px;line-height:1.2}#swnav a.hier{background:rgba(147,192,63,.28)}#swnav a{position:relative}#swnav a .bdg{position:absolute;top:0;right:6px;background:#e8590c;color:#fff;border-radius:99px;font-size:11px;font-style:normal;min-width:18px;height:18px;line-height:18px;padding:0 4px;text-align:center}' +
     '@media(max-width:620px){#swnav{flex-wrap:wrap;gap:2px;padding:4px}#swnav b{display:none}#swnav a{min-width:0;flex:1 0 15%;padding:3px 2px;font-size:10px}#swnav a i{font-size:18px}}@media print{#swnav{display:none!important}}';
   document.head.appendChild(st);
   const n = document.createElement('nav'); n.id = 'swnav'; n.setAttribute('aria-label', 'Menu');
-  n.innerHTML = '<b><img src="icon-192.png" alt="" style="width:24px;height:24px;vertical-align:-6px;border-radius:6px;margin-right:6px">WISE <span>by WOPA</span></b>' + items.map(([f, i, t]) => '<a href="' + f + q + '"' + ((hier === f || (hier === '' && f === 'index.html')) ? ' class="hier" aria-current="page"' : '') + '><i>' + i + '</i>' + t + '</a>').join('');
+  n.innerHTML = '<b><img src="icon-192.png" alt="" style="width:24px;height:24px;vertical-align:-6px;border-radius:6px;margin-right:6px">WISE <span>by WOPA</span></b>' + items.map(([f, i, t]) => '<a data-f="' + f + '" href="' + f + q + '"' + ((hier === f || (hier === '' && f === 'index.html')) ? ' class="hier" aria-current="page"' : '') + '><i>' + i + '</i>' + t + '</a>').join('');
   n.insertAdjacentHTML('beforeend', '<a href="#" id="swapp"><i>📲</i>App</a><a href="#" id="swik"><i>⚙️</i>Ik</a>');
   document.body.insertBefore(n, document.body.firstChild);
 
@@ -279,7 +279,7 @@ window.wiseMeldingen = async function (pId, naam) {
   const d = document.createElement('div'); d.className = 'swmeld'; document.body.appendChild(d);
   const teken = () => {
     d.innerHTML = '<div><h2>🔔 Meldingsuren' + (naam ? ' – ' + naam : '') + '</h2>' +
-      '<p>Op deze uren krijg je een melding als er een nieuwe bestelling binnenkomt (als WISE openstaat). Vaste uitgever eerst; ben die er niet, dan de vervangers.</p>' +
+      '<p>Op deze uren krijg je een melding als er een nieuwe bestelling binnenkomt (als WISE openstaat). Iedereen van het team krijgt een melding op zijn eigen uren. Staat er niemand op dienst, dan krijgen het hele team en de beheerders na 60 minuten een melding.</p>' +
       '<label class="r">Meldingen aan<input type="checkbox" id="mk-aan"' + (m.aan ? ' checked' : '') + '></label>' +
       blokken.map((b, i) => '<div class="blok" data-i="' + i + '"><div class="dagen">' + D.map((t, j) => '<button type="button" data-d="' + (j + 1) + '"' + (b.dagen.includes(j + 1) ? ' class="aan"' : '') + '>' + t + '</button>').join('') + '</div>' +
         '<div class="tijd"><input type="time" class="van" value="' + b.van + '"><span>tot</span><input type="time" class="tot" value="' + b.tot + '"><button type="button" class="weg" aria-label="Blok weg">✕</button></div></div>').join('') +
@@ -307,3 +307,48 @@ window.wiseMeldingen = async function (pId, naam) {
     }
   });
 };
+
+// 1/12: menu volgens je rechten + meldingen nieuwe bestellingen (badge, geluid, trilling) voor het team magazijn.
+(function () {
+  if (!window.WISE) return;
+  const RECHT = { 'bestellen.html': ik => ik.mag_aanvragen, 'aanvragen.html': ik => ik.mag_uitgeven, 'beheer.html': ik => ik.is_beheerder };
+  const menu = ik => { if (!ik) return; document.querySelectorAll('#swnav a[data-f]').forEach(a => { const f = RECHT[a.dataset.f]; if (f) a.style.display = f(ik) ? '' : 'none'; }); };
+  let ctx = null, timer = null;
+  const ontgrendel = () => { try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) {} };
+  document.addEventListener('pointerdown', ontgrendel, { passive: true });
+  const piep = () => { try { ontgrendel(); if (!ctx) return; [0, 0.25, 0.5].forEach((t, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = i === 2 ? 1175 : 880; o.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.0001, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.2); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.22); }); } catch (e) {} };
+  const lees = () => { try { return JSON.parse(localStorage.getItem('wise_gemeld') || '[]'); } catch (e) { return []; } };
+  function balk(tekst) {
+    let b = document.getElementById('swmeld');
+    if (!b) { b = document.createElement('a'); b.id = 'swmeld'; b.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:95;background:#e8590c;color:#fff;font:700 16px "Hanken Grotesk",system-ui,sans-serif;padding:12px 16px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.3);text-decoration:none;max-width:92vw;text-align:center'; document.body.appendChild(b); }
+    b.href = 'aanvragen.html'; b.textContent = tekst; b.style.display = 'block'; clearTimeout(b._t); b._t = setTimeout(() => b.style.display = 'none', 15000);
+  }
+  async function kijk(gegeven) {
+    if (document.visibilityState !== 'visible') return;
+    let m = gegeven; if (!m) { try { m = await window.WISE.rpc('swift_meldingen'); } catch (e) { return; } }
+    if (!m || !m.team) return;
+    const a = document.querySelector('#swnav a[data-f="aanvragen.html"]');
+    if (a) { let bd = a.querySelector('.bdg'); if (m.nieuw > 0) { if (!bd) { bd = document.createElement('i'); bd.className = 'bdg'; a.appendChild(bd); } bd.textContent = m.nieuw; } else if (bd) bd.remove(); }
+    if (m.printer && m.printer.probleem && m.ik_op_dienst) {
+      let laatst = {}; try { laatst = JSON.parse(localStorage.getItem('wise_prnmeld') || '{}'); } catch (e) {}
+      if (laatst.t !== m.printer.probleem || Date.now() - (laatst.op || 0) > 30 * 60000) {
+        try { localStorage.setItem('wise_prnmeld', JSON.stringify({ t: m.printer.probleem, op: Date.now() })); } catch (e) {}
+        if (!/aanvragen\.html/.test(location.pathname)) balk('🖨️ Bonprinter: ' + m.printer.probleem + ' – bestellingen komen wel door. Tik voor details.');
+      }
+    }
+    // alleen wie nu de meldingen krijgt, wordt verwittigd; pas dan telt een bestelling als "gemeld" op dit toestel
+    if (!m.ik_ontvanger) return;
+    const gemeld = lees(), nieuw = (m.nrs || []).filter(n => !gemeld.includes(n));
+    if (!nieuw.length) return;
+    try { localStorage.setItem('wise_gemeld', JSON.stringify(gemeld.concat(nieuw).slice(-80))); } catch (e) {}
+    const t = nieuw.length === 1 ? '📥 Nieuwe bestelling #' + nieuw[0] + ' – tik om klaar te zetten' : '📥 ' + nieuw.length + ' nieuwe bestellingen – tik om klaar te zetten';
+    piep(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); if (!/aanvragen\.html/.test(location.pathname)) balk(t);
+    try { if ('Notification' in window && Notification.permission === 'granted') { const n = new Notification('WISE – nieuwe bestelling', { body: t.replace('📥 ', ''), icon: 'icon-192.png', tag: 'wise-bestelling' }); n.onclick = () => { window.focus(); location.href = 'aanvragen.html'; }; } } catch (e) {}
+  }
+  window.wiseMeldingKijk = m => kijk(m); // Klaarzetten geeft zijn eigen verse stand door (geen extra opvraging)
+  function start(ik) { menu(ik); clearInterval(timer); timer = null; if (ik && ik.mag_uitgeven) { kijk(); timer = setInterval(kijk, 45000); } }
+  document.addEventListener('swift-ik', e => start(e.detail));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && timer) kijk(); });
+  window.WISE.klaar().then(start).catch(() => {});
+})();

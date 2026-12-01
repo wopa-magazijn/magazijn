@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bestellen – WISE by WOPA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a347c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--blauw:#2a347c;--groen:#93c03f;--ok:#3f7d1c;--acc:#e8590c;--geelbg:light-dark(#fff4d6,#3a3016);--geelink:light-dark(#6b4c00,#f3d98a);--roodbg:light-dark(#fde7d9,#3a2018);--roodink:light-dark(#7a2e05,#f5b896);--groenbg:light-dark(#e3f1d3,#1f3318);--groenink:light-dark(#2f5f10,#bfe39a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
+.kop{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.kop b{font-size:26px;color:var(--blauw)}
+.kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
+label{font-size:14px;color:var(--mute);font-weight:600}
+input,button,textarea{font:inherit;font-size:17px}
+.band{border-radius:12px;padding:12px 14px;margin:6px 0 12px;font-size:15px;font-weight:600}
+.band.open{background:var(--groenbg);color:var(--groenink)}.band.later{background:var(--geelbg);color:var(--geelink)}.band.dicht{background:var(--roodbg);color:var(--roodink)}
+.veld{display:grid;gap:4px;margin-bottom:10px}
+.veld input,.veld textarea{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:50px;width:100%}
+.veld textarea{min-height:70px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 12px}
+.chips button{min-height:40px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);padding:0 14px;font-size:15px;font-weight:600;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips button.aan{background:var(--blauw);border-color:var(--blauw);color:#fff}
+form{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px;gap:6px;margin-top:4px}
+#q{padding:12px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);min-height:56px;width:100%}
+.btn{min-height:56px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;padding:0 16px}
+#mic{background:var(--acc);color:#fff;font-size:24px;padding:0}
+#mic.on{animation:p 1s infinite}@keyframes p{50%{opacity:.55}}
+#scan{font-size:26px;padding:0;background:var(--blauw);color:#fff}
+.status{margin:10px 0 6px;color:var(--mute);font-size:15px;min-height:22px}
+.res{display:grid;gap:8px}
+.kaart{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.kaart img,.kaart .geen{width:56px;height:56px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid var(--line)}
+.naam{font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.code{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.plus{min-height:48px;border:0;border-radius:12px;background:var(--groen);color:#0b1405;font-weight:800;padding:0 14px;cursor:pointer}
+h2{font-size:20px;margin:22px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 small{font-size:14px;color:var(--mute);font-weight:600}
+.lijn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.stap{display:flex;align-items:center;gap:6px}
+.stap button{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:22px;font-weight:700;cursor:pointer}
+.stap input{width:64px;height:44px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:700}
+.leeg{color:var(--mute);font-size:15px}
+.acties{position:sticky;bottom:0;background:var(--bg);padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:8px;border-top:1px solid var(--line);margin-top:14px;z-index:3}
+#stuur{background:var(--blauw);color:#fff}#stuur:disabled{opacity:.55}
+#wis{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:90}
+.best{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--card)}
+.best .k{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.best .k b{font-size:17px}
+.best .d{font-size:14px;color:var(--mute);margin-top:2px}
+.best ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.best li{font-size:15px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.best li .a{font-weight:800;min-width:2.6em;text-align:right}
+.best li .o{display:block;font-size:13px;color:var(--mute)}
+.best .kn{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.best .kn button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;padding:0 14px;cursor:pointer}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.t-nieuw{background:#e8ebf7;color:#2a347c}.t-in_behandeling{background:var(--geelbg);color:var(--geelink)}.t-klaar{background:var(--groenbg);color:var(--groenink)}
+.t-opgehaald{background:var(--card);color:var(--mute);border:1px solid var(--line)}.t-geannuleerd{background:var(--roodbg);color:var(--roodink)}
+.rs{font-size:12px;font-weight:800;padding:1px 7px;border-radius:99px;margin-left:4px}
+.rs-klaar{background:var(--groenbg);color:var(--groenink)}.rs-deels,.rs-backorder,.rs-alternatief{background:var(--geelbg);color:var(--geelink)}.rs-geweigerd{background:var(--roodbg);color:var(--roodink)}
+.note{margin-top:18px;font-size:13px;color:var(--mute)}
+</style>
+<script src="auth.js?v=20261201j"></script>
+</head>
+<body>
+<main>
+<div class="kop"><b>WISE</b><span>BY WOPA · BESTELLEN</span></div>
+<div id="venster" class="band later">Even kijken of het magazijn bestellingen aanneemt…</div>
+<div id="recht" class="band dicht" style="display:none">Je hebt (nog) geen recht om materiaal te bestellen. Vraag het aan Frederik.</div>
+
+<div class="veld"><label for="proj">Werf / project *</label><input id="proj" list="projs" placeholder="bv. Peeters, Riemst" autocomplete="off" maxlength="120"></div>
+<datalist id="projs"></datalist>
+<div class="chips" id="chips"></div>
+
+<form id="f" autocomplete="off">
+<input id="q" placeholder="Zoek artikel: typ, spreek in of scan" aria-label="Artikel zoeken" enterkeyhint="search">
+<button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
+<button type="button" id="scan" class="btn" aria-label="Barcode scannen">▥</button>
+</form>
+<div class="status" id="st"></div>
+<div class="res" id="res"></div>
+
+<h2>Mijn bestelling <small id="tel">0 artikels</small></h2>
+<div id="lijst"></div>
+<div class="veld" style="margin-top:12px"><label for="opm">Opmerking voor het magazijn (mag leeg)</label><textarea id="opm" maxlength="500" placeholder="bv. ik haal het om 7u op"></textarea></div>
+
+<div class="acties">
+  <button class="btn" id="stuur">📨 Bestelling versturen</button>
+  <button class="btn" id="wis">Leegmaken</button>
+</div>
+
+<h2>Mijn bestellingen <small id="mtel"></small></h2>
+<div id="mijn"><p class="leeg">Laden…</p></div>
+<p class="note">Je bestelling komt bij het team magazijn. Zij zetten ze klaar; hier zie je wie ze klaarzette en wie ze meegaf. Zolang niemand eraan begon, kan je ze nog annuleren.</p>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast = t => { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 4000); };
+window.toast = toast;
+const nieuweSleutel = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+const aantalTekst = n => { const v = Number(n); return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100).replace('.', ','); };
+const DAG = new Intl.DateTimeFormat('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+const KORT = new Intl.DateTimeFormat('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+const UUR = new Intl.DateTimeFormat('nl-BE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+const zelfdeDag = (a, b) => new Intl.DateTimeFormat('nl-BE', { dateStyle: 'short', timeZone: 'Europe/Brussels' }).format(a) === new Intl.DateTimeFormat('nl-BE', { dateStyle: 'short', timeZone: 'Europe/Brussels' }).format(b);
+const wanneer = s => { if (!s) return ''; const d = new Date(s); return zelfdeDag(d, new Date()) ? 'vandaag ' + UUR.format(d) : KORT.format(d); };
+
+// ---- winkelmand (blijft bewaard op de gsm, ook als de bestelling dicht is of de pagina herlaadt) ----
+let mand = { regels: [], proj: '', opm: '', sleutel: nieuweSleutel() };
+try { const d = JSON.parse(localStorage.getItem('wise_bestel') || 'null'); if (d && Array.isArray(d.regels)) mand = Object.assign(mand, d); } catch (e) {}
+if (!mand.sleutel) mand.sleutel = nieuweSleutel();
+const bewaar = () => { mand.proj = $('proj').value; mand.opm = $('opm').value; try { localStorage.setItem('wise_bestel', JSON.stringify(mand)); } catch (e) {} };
+$('proj').value = mand.proj || ''; $('opm').value = mand.opm || '';
+$('proj').addEventListener('input', () => { bewaar(); tekenChips(); });
+$('opm').addEventListener('input', bewaar);
+
+function tekenLijst() {
+  const n = mand.regels.length;
+  $('tel').textContent = n + (n === 1 ? ' artikel' : ' artikels');
+  if (!n) { $('lijst').innerHTML = '<p class="leeg">Nog niets gekozen. Zoek een artikel en tik op <b>+ Toevoegen</b>.</p>'; return; }
+  $('lijst').innerHTML = mand.regels.map((r, i) => '<div class="lijn"><div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + '</div></div><div class="stap"><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('');
+}
+$('lijst').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.p != null) { const r = mand.regels[+b.dataset.p]; r.aantal = Math.min(10000, Number(r.aantal) + 1); }
+  if (b.dataset.m != null) { const i = +b.dataset.m, r = mand.regels[i]; r.aantal = Number(r.aantal) - 1; if (r.aantal <= 0 && !confirm('"' + r.code + '" van de bestelling halen?')) r.aantal = 1; if (r.aantal <= 0) mand.regels.splice(i, 1); }
+  bewaar(); tekenLijst();
+});
+$('lijst').addEventListener('change', e => {
+  const n = e.target.dataset.n; if (n == null) return;
+  let v = Number(String(e.target.value).replace(',', '.'));
+  if (!(v > 0)) { if (confirm('"' + mand.regels[+n].code + '" van de bestelling halen?')) mand.regels.splice(+n, 1); }
+  else mand.regels[+n].aantal = Math.min(10000, Math.round(v * 100) / 100);
+  bewaar(); tekenLijst();
+});
+$('wis').addEventListener('click', () => { if (mand.regels.length && !confirm('Alle artikels van deze bestelling wissen?')) return; mand.regels = []; $('opm').value = ''; bewaar(); tekenLijst(); });
+
+// ---- werf / project ----
+let projecten = [];
+function tekenChips() {
+  const nu = $('proj').value.trim().toLowerCase();
+  const lijst = ['Stock bus'].concat(projecten.filter(p => p && p.toLowerCase() !== 'stock bus').slice(0, 6));
+  $('chips').innerHTML = lijst.map(p => '<button type="button" data-proj="' + esc(p) + '" class="' + (p.toLowerCase() === nu ? 'aan' : '') + '">' + (p === 'Stock bus' ? '🚐 ' : '📍 ') + esc(p) + '</button>').join('');
+  $('projs').innerHTML = lijst.map(p => '<option>' + esc(p) + '</option>').join('');
+}
+$('chips').addEventListener('click', e => { const b = e.target.closest('button[data-proj]'); if (!b) return; $('proj').value = b.dataset.proj; bewaar(); tekenChips(); });
+
+// ---- zoeken (rechtstreeks in de database) ----
+let laatste = [], toonAlles = false, vraag = '';
+function toon() {
+  if (!laatste.length) { $('st').textContent = 'Niets gevonden voor "' + vraag + '". Probeer een ander woord, het merk of de code.'; $('res').innerHTML = ''; return; }
+  const n = toonAlles ? laatste.length : Math.min(10, laatste.length);
+  $('st').textContent = laatste.length + ' gevonden voor "' + vraag + '"' + (laatste.length > 10 ? ' – tip: zeg er het merk of vermogen bij' : '');
+  $('res').innerHTML = laatste.slice(0, n).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</div></div><button class="plus" data-i="' + i + '">+ Toevoegen</button></div>').join('') +
+    (n < laatste.length ? '<button class="btn" id="meer" style="width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line)">Toon alle ' + laatste.length + '</button>' : '');
+}
+let zoekNr = 0;
+async function zoek(q) {
+  q = (q || '').trim(); if (q.length < 2) return;
+  const mijnNr = ++zoekNr; vraag = q;
+  $('st').textContent = 'Zoeken…'; $('res').innerHTML = '';
+  try { const d = await WISE.rpc('swift_zoek', { p_q: q }); if (mijnNr !== zoekNr) return; laatste = (d && d.resultaten) || []; toonAlles = false; toon(); }
+  catch (e) { if (mijnNr === zoekNr) $('st').textContent = 'Zoeken lukte niet: ' + e.message; }
+}
+$('f').addEventListener('submit', e => { e.preventDefault(); $('q').blur(); zoek($('q').value); });
+$('res').addEventListener('click', e => {
+  if (e.target.id === 'meer') { toonAlles = true; toon(); return; }
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const r = laatste[+b.dataset.i]; if (!r) return;
+  const al = mand.regels.find(x => x.code === r.code);
+  if (al) al.aantal = Math.min(10000, Number(al.aantal) + 1); else mand.regels.push({ exact_id: r.exact_id || null, code: r.code, omschrijving: r.omschrijving, aantal: 1 });
+  if (mand.regels.length > 100) { mand.regels.pop(); toast('Maximum 100 verschillende artikels per bestelling.'); return; }
+  bewaar(); tekenLijst(); toast((al ? 'Eén extra: ' : 'Toegevoegd: ') + r.code);
+  $('res').innerHTML = ''; $('st').textContent = ''; $('q').value = '';
+});
+$('mic').addEventListener('click', () => {
+  if (!window.wiseSpreek || !window.wiseSpreek({ knop: $('mic'),
+    luister: () => { $('st').textContent = 'Ik luister… spreek nu.'; },
+    tussen: t => { $('q').value = t; },
+    klaar: t => { $('q').value = t; zoek(t); },
+    niets: m => { $('st').textContent = m; } })) toast('Inspreken werkt niet in deze browser. Typ het artikel.');
+});
+$('scan').addEventListener('click', async () => { const c = await window.wiseScan(); if (c) { $('q').value = c; zoek(c); } });
+
+// ---- venster (mag ik nu bestellen?) ----
+let info = null;
+function tekenVenster() {
+  const el = $('venster'); if (!info) return;
+  const v = info.venster_vandaag ? info.venster_vandaag.replace('-', ' tot ') : null;
+  if (!info.open) {
+    el.className = 'band dicht';
+    el.innerHTML = '🔒 Bestellen is nu dicht' + (v ? ' (vandaag ' + esc(v) + ')' : '') + '. Weer open vanaf <b>' + esc(info.volgende_opening ? DAG.format(new Date(info.volgende_opening)) : '–') + '</b>. Je lijstje blijft bewaard op deze gsm.';
+  } else if (!info.meteen) {
+    el.className = 'band later';
+    el.innerHTML = '🕓 Je kan bestellen (tot ' + esc(v ? v.split(' tot ')[1] : '–') + '). Het magazijn is nu dicht: je bestelling komt binnen op <b>' + esc(DAG.format(new Date(info.vrij_vanaf))) + '</b>.';
+  } else {
+    el.className = 'band open';
+    el.innerHTML = '✅ Het magazijn neemt bestellingen aan' + (v ? ' (jij kan bestellen tot ' + esc(v.split(' tot ')[1]) + ')' : '') + '.';
+  }
+  $('stuur').disabled = !info.open;
+  $('stuur').textContent = info.open ? '📨 Bestelling versturen' : '🔒 Bestellen is nu dicht';
+}
+async function laadInfo() {
+  try { info = await WISE.rpc('swift_bestel_info'); projecten = info.projecten || []; tekenChips(); tekenVenster(); }
+  catch (e) { $('venster').className = 'band dicht'; $('venster').textContent = 'Kon niet nagaan of bestellen open is: ' + e.message; }
+}
+
+// ---- versturen ----
+let bezig = false;
+$('stuur').addEventListener('click', async () => {
+  if (bezig) return;
+  const proj = $('proj').value.trim();
+  if (proj.length < 2) { toast('Kies eerst de werf of "Stock bus".'); $('proj').focus(); return; }
+  if (!mand.regels.length) { toast('Voeg eerst artikels toe.'); $('q').focus(); return; }
+  bezig = true; $('stuur').disabled = true; $('stuur').textContent = 'Versturen…';
+  bewaar();
+  try {
+    const d = await WISE.rpc('swift_aanvraag_nieuw', { p_project: proj, p_regels: mand.regels.map(r => ({ exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, aantal: Number(r.aantal) })), p_opmerking: $('opm').value, p_sleutel: mand.sleutel });
+    if (!d || !d.ok) {
+      if (d && d.reden === 'dicht') { await laadInfo(); toast('Bestellen is net dicht. Je lijstje blijft bewaard.'); }
+      else if (d && d.reden === 'project') { toast('Kies eerst de werf of "Stock bus".'); }
+      else toast('Niet verstuurd' + (d && d.reden ? ': ' + d.reden : '') + '. Je lijstje blijft staan.');
+      return;
+    }
+    mand = { regels: [], proj: '', opm: '', sleutel: nieuweSleutel() }; $('proj').value = ''; $('opm').value = ''; bewaar(); tekenLijst(); tekenChips();
+    toast('Bestelling #' + d.nr + ' verstuurd' + (d.meteen ? '.' : ' – komt binnen op ' + DAG.format(new Date(d.vrij_vanaf)) + '.'));
+    laadInfo(); laadMijn();
+    window.scrollTo({ top: $('mijn').offsetTop - 80, behavior: 'smooth' });
+  } catch (e) { toast('Versturen lukte niet (' + e.message + '). Je lijstje blijft staan; probeer opnieuw – dubbel versturen kan niet.'); }
+  finally { bezig = false; if (info) tekenVenster(); else { $('stuur').disabled = false; $('stuur').textContent = '📨 Bestelling versturen'; } }
+});
+
+// ---- mijn bestellingen ----
+const STATUS = { nieuw: 'Verstuurd', in_behandeling: 'Wordt klaargezet', klaar: 'Staat klaar', opgehaald: 'Meegegeven', geannuleerd: 'Geannuleerd' };
+const RSTAT = { klaar: '✓', deels: 'deels', backorder: 'besteld', alternatief: 'ander artikel', geweigerd: 'niet', open: '' };
+let mijn = [];
+function tekenMijn() {
+  const open = mijn.filter(a => a.status !== 'opgehaald' && a.status !== 'geannuleerd').length;
+  $('mtel').textContent = open ? open + ' lopend' : '';
+  if (!mijn.length) { $('mijn').innerHTML = '<p class="leeg">Nog geen bestellingen.</p>'; return; }
+  $('mijn').innerHTML = mijn.map(a => {
+    let wie = '';
+    if (a.status === 'nieuw' && a.wacht_levering) wie = '📦 Wacht op de levering van de leverancier' + (a.nalevering_van ? ' (rest van #' + esc(a.nalevering_van) + ')' : '') + '. Zodra het binnen is, zet het magazijn het klaar.';
+    else if (a.status === 'nieuw') wie = a.wacht ? 'Komt binnen op ' + esc(wanneer(a.vrij_vanaf)) : 'Nog niemand eraan begonnen';
+    else if (a.status === 'in_behandeling') wie = esc(a.behandelaar || 'Het magazijn') + ' zet ze klaar';
+    else if (a.status === 'klaar') wie = 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' + esc(wanneer(a.klaargezet_op));
+    else if (a.status === 'opgehaald') wie = (a.klaargezet_door ? 'Klaargezet door ' + esc(a.klaargezet_door) + ' · ' : '') + 'meegegeven door <b>' + esc(a.uitgegeven_door) + '</b> · ' + esc(wanneer(a.uitgegeven_op));
+    else if (a.status === 'geannuleerd') wie = 'Geannuleerd door ' + esc(a.geannuleerd_door || '');
+    const regels = (a.regels || []).map(r => {
+      const aantal = r.status === 'deels' ? aantalTekst(r.aantal_klaar) + '/' + aantalTekst(r.aantal) : aantalTekst(r.aantal);
+      return '<li><span class="a">' + esc(aantal) + '×</span><span>' + esc(r.omschrijving || r.code) + (RSTAT[r.status] ? '<span class="rs rs-' + esc(r.status) + '">' + esc(RSTAT[r.status]) + '</span>' : '') +
+        (r.door_magazijn ? '<span class="rs rs-alternatief">extra</span>' : '') + (r.opmerking && !r.door_magazijn ? '<span class="o">💬 ' + esc(r.opmerking) + (r.nalevering && !/nalevering/i.test(r.opmerking) ? ' – komt later (nalevering)' : '') + '</span>' : '') + '</span></li>';
+    }).join('');
+    return '<div class="best"><div class="k"><div><b>#' + esc(a.nr) + ' · ' + esc(a.project) + '</b><div class="d">' + esc(wanneer(a.gemaakt)) + '</div></div><span class="tag t-' + (a.wacht_levering && a.status === 'nieuw' ? 'in_behandeling' : esc(a.status)) + '">' + esc(a.wacht_levering && a.status === 'nieuw' ? 'Wacht op levering' : (STATUS[a.status] || a.status)) + '</span></div>' +
+      '<div class="d">' + wie + '</div>' + (a.naleveringen && a.naleveringen.length ? '<div class="d">📦 Het bestelde komt op nalevering ' + a.naleveringen.map(n => '#' + esc(n)).join(', ') + '</div>' : '') + (a.opmerking ? '<div class="d">💬 ' + esc(a.opmerking) + '</div>' : '') + '<ul>' + regels + '</ul>' +
+      (a.status === 'nieuw' ? '<div class="kn"><button data-annuleer="' + esc(a.nr) + '">✕ Annuleren</button></div>' : '') + '</div>';
+  }).join('');
+}
+async function laadMijn() {
+  try { mijn = (await WISE.rpc('swift_mijn_aanvragen')) || []; tekenMijn(); }
+  catch (e) { $('mijn').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('mijn').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-annuleer]'); if (!b) return;
+  const nr = +b.dataset.annuleer;
+  if (!confirm('Bestelling #' + nr + ' annuleren?')) return;
+  b.disabled = true;
+  try {
+    const d = await WISE.rpc('swift_aanvraag_annuleer', { p_nr: nr, p_reden: null });
+    if (!d.ok) toast(d.reden === 'al_bezig' ? (d.door || 'Het magazijn') + ' is er al mee bezig. Bel het magazijn als het niet meer nodig is.' : 'Annuleren lukte niet (' + d.reden + ').');
+    else toast('Bestelling #' + nr + ' geannuleerd.');
+  } catch (err) { toast('Annuleren lukte niet: ' + err.message); }
+  laadMijn();
+});
+
+tekenLijst(); tekenChips();
+document.addEventListener('swift-ik', e => { const ik = e.detail; if (ik) $('recht').style.display = ik.mag_aanvragen ? 'none' : 'block'; });
+WISE.klaar().then(ik => { if (ik) $('recht').style.display = ik.mag_aanvragen ? 'none' : 'block'; laadInfo(); laadMijn(); }).catch(e => toast(e.message));
+// status van mijn bestellingen en het venster af en toe verversen (alleen als de pagina zichtbaar is)
+setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
+}
+</script>
+<script src="nav.js?v=20261201j"></script>
+</body>
+</html>

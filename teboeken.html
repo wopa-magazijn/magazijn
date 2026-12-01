@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261201h"></script>
+<script src="auth.js?v=20261201j"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -59,7 +59,7 @@ td .v{color:var(--mute);font-size:12px}
 <button class="btn noprint" id="laad">↻ Lijst laden</button>
 <div class="samen" id="samen"></div>
 <div id="lijst"></div>
-<p class="note noprint">Een rood blok is van een vorige dag en had al geboekt moeten zijn. Elke werkdag om 16:31 krijgen de beheerders deze lijst ook per mail, als er iets te boeken is. </p>
+<p class="note noprint">Een rood blok is van een vorige dag en had al geboekt moeten zijn.</p>
 </main>
 <div class="toast" id="toast"></div>
 <script>
@@ -100,10 +100,17 @@ function teken() {
     }).join('');
   }
 }
+let magAfboeken = true;
+// Wie niet mag afboeken in Exact, ziet de lijst (en kan kopiëren) maar krijgt geen afvinkknoppen.
+function verberg() {
+  if (magAfboeken) return;
+  document.querySelectorAll('#lijst button[data-g], #lijst button[data-t]').forEach(b => b.remove());
+  if (!document.getElementById('geenrecht')) $('lijst').insertAdjacentHTML('afterbegin', '<p class="note" id="geenrecht" style="background:#fde7d9;color:#7a2e05;padding:10px 12px;border-radius:12px">Alleen wie mag afboeken in Exact (Frederik, Walter, Wim) kan bonnen op "geboekt" zetten. Jij ziet de lijst ter info.</p>');
+}
 const boekAf = nrs => WISE.rpc('swift_alles_geboekt', { p_nrs: nrs });
 async function laad() {
   $('laad').textContent = 'Laden…';
-  try { const d = await WISE.rpc('swift_te_boeken', {}); groepen = d.groepen || []; tellingen = d.tellingen || []; teken(); }
+  try { const d = await WISE.rpc('swift_te_boeken', {}); groepen = d.groepen || []; tellingen = d.tellingen || []; teken(); magAfboeken = d.mag_afboeken !== false; verberg(); }
   catch (e) { toast('Laden lukte niet: ' + e.message); }
   finally { $('laad').textContent = '↻ Vernieuwen'; }
 }
@@ -118,7 +125,7 @@ $('lijst').addEventListener('click', async e => {
   }
   if (b.dataset.t != null) {
     const t = tellingen[+b.dataset.t];
-    if (!confirm('Telbon #' + t.nr + ' afvinken als gecorrigeerd in Exact?\n\nDe bon gaat op slot. Terugzetten kan alleen een beheerder met zijn of haar code.')) return;
+    if (!confirm('Telbon #' + t.nr + ' afvinken als gecorrigeerd in Exact?\n\nDe bon gaat op slot. Terugzetten kan alleen wie mag afboeken, met de eigen code.')) return;
     b.disabled = true;
     try { const d = await boekAf([t.nr]); if (!d.ok) throw new Error(d.reden || 'niet gelukt'); toast('Telbon #' + t.nr + ' afgevinkt.'); await laad(); }
     catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
@@ -126,7 +133,7 @@ $('lijst').addEventListener('click', async e => {
   }
   if (b.dataset.g != null) {
     const g = groepen[+b.dataset.g]; const nrs = (g.bonnen || []).map(x => x.nr);
-    if (!confirm('Staat de verkooporder voor ' + g.technieker + ' (' + g.dag_tekst + ') in Exact?\n\nBonnen ' + nrs.map(n => '#' + n).join(', ') + ' gaan op "geboekt" en op slot. Terugzetten kan alleen een beheerder met zijn of haar code.')) return;
+    if (!confirm('Staat de verkooporder voor ' + g.technieker + ' (' + g.dag_tekst + ') in Exact?\n\nBonnen ' + nrs.map(n => '#' + n).join(', ') + ' gaan op "geboekt" en op slot. Terugzetten kan alleen wie mag afboeken, met de eigen code.')) return;
     b.disabled = true;
     try { const d = await boekAf(nrs); if (!d.ok) throw new Error(d.reden || 'niet gelukt'); toast(d.aantal + ' bon(nen) op geboekt gezet.'); await laad(); }
     catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
@@ -135,6 +142,6 @@ $('lijst').addEventListener('click', async e => {
 teken(); $('lijst').innerHTML = '<p class="leeg">Tik op <b>Lijst laden</b>.</p>';
 }
 </script>
-<script src="nav.js?v=20261201i"></script>
+<script src="nav.js?v=20261201j"></script>
 </body>
 </html>

@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bestellingen klaarzetten – WISE by WOPA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a347c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--blauw:#2a347c;--groen:#93c03f;--ok:#3f7d1c;--acc:#e8590c;--geelbg:light-dark(#fff4d6,#3a3016);--geelink:light-dark(#6b4c00,#f3d98a);--roodbg:light-dark(#fde7d9,#3a2018);--roodink:light-dark(#7a2e05,#f5b896);--groenbg:light-dark(#e3f1d3,#1f3318);--groenink:light-dark(#2f5f10,#bfe39a);--blauwbg:light-dark(#e8ebf7,#1e2442);--blauwink:light-dark(#2a347c,#b9c2f3)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
+.kop{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.kop b{font-size:26px;color:var(--blauw)}
+.kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
+button,input{font:inherit;font-size:17px}
+.band{border-radius:12px;padding:12px 14px;margin:6px 0 10px;font-size:15px;font-weight:600}
+.band.rood{background:var(--roodbg);color:var(--roodink)}.band.geel{background:var(--geelbg);color:var(--geelink)}.band.groen{background:var(--groenbg);color:var(--groenink)}.band.blauw{background:var(--blauwbg);color:var(--blauwink)}
+.band button{margin-top:8px;min-height:40px;border:0;border-radius:10px;padding:0 12px;font-weight:700;background:var(--bg);color:var(--ink);cursor:pointer;font-size:15px}
+.balk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 4px}
+.balk button,.knop{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;padding:0 12px;cursor:pointer;font-size:15px}
+.balk .st{margin-left:auto;font-size:13px;color:var(--mute)}
+h2{font-size:19px;margin:20px 0 8px;display:flex;align-items:baseline;gap:8px}
+h2 .n{font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:1px 9px;color:var(--mute)}
+.leeg{color:var(--mute);font-size:15px}
+details.a{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:10px;overflow:hidden}
+details.a[open]{border-color:var(--blauw)}
+details.a>summary{list-style:none;cursor:pointer;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+details.a>summary::-webkit-details-marker{display:none}
+.s1{font-weight:800;font-size:17px;overflow-wrap:anywhere}
+.s2{font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.t-nieuw{background:var(--blauwbg);color:var(--blauwink)}.t-in_behandeling{background:var(--geelbg);color:var(--geelink)}.t-klaar{background:var(--groenbg);color:var(--groenink)}
+.t-opgehaald{background:var(--bg);color:var(--mute);border:1px solid var(--line)}.t-geannuleerd{background:var(--roodbg);color:var(--roodink)}.t-wacht{background:var(--bg);color:var(--mute);border:1px dashed var(--line)}
+.in{padding:0 12px 12px;border-top:1px solid var(--line);background:var(--bg)}
+.wie{margin:10px 0;font-size:15px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.opm{margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--geelbg);color:var(--geelink);font-size:15px}
+.r{border-bottom:1px solid var(--line);padding:10px 0}
+.r .t{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start}
+.r .aa{font-size:22px;font-weight:800;min-width:2.4em;text-align:right;line-height:1.2}
+.r .nm{font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.r .cd{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.r .loc{font-size:13px;font-weight:700;color:var(--blauwink)}
+.r .ro{font-size:14px;margin-top:2px}
+.r .kn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}
+.r .kn button{min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;cursor:pointer;font-size:13px;padding:0 2px}
+.r .kn button.aan{color:#fff;border-color:transparent}
+.r .kn button.aan[data-s=klaar]{background:var(--ok)}.r .kn button.aan[data-s=deels],.r .kn button.aan[data-s=backorder],.r .kn button.aan[data-s=alternatief]{background:#b7791f}.r .kn button.aan[data-s=geweigerd]{background:#b3261e}
+.r.klaar .aa{color:var(--ok)}
+.extra{margin-top:10px;display:grid;gap:6px}
+.extra form{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:6px}
+.extra input{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+.extra .res button{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;text-align:left;gap:8px;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:6px 10px;margin-bottom:4px;cursor:pointer;font-size:15px}
+.grote{display:grid;gap:8px;margin-top:12px}
+.grote button{min-height:54px;border:0;border-radius:12px;font-weight:800;cursor:pointer;font-size:17px}
+.b-pak{background:var(--blauw);color:#fff}.b-klaar{background:var(--ok);color:#fff}.b-mee{background:var(--groen);color:#0b1405}
+.grote button:disabled{opacity:.5}
+.klein{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:90}
+#vraag{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
+#vraag>div{background:var(--bg);color:var(--ink);border-radius:16px;max-width:380px;width:100%;padding:18px;display:grid;gap:10px}
+#vraag h3{margin:0;font-size:19px;color:var(--blauw)}#vraag p{margin:0;font-size:15px;color:var(--mute)}
+#vraag input{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:50px;width:100%}
+#vraag .kz{display:grid;gap:6px}#vraag .kz button{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:700;text-align:left;padding:0 12px;cursor:pointer;font-size:16px}#vraag .kz:empty{display:none}#vraag .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#vraag .r2 button{min-height:50px;border:0;border-radius:12px;font-weight:700;cursor:pointer}
+#vraag .ja{background:var(--blauw);color:#fff}#vraag .nee{background:var(--card);color:var(--ink);border:1px solid var(--line)!important}
+#bon{display:none}
+@media print{
+  @page{size:80mm auto;margin:3mm}
+  body{background:#fff;color:#000;font:11.5px/1.35 "Hanken Grotesk",Arial,sans-serif}
+  main,.toast,#swnav,#vraag{display:none!important}
+  #bon{display:block;width:74mm;margin:0 auto}
+  #bon .logo{display:block;width:52mm;margin:1mm auto 2mm}
+  #bon .titel{text-align:center;font-size:15px;font-weight:800;letter-spacing:3px;border-top:2px solid #000;border-bottom:2px solid #000;padding:1.5mm 0;margin:1mm 0 2mm}
+  #bon .nr{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2mm}#bon .nr b{font-size:20px}
+  #bon table{width:100%;border-collapse:collapse}
+  #bon .info td{padding:.6mm 0;vertical-align:top}#bon .info td.l{width:24mm;font-size:10px;text-transform:uppercase}#bon .info td.w{font-weight:700}#bon .info td.big{font-size:14px;font-weight:800}
+  #bon .regels th{text-align:left;font-size:10px;text-transform:uppercase;border-bottom:1.5px solid #000;padding:.8mm 0}
+  #bon .regels td{padding:1.2mm 0;border-bottom:1px dotted #000;vertical-align:top}
+  #bon .regels td.a{font-size:15px;font-weight:800;text-align:right;width:12mm;padding-right:2mm}
+  #bon .regels .c{font-weight:800}#bon .regels .loc{font-size:10px}
+  #bon .lijn{display:flex;gap:2mm;margin-top:3mm;font-size:10px}#bon .lijn span{flex:1;border-bottom:1px solid #000;height:7mm}
+  #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
+}
+</style>
+<script src="auth.js?v=20261201j"></script>
+</head>
+<body>
+<main>
+<div class="kop"><b>WISE</b><span>BY WOPA · KLAARZETTEN</span></div>
+<div id="recht" class="band rood" style="display:none">Dit scherm is voor het team magazijn (recht Uitgeven). Vraag het aan Frederik.</div>
+<div id="niemand" class="band rood" style="display:none"></div>
+<div id="dienst" class="band blauw" style="display:none"></div>
+<div class="balk">
+  <button type="button" id="ververs">↻ Vernieuwen</button>
+  <button type="button" id="alles">Toon ook afgewerkt</button>
+  <span class="st" id="st"></span>
+</div>
+<div id="lijst"><p class="leeg">Laden…</p></div>
+</main>
+<div id="vraag"><div role="dialog"><h3></h3><p></p><div class="kz"></div><input><div class="r2"><button type="button" class="nee">Annuleer</button><button type="button" class="ja">OK</button></div></div></div>
+<div id="bon"></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast = t => { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 4500); };
+window.toast = toast;
+const getal = n => { const v = Number(n); return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100).replace('.', ','); };
+const UUR = new Intl.DateTimeFormat('nl-BE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+const KORT = new Intl.DateTimeFormat('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+const DAGK = new Intl.DateTimeFormat('nl-BE', { dateStyle: 'short', timeZone: 'Europe/Brussels' });
+const wanneer = s => { if (!s) return ''; const d = new Date(s); return DAGK.format(d) === DAGK.format(new Date()) ? UUR.format(d) : KORT.format(d); };
+const sinds = s => { const m = Math.round((Date.now() - new Date(s)) / 60000); return m < 1 ? 'net binnen' : m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + 'u' + String(m % 60).padStart(2, '0') : Math.floor(m / 1440) + ' d'; };
+
+// eigen invulvenster (prompt() is lelijk en werkt niet overal in de app-weergave)
+// keuzes: lijst met vaste antwoorden (tik = meteen gekozen); het tekstvak blijft voor "iets anders".
+function vraag(titel, uitleg, standaard, soort, keuzes) {
+  return new Promise(ok => {
+    const v = $('vraag'), i = v.querySelector('input'), kz = v.querySelector('.kz');
+    v.querySelector('h3').textContent = titel; v.querySelector('p').textContent = uitleg || '';
+    i.value = standaard ?? ''; i.inputMode = soort === 'getal' ? 'decimal' : 'text'; i.style.display = soort === 'geen' ? 'none' : '';
+    i.placeholder = keuzes && keuzes.length ? 'Iets anders? Typ het hier' : '';
+    kz.innerHTML = (keuzes || []).map((k, n) => '<button type="button" data-k="' + n + '">' + esc(typeof k === 'string' ? k : k.t) + '</button>').join('');
+    kz.onclick = e => { const b = e.target.closest('button[data-k]'); if (b) klaar(keuzes[+b.dataset.k]); };
+    v.style.display = 'flex'; if (soort !== 'geen' && !(keuzes && keuzes.length)) setTimeout(() => i.focus(), 50);
+    const klaar = w => { v.style.display = 'none'; v.querySelector('.ja').onclick = v.querySelector('.nee').onclick = i.onkeydown = kz.onclick = null; kz.innerHTML = ''; ok(w); };
+    v.querySelector('.ja').onclick = () => klaar(soort === 'geen' ? true : i.value.trim());
+    v.querySelector('.nee').onclick = () => klaar(null);
+    i.onkeydown = e => { if (e.key === 'Enter') klaar(i.value.trim()); };
+  });
+}
+
+let ik = null, lijst = [], alles = false, open = new Set();
+try { open = new Set(JSON.parse(sessionStorage.getItem('wise_aanv_open') || '[]')); } catch (e) {}
+const bewaarOpen = () => { try { sessionStorage.setItem('wise_aanv_open', JSON.stringify([...open])); } catch (e) {} };
+const STATUS = { nieuw: 'Nieuw', in_behandeling: 'Bezig', klaar: 'Staat klaar', opgehaald: 'Meegegeven', geannuleerd: 'Geannuleerd' };
+const KNOPPEN = [['klaar', '✓ Klaar'], ['deels', 'Deels'], ['backorder', 'Besteld'], ['alternatief', 'Ander'], ['geweigerd', 'Niet']];
+const RUITLEG = { deels: 'deels mee', backorder: 'besteld', alternatief: 'ander artikel', geweigerd: 'niet mee' };
+// Vaste redenen: tikken in plaats van telkens typen. n = de rest later naleveren (nalevering)?
+const REDENEN = {
+  backorder: ['Niet op stock – besteld bij leverancier', 'Niet op stock – nog te bestellen', 'Leverancier heeft geen stock'],
+  geweigerd: ['Niet op stock', 'Niet meer leverbaar', 'Te veel gevraagd', 'Niet voor deze werf', 'Eerst overleggen met werfleider'],
+  alternatief: ['Vervangen door gelijkwaardig artikel', 'Ander merk', 'Andere maat / lengte'],
+  deels: [{ t: 'Rest niet op stock – nalevering', n: true }, { t: 'Rest besteld – nalevering', n: true }, { t: 'Meer niet nodig', n: false }, { t: 'Rest niet leverbaar', n: false }]
+};
+
+function kaart(a) {
+  const af = a.status === 'opgehaald' || a.status === 'geannuleerd';
+  const mijn = a.behandelaar && ik && a.behandelaar === ik.naam;
+  const regels = a.regels || [];
+  const nOpen = regels.filter(r => r.status === 'open').length;
+  const nMee = regels.filter(r => Number(r.aantal_klaar) > 0).length, nNal = regels.filter(r => r.nalevering).length;
+  let s2 = esc(a.project) + ' · ' + regels.length + (regels.length === 1 ? ' artikel' : ' artikels') + ' · ' + esc(wanneer(a.gemaakt));
+  if (a.status === 'nieuw' && !a.wacht && !a.wacht_levering) s2 += ' · wacht ' + sinds(a.vrij_vanaf);
+  if (a.behandelaar && a.status === 'in_behandeling') s2 += ' · ' + (mijn ? 'jij' : esc(a.behandelaar));
+  if (a.status === 'klaar') s2 += ' · klaargezet door ' + esc(a.klaargezet_door);
+  if (a.status === 'opgehaald') s2 += ' · meegegeven door ' + esc(a.uitgegeven_door);
+  const tag = a.wacht_levering && a.status === 'nieuw' ? '<span class="tag t-wacht">📦 wacht op levering</span>'
+    : a.wacht && a.status === 'nieuw' ? '<span class="tag t-wacht">vanaf ' + esc(wanneer(a.vrij_vanaf)) + '</span>'
+    : '<span class="tag t-' + esc(a.status) + '">' + esc(STATUS[a.status] || a.status) + '</span>';
+  let h = '<details class="a" data-nr="' + a.nr + '"' + (open.has(a.nr) ? ' open' : '') + '><summary><div><div class="s1">#' + a.nr + ' · ' + esc(a.technieker) + '</div><div class="s2">' + s2 + '</div></div>' + tag + '</summary><div class="in">';
+  if (!af) {
+    if (a.wacht_levering) h += '<div class="wie">📦 Wacht op de levering van de leverancier. Is het binnen? Tik op <b>Levering is binnen</b>.</div>';
+    else if (!a.behandelaar) h += '<div class="wie">Nog niemand bezig.</div>';
+    else if (mijn) h += '<div class="wie">👷 Jij zet deze klaar.</div>';
+    else h += '<div class="wie">👷 <b>' + esc(a.behandelaar) + '</b> is hiermee bezig' + (a.status === 'klaar' ? ' – meegeven mag iedereen van het team' : '') + '.</div>';
+  } else {
+    h += '<div class="wie">' + (a.klaargezet_door ? 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' : '') + (a.uitgegeven_door ? 'meegegeven door <b>' + esc(a.uitgegeven_door) + '</b> ' + esc(wanneer(a.uitgegeven_op)) + (a.uitgifte_nr ? ' · bon #' + a.uitgifte_nr + ' staat op Te boeken' : '') : '') + (a.geannuleerd_door ? 'Geannuleerd door ' + esc(a.geannuleerd_door) : '') + '</div>';
+  }
+  if (a.naleveringen && a.naleveringen.length) h += '<div class="wie">📦 Nalevering: ' + a.naleveringen.map(n => '#' + esc(n)).join(', ') + '</div>';
+  if (a.opmerking) h += '<div class="opm">💬 ' + esc(a.opmerking) + '</div>';
+  const knoppenAan = !af && !a.wacht_levering;
+  h += regels.map(r => {
+    const aantal = r.status === 'deels' ? getal(r.aantal_klaar) + '<small>/' + getal(r.aantal) + '</small>' : getal(r.aantal);
+    const uitleg = [RUITLEG[r.status], r.opmerking].filter(Boolean).join(': ') + (r.nalevering ? ' → nalevering' : '');
+    return '<div class="r ' + (r.status === 'klaar' ? 'klaar' : '') + '" data-id="' + r.id + '"><div class="t"><div class="aa">' + aantal + '×</div><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + esc(r.code) +
+      (r.voorraad != null ? ' · voorraad ' + esc(getal(r.voorraad)) : '') + '</div>' + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + '</div>' : '') +
+      (r.door_magazijn ? '<div class="ro">➕ ' + esc(r.opmerking || 'toegevoegd door het magazijn') + (knoppenAan ? ' <button type="button" class="knop" data-weg="' + r.id + '" style="min-height:34px;margin-left:6px">✕ Weg</button>' : '') + '</div>' : uitleg ? '<div class="ro">' + esc(uitleg) + '</div>' : '') + '</div></div>' +
+      (knoppenAan && !r.door_magazijn ? '<div class="kn">' + KNOPPEN.map(([s, t]) => '<button type="button" data-s="' + s + '" class="' + (r.status === s ? 'aan' : '') + '">' + t + '</button>').join('') + '</div>' : '') + '</div>';
+  }).join('');
+  if (!af) {
+    if (knoppenAan) h += '<div class="extra" data-extra="' + a.nr + '"><button type="button" class="knop" data-x="toon">➕ Artikel toevoegen (bv. alternatief)</button></div>';
+    h += '<div class="grote">';
+    if (a.wacht_levering) h += '<button type="button" class="b-pak" data-act="pak">📦 Levering is binnen – ik zet klaar</button>';
+    else {
+      if (!mijn && a.status !== 'klaar') h += '<button type="button" class="b-pak" data-act="pak">' + (a.behandelaar ? '🤝 Overnemen van ' + esc(a.behandelaar) : '▶ Ik zet deze klaar') + '</button>';
+      if (a.status === 'klaar') h += '<button type="button" class="b-mee" data-act="mee">📦 Meegeven aan ' + esc(a.technieker) + '</button>';
+      else if (nOpen) h += '<button type="button" class="b-klaar" disabled>Nog ' + nOpen + ' artikel' + (nOpen === 1 ? '' : 's') + ' aan te duiden</button>';
+      else if (!nMee && nNal) h += '<button type="button" class="b-klaar" data-act="wacht">📦 Er gaat niets mee – op wacht tot de levering</button>';
+      else if (!nMee) h += '<button type="button" class="b-klaar" disabled>Er gaat niets mee – annuleer met een reden</button>';
+      else h += '<button type="button" class="b-klaar" data-act="klaar">✅ Staat klaar – technieker verwittigen</button>';
+    }
+    h += '</div><div class="klein"><button type="button" class="knop" data-act="print">🖨️ Bon afdrukken</button><button type="button" class="knop" data-act="annuleer">✕ Annuleren</button></div>';
+    if (a.exact_klant_ok === false) h += '<div class="opm">⚠️ ' + esc(a.technieker) + ' heeft nog geen klant in Exact. Meegeven kan, maar afboeken wordt moeilijk – vraag Frederik om de Exact-klant in te vullen bij Beheer.</div>';
+  } else {
+    h += '<div class="klein"><button type="button" class="knop" data-act="print">🖨️ Bon afdrukken</button></div>';
+  }
+  return h + '</div></details>';
+}
+
+function teken() {
+  const groep = (titel, arr) => arr.length ? '<h2>' + titel + ' <span class="n">' + arr.length + '</span></h2>' + arr.map(kaart).join('') : '';
+  const nw = lijst.filter(a => a.status === 'nieuw' && !a.wacht_levering);
+  const nu = nw.filter(a => !a.wacht), later = nw.filter(a => a.wacht), lev = lijst.filter(a => a.status === 'nieuw' && a.wacht_levering);
+  const bezig = lijst.filter(a => a.status === 'in_behandeling'), klaar = lijst.filter(a => a.status === 'klaar');
+  const af = lijst.filter(a => a.status === 'opgehaald' || a.status === 'geannuleerd').reverse();
+  const html = groep('🆕 Nieuw', nu) + groep('👷 Bezig', bezig) + groep('📦 Staat klaar', klaar) + groep('🕓 Komt later binnen', later) + groep('🚚 Wacht op levering (nalevering)', lev) + (alles ? groep('✔️ Afgewerkt (7 dagen)', af) : '');
+  // open zoekvakjes ("Artikel toevoegen") niet wegvegen tijdens het automatisch verversen
+  if (document.querySelector('.extra form') && !teken.moet) return;
+  teken.moet = false;
+  const y = window.scrollY;
+  $('lijst').innerHTML = html || '<p class="leeg">Geen openstaande bestellingen. 🎉</p>';
+  window.scrollTo(0, y);
+}
+let laadNr = 0;
+async function laad(forceer) {
+  const n = ++laadNr;
+  try {
+    const [d, m] = await Promise.all([WISE.rpc('swift_aanvraag_lijst', { p_alles: alles }), WISE.rpc('swift_meldingen')]);
+    if (n !== laadNr) return;
+    lijst = d || []; if (forceer) teken.moet = true; teken(); toonDienst(m); if (window.wiseMeldingKijk) window.wiseMeldingKijk(m);
+    $('st').textContent = 'bijgewerkt ' + UUR.format(new Date());
+  } catch (e) { $('st').textContent = 'laden lukte niet: ' + e.message; }
+}
+function toonDienst(m) {
+  if (!m || !m.team) return;
+  const n = $('niemand'), w = [];
+  if (m.niemand_op_dienst) w.push('🚨 Er wachten bestellingen en <b>niemand van het team staat op dienst</b>. Het hele team en de beheerders krijgen na 60 minuten een melding.');
+  if (m.printer && m.printer.probleem) w.push('🖨️ <b>Bonprinter: ' + esc(m.printer.probleem) + '</b>. De bestellingen komen gewoon binnen – druk de bon af met 🖨️ Bon afdrukken of los het probleem op; wachtende bonnen komen daarna vanzelf.');
+  n.style.display = w.length ? 'block' : 'none'; n.innerHTML = w.join('<br><br>');
+  printerActief = !!(m.printer && m.printer.actief);
+  const d = $('dienst'); d.style.display = 'block';
+  d.className = 'band ' + (m.ik_ontvanger ? 'groen' : 'blauw');
+  const wie = (m.op_dienst || []).length ? 'Nu op dienst: ' + m.op_dienst.map(esc).join(', ') + '.' : 'Nu staat niemand op dienst.';
+  d.innerHTML = (m.ik_ontvanger ? '🔔 Jij krijgt nu meldingen (' + esc(m.reden) + ').' : '🔕 Jij krijgt nu geen meldingen.') + ' ' + wie +
+    '<br><button type="button" id="mijnuren">🔔 Mijn meldingsuren</button>' + ('Notification' in window && Notification.permission === 'default' ? ' <button type="button" id="melding_toestel">📳 Meldingen op dit toestel toestaan</button>' : '');
+}
+let printerActief = false;
+
+// ---- acties ----
+// Is een ander ermee bezig: eerst vragen, dan overnemen (oppakken) en de actie opnieuw doen.
+async function metOvername(fn, args, a) {
+  let d = await WISE.rpc(fn, args);
+  if (d && !d.ok && d.reden === 'bezig') {
+    const ja = await vraag('Overnemen?', (d.door || 'Iemand anders') + ' is met #' + a.nr + ' bezig. Wil je het overnemen? ' + (d.door || 'Die persoon') + ' ziet daarna dat jij het doet.', '', 'geen');
+    if (!ja) return null;
+    const o = await WISE.rpc('swift_aanvraag_oppakken', { p_nr: a.nr, p_overnemen: true });
+    if (!o.ok) return o;
+    d = await WISE.rpc(fn, args);
+  }
+  return d;
+}
+const FOUT = { al_opgehaald: 'Die bestelling is al meegegeven.', al_geannuleerd: 'Die bestelling is geannuleerd.', geen_recht: 'Je hebt geen recht Uitgeven.', bestaat_niet: 'Die bestelling bestaat niet meer.', niet_open: 'Die bestelling is al afgewerkt.',
+  niet_klaar: 'Duid eerst alles aan en zet ze klaar.', niets_mee: 'Er gaat niets mee. Zet ze op wacht tot de levering, of annuleer met een reden.', opmerking_nodig: 'Kies een reden.', aantal: 'Dat aantal kan niet.',
+  er_gaat_iets_mee: 'Er gaat wel iets mee: zet ze klaar en geef mee; het bestelde wordt vanzelf een nalevering.', niets_besteld: 'Er staat niets op Besteld.', extra_regel: 'Een toegevoegd artikel haal je weg met ✕ Weg.' };
+const fout = d => { if (d) toast(FOUT[d.reden] || ('Niet gelukt' + (d.reden ? ' (' + d.reden + ')' : '') + '.')); };
+
+$('lijst').addEventListener('toggle', e => { const el = e.target; if (!el.matches || !el.matches('details.a')) return; const nr = +el.dataset.nr; if (el.open) open.add(nr); else open.delete(nr); bewaarOpen(); }, true);
+$('lijst').addEventListener('click', async e => {
+  const det = e.target.closest('details.a'); if (!det) return;
+  const nr = +det.dataset.nr, a = lijst.find(x => x.nr === nr); if (!a) return;
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  try {
+    // regelstatus
+    if (b.dataset.s) {
+      const r = (a.regels || []).find(x => x.id === +b.closest('.r').dataset.id); if (!r) return;
+      let s = b.dataset.s, aantal = null, opm = null, nal = null;
+      if (r.status === s) s = 'open'; // nog eens tikken = terug open
+      if (s === 'deels') {
+        const v = await vraag('Hoeveel geef je mee?', r.code + ' – gevraagd: ' + getal(r.aantal), '', 'getal'); if (v == null) return;
+        aantal = Number(String(v).replace(',', '.')); if (!(aantal > 0 && aantal < Number(r.aantal))) { toast('Geef een aantal groter dan 0 en kleiner dan ' + getal(r.aantal) + '.'); return; }
+        const k = await vraag('En de rest (' + getal(Number(r.aantal) - aantal) + ')?', 'Bij "nalevering" komt de rest later vanzelf op een nieuwe bestelling.', '', 'tekst', REDENEN.deels); if (k == null) return;
+        if (typeof k === 'object') { opm = k.t; nal = k.n; }
+        else { if (!k) { toast('Kies wat er met de rest gebeurt.'); return; } opm = k; nal = !!(await vraag('Rest later naleveren?', 'Ja = de rest komt op een nalevering.', '', 'geen')); }
+      }
+      if (s === 'backorder' || s === 'geweigerd' || s === 'alternatief') {
+        const titel = { backorder: 'Besteld – waarom?', geweigerd: 'Waarom niet?', alternatief: 'Welk ander artikel?' }[s];
+        const uitleg = { backorder: 'Dit komt vanzelf op een nalevering wanneer je de rest meegeeft.', geweigerd: 'De technieker ziet deze reden.', alternatief: 'Voeg daarna het andere artikel toe met ➕ zodat het mee op de bon en in Exact komt.' }[s];
+        const k = await vraag(titel, uitleg, '', 'tekst', REDENEN[s]); if (k == null) return;
+        opm = typeof k === 'object' ? k.t : k; if (!opm) { toast('Kies of typ een reden.'); return; }
+      }
+      b.disabled = true;
+      const d = await metOvername('swift_aanvraag_regel', { p_id: r.id, p_status: s, p_aantal_klaar: aantal, p_opmerking: opm, p_nalevering: nal }, a);
+      if (d && !d.ok) fout(d);
+      return laad(true);
+    }
+    if (b.dataset.weg) {
+      b.disabled = true; const d = await metOvername('swift_aanvraag_regel_weg', { p_id: +b.dataset.weg }, a); if (d && !d.ok) fout(d); return laad(true);
+    }
+    const act = b.dataset.act;
+    if (act === 'pak') {
+      if (a.behandelaar && !a.wacht_levering) { const ja = await vraag('Overnemen?', a.behandelaar + ' is met #' + nr + ' bezig. Wil je het overnemen?', '', 'geen'); if (!ja) return; }
+      b.disabled = true; const d = await WISE.rpc('swift_aanvraag_oppakken', { p_nr: nr, p_overnemen: true });
+      if (!d.ok) fout(d); else toast('#' + nr + ' staat op jouw naam.'); return laad(true);
+    }
+    if (act === 'klaar') {
+      b.disabled = true; const d = await metOvername('swift_aanvraag_klaar', { p_nr: nr }, a);
+      if (d && !d.ok) toast(d.reden === 'nog_open' ? 'Nog ' + d.aantal + ' artikel(s) aan te duiden.' : FOUT[d.reden] || 'Niet gelukt.');
+      else if (d) toast('#' + nr + ' staat klaar. ' + a.technieker + ' ziet het in WISE.');
+      return laad(true);
+    }
+    if (act === 'wacht') {
+      const ok = await vraag('Op wacht tot de levering?', 'Er gaat nu niets mee. #' + nr + ' blijft staan onder "Wacht op levering" (zonder melding). Wat op "Niet" of "Ander" staat, valt weg.', '', 'geen'); if (!ok) return;
+      b.disabled = true; const d = await metOvername('swift_aanvraag_wacht_levering', { p_nr: nr }, a);
+      if (d && !d.ok) fout(d); else if (d) toast('#' + nr + ' wacht op de levering.'); return laad(true);
+    }
+    if (act === 'mee') {
+      const ok = await vraag('Meegeven?', '#' + nr + ' meegeven aan ' + a.technieker + '. Daarna komt de bon op Te boeken (afboeken in Exact).', '', 'geen'); if (!ok) return;
+      b.disabled = true;
+      let d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: false });
+      if (!d.ok && d.reden === 'geen_exact_klant') {
+        const toch = await vraag('Geen Exact-klant', d.technieker + ' heeft nog geen klant in Exact. Toch meegeven? (afboeken kan pas als Frederik de klant invult)', '', 'geen');
+        if (!toch) { b.disabled = false; return; }
+        d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: true });
+      }
+      if (!d.ok) fout(d); else { toast('Meegegeven. Bon #' + d.uitgifte_nr + ' staat op Te boeken.' + (d.nalevering_nr ? ' Het bestelde staat op nalevering #' + d.nalevering_nr + '.' : '')); open.delete(nr); bewaarOpen(); }
+      return laad(true);
+    }
+    if (act === 'annuleer') {
+      const k = await vraag('Bestelling #' + nr + ' annuleren?', 'Waarom? De technieker ziet dit.', '', 'tekst', ['Niet meer nodig (technieker belde)', 'Dubbel besteld', 'Niets op stock', 'Levering komt niet']); if (k == null) return;
+      b.disabled = true; const d = await WISE.rpc('swift_aanvraag_annuleer', { p_nr: nr, p_reden: k || null }); if (!d.ok) fout(d); else toast('#' + nr + ' geannuleerd.'); return laad(true);
+    }
+    if (act === 'print') {
+      if (printerActief) {
+        const k = await vraag('Bon afdrukken', 'Waar?', '', 'geen', ['🖨️ Op de bonprinter van het magazijn', '📱 Op dit toestel']); if (k == null) return;
+        if (k.startsWith('🖨️')) { const d = await WISE.rpc('swift_bon_herdruk', { p_nr: nr }); toast(d.ok ? 'Bon #' + nr + ' gaat naar de bonprinter.' : 'Niet gelukt.'); return; }
+      }
+      drukBon(a); return;
+    }
+    // extra artikel
+    if (b.dataset.x === 'toon') {
+      const box = b.closest('.extra');
+      box.innerHTML = '<form><input placeholder="Zoek het artikel" enterkeyhint="search"><button type="submit" class="knop">🔎</button></form><div class="res"></div><button type="button" class="knop" data-x="weg">Sluiten</button>';
+      box.querySelector('input').focus(); return;
+    }
+    if (b.dataset.x === 'weg') { teken.moet = true; teken(); return; }
+    if (b.dataset.pick != null) {
+      const box = b.closest('.extra'), r = box._res[+b.dataset.pick]; if (!r) return;
+      const v = await vraag('Hoeveel?', r.code + ' – ' + r.omschrijving, '1', 'getal'); if (v == null) return;
+      const n = Number(String(v).replace(',', '.')); if (!(n > 0 && n <= 10000)) { toast('Geef een geldig aantal.'); return; }
+      const opm = await vraag('Waarom toegevoegd?', 'Mag leeg.', '', 'tekst', ['In de plaats van een artikel dat er niet is', 'Extra, hoort erbij']); if (opm == null) return;
+      b.disabled = true;
+      const d = await metOvername('swift_aanvraag_regel_extra', { p_nr: nr, p_exact_id: r.exact_id || null, p_code: r.code, p_omschrijving: r.omschrijving, p_aantal: n, p_opmerking: (typeof opm === 'object' ? opm.t : opm) || null }, a);
+      if (d && !d.ok) fout(d); else if (d) toast('Toegevoegd aan #' + nr + '.');
+      teken.moet = true; return laad(true);
+    }
+  } catch (err) { toast('Lukte niet: ' + err.message); b.disabled = false; }
+});
+$('lijst').addEventListener('submit', async e => {
+  e.preventDefault(); const box = e.target.closest('.extra'); const q = box.querySelector('input').value.trim(); if (q.length < 2) return;
+  const res = box.querySelector('.res'); res.innerHTML = '<p class="leeg">Zoeken…</p>';
+  try { const d = await WISE.rpc('swift_zoek', { p_q: q }); box._res = (d && d.resultaten || []).slice(0, 12);
+    res.innerHTML = box._res.length ? box._res.map((r, i) => '<button type="button" data-pick="' + i + '"><span><b>' + esc(r.code) + '</b> ' + esc(r.omschrijving) + '</span><span>' + (r.voorraad != null ? esc(getal(r.voorraad)) : '') + '</span></button>').join('') : '<p class="leeg">Niets gevonden.</p>'; }
+  catch (err) { res.innerHTML = '<p class="leeg">Zoeken lukte niet.</p>'; }
+});
+document.addEventListener('click', async e => {
+  if (e.target.id === 'mijnuren' && ik) window.wiseMeldingen(ik.id, ik.naam);
+  if (e.target.id === 'melding_toestel') { try { await Notification.requestPermission(); } catch (x) {} laad(); }
+});
+document.addEventListener('wise-meldingen-bewaard', () => laad());
+$('ververs').addEventListener('click', () => laad(true));
+$('alles').addEventListener('click', () => { alles = !alles; $('alles').textContent = alles ? 'Verberg afgewerkt' : 'Toon ook afgewerkt'; laad(true); });
+
+function drukBon(a) {
+  const mee = (a.regels || []);
+  $('bon').innerHTML = '<img class="logo" src="wopa-logo-zw.png" alt="WOPA saving energy"><div class="titel">BESTELLING</div>' +
+    '<div class="nr"><b>Nr. ' + a.nr + '</b><span>' + esc(KORT.format(new Date(a.gemaakt))) + '</span></div>' +
+    '<table class="info"><tr><td class="l">Technieker</td><td class="w big">' + esc(a.technieker) + '</td></tr><tr><td class="l">Werf</td><td class="w">' + esc(a.project) + '</td></tr>' +
+    (a.opmerking ? '<tr><td class="l">Opmerking</td><td>' + esc(a.opmerking) + '</td></tr>' : '') + (a.klaargezet_door ? '<tr><td class="l">Klaargezet</td><td class="w">' + esc(a.klaargezet_door) + '</td></tr>' : '') + '</table>' +
+    '<table class="regels"><tr><th style="text-align:right;padding-right:2mm">Aantal</th><th>Artikel</th></tr>' +
+    mee.map(r => '<tr><td class="a">' + (r.status === 'deels' ? getal(r.aantal_klaar) + '/' : '') + getal(r.aantal) + '</td><td><div class="c">' + esc(r.code) + (RUITLEG[r.status] ? ' – ' + esc(RUITLEG[r.status]) : '') + '</div><div>' + esc(r.omschrijving) + '</div>' + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + '</div>' : '') + '</td></tr>').join('') +
+    '</table><div class="lijn">Handtekening technieker <span></span></div><div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst<br>Gemaakt met WISE by WOPA</div>';
+  window.print();
+}
+
+WISE.klaar().then(i => { ik = i; if (!ik.mag_uitgeven) { $('recht').style.display = 'block'; $('lijst').innerHTML = ''; return; } laad(true); }).catch(err => toast(err.message));
+document.addEventListener('swift-ik', e => { ik = e.detail; });
+setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
+}
+</script>
+<script src="nav.js?v=20261201j"></script>
+</body>
+</html>
