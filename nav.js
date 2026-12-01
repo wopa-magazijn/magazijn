@@ -238,7 +238,7 @@ window.wiseSpreek = function (o) {
     pan.firstChild.innerHTML = '<h2>⚙️ ' + (ik && ik.naam ? ik.naam : 'Mijn instellingen') + '</h2>' +
       '<div class="l">Thema</div>' + knoppen('wise_thema', [['auto', '🌗 Auto'], ['licht', '☀️ Licht'], ['donker', '🌙 Donker']]) +
       '<div class="l">Tekstgrootte</div>' + knoppen('wise_tekst', [['1', 'Normaal'], ['1.15', 'Groot'], ['1.3', 'Extra groot']]) +
-      '<p>Deze keuze geldt voor dit toestel.</p>' +
+      '<p>Deze keuze geldt voor dit toestel.</p>' + (ik && ik.mag_uitgeven ? '<button type="button" class="meld" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔔 Mijn meldingsuren</button>' : '') +
       '<div class="r">' + (window.WISE ? '<button type="button" class="uit">Afmelden</button>' : '') + '<button type="button" class="dicht">Sluiten</button></div>';
     pan.style.display = 'flex';
   }
@@ -246,7 +246,64 @@ window.wiseSpreek = function (o) {
     const b = e.target.closest('button');
     if (e.target === pan || (b && b.classList.contains('dicht'))) { pan.style.display = 'none'; return; }
     if (b && b.dataset.k) { schrijf(b.dataset.k, b.dataset.v); pas(); toon(); return; }
+    if (b && b.classList.contains('meld')) { pan.style.display = 'none'; window.wiseMeldingen(); return; }
     if (b && b.classList.contains('uit')) { if (confirm('Afmelden op dit toestel?')) { pan.style.display = 'none'; window.WISE.afmelden(); } }
   });
   const knop = document.getElementById('swik'); if (knop) knop.addEventListener('click', e => { e.preventDefault(); toon(); });
 })();
+
+// 1/12: meldingsuren instellen (eigen uren via ⚙️ Ik, of door een beheerder voor iemand anders via Beheer).
+window.wiseMeldingen = async function (pId, naam) {
+  if (!window.WISE) return;
+  let m; try { m = await window.WISE.rpc('swift_melding_mijn', pId ? { p_id: pId } : {}); } catch (e) { alert('Laden lukte niet: ' + e.message); return; }
+  if (!document.getElementById('swmeld-stijl')) {
+    const st = document.createElement('style'); st.id = 'swmeld-stijl';
+    st.textContent = '.swmeld{position:fixed;inset:0;z-index:220;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
+      '.swmeld *{box-sizing:border-box}.swmeld>div{background:#fff;color:#14181f;border-radius:16px;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}' +
+      '.swmeld h2{margin:0;font-size:19px;color:#2a347c}.swmeld p{margin:0;font-size:14px;color:#5b6472}.swmeld label.r{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:15px}' +
+      '.swmeld .blok{border:1px solid #d0d5dd;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}' +
+      '.swmeld .dagen{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}' +
+      '.swmeld .dagen button{min-height:38px!important;border:1px solid #d0d5dd!important;border-radius:8px!important;background:#fff!important;color:#14181f!important;font-weight:700!important;font-size:13px!important;padding:0!important;width:auto!important}' +
+      '.swmeld .dagen button.aan{background:#2a347c!important;color:#fff!important;border-color:#2a347c!important}' +
+      '.swmeld .tijd{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 44px;gap:6px;align-items:center}' +
+      '.swmeld input[type=time],.swmeld input[type=date]{font:inherit;font-size:16px!important;padding:8px!important;border:1px solid #d0d5dd!important;border-radius:10px!important;min-height:42px!important;width:100%!important;background:#fff!important;color:#14181f!important}' +
+      '.swmeld .weg{min-height:42px!important;border:0!important;border-radius:10px!important;background:#fde7d9!important;color:#7a2e05!important;font-size:18px!important;padding:0!important;width:44px!important}' +
+      '.swmeld .plus{min-height:42px!important;border:1px dashed #2a347c!important;border-radius:10px!important;background:#fff!important;color:#2a347c!important;font-weight:700!important;width:100%!important}' +
+      '.swmeld .k{display:flex;gap:8px}.swmeld .k button{flex:1;min-height:46px!important;border:0!important;border-radius:12px!important;font-weight:700!important;font-size:16px!important;width:auto!important}' +
+      '.swmeld .ok{background:#2a347c!important;color:#fff!important}.swmeld .nee{background:#eef0f4!important;color:#14181f!important}' +
+      '.swmeld input[type=checkbox]{width:22px;height:22px}';
+    document.head.appendChild(st);
+  }
+  const D = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
+  let blokken = (m.blokken || []).map(b => ({ dagen: b.dagen.slice(), van: b.van, tot: b.tot }));
+  const d = document.createElement('div'); d.className = 'swmeld'; document.body.appendChild(d);
+  const teken = () => {
+    d.innerHTML = '<div><h2>🔔 Meldingsuren' + (naam ? ' – ' + naam : '') + '</h2>' +
+      '<p>Op deze uren krijg je een melding als er een nieuwe bestelling binnenkomt (als WISE openstaat). Vaste uitgever eerst; ben die er niet, dan de vervangers.</p>' +
+      '<label class="r">Meldingen aan<input type="checkbox" id="mk-aan"' + (m.aan ? ' checked' : '') + '></label>' +
+      blokken.map((b, i) => '<div class="blok" data-i="' + i + '"><div class="dagen">' + D.map((t, j) => '<button type="button" data-d="' + (j + 1) + '"' + (b.dagen.includes(j + 1) ? ' class="aan"' : '') + '>' + t + '</button>').join('') + '</div>' +
+        '<div class="tijd"><input type="time" class="van" value="' + b.van + '"><span>tot</span><input type="time" class="tot" value="' + b.tot + '"><button type="button" class="weg" aria-label="Blok weg">✕</button></div></div>').join('') +
+      '<button type="button" class="plus">+ Blok toevoegen (bv. na de middag)</button>' +
+      '<label class="r">Afwezig / verlof tot en met<input type="date" id="mk-afw" value="' + (m.afwezig_tot || '') + '" style="max-width:170px"></label>' +
+      '<div class="k"><button type="button" class="nee">Annuleren</button><button type="button" class="ok">Bewaren</button></div></div>';
+  };
+  const lees = () => d.querySelectorAll('.blok').forEach(el => { const b = blokken[+el.dataset.i]; b.van = el.querySelector('.van').value; b.tot = el.querySelector('.tot').value; });
+  teken();
+  d.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (e.target === d) { d.remove(); return; } if (!b) return;
+    if (b.dataset.d) { lees(); const bl = blokken[+b.closest('.blok').dataset.i], n = +b.dataset.d; bl.dagen = bl.dagen.includes(n) ? bl.dagen.filter(x => x !== n) : bl.dagen.concat(n).sort(); m.aan = d.querySelector('#mk-aan').checked; m.afwezig_tot = d.querySelector('#mk-afw').value || null; teken(); return; }
+    if (b.classList.contains('weg')) { lees(); blokken.splice(+b.closest('.blok').dataset.i, 1); m.aan = d.querySelector('#mk-aan').checked; m.afwezig_tot = d.querySelector('#mk-afw').value || null; teken(); return; }
+    if (b.classList.contains('plus')) { lees(); blokken.push({ dagen: [1, 2, 3, 4, 5], van: '13:00', tot: '15:00' }); m.aan = d.querySelector('#mk-aan').checked; m.afwezig_tot = d.querySelector('#mk-afw').value || null; teken(); return; }
+    if (b.classList.contains('nee')) { d.remove(); return; }
+    if (b.classList.contains('ok')) {
+      lees();
+      if (blokken.some(x => !x.dagen.length || !x.van || !x.tot || x.van >= x.tot)) { alert('Elk blok heeft minstens één dag nodig, en "van" moet vóór "tot" liggen.'); return; }
+      b.disabled = true;
+      try {
+        const r = await window.WISE.rpc('swift_melding_zet', { p_aan: d.querySelector('#mk-aan').checked, p_blokken: blokken, p_afwezig_tot: d.querySelector('#mk-afw').value || null, p_id: pId || null });
+        if (!r.ok) { alert('Niet bewaard: controleer de uren.'); b.disabled = false; return; }
+        d.remove(); document.dispatchEvent(new CustomEvent('wise-meldingen-bewaard'));
+      } catch (er) { alert('Bewaren lukte niet: ' + er.message); b.disabled = false; }
+    }
+  });
+};

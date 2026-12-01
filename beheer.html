@@ -50,6 +50,19 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .nieuw{display:grid;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
 .nieuw input[name=n]{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
 .nieuw .r{display:flex;gap:8px;flex-wrap:wrap}
+.keuze{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px;align-items:center}
+@media(max-width:480px){.keuze{grid-template-columns:minmax(0,1fr)}}
+.keuze span{font-size:13px;color:var(--mute);font-weight:700}
+.keuze select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:42px;width:100%}
+.knop2{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:42px;cursor:pointer;padding:0 12px}
+.inst{padding:8px 4px 4px;display:grid;gap:8px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);font-size:15px}
+.slnieuw{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:6px}
+@media(max-width:480px){.slnieuw{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.slnieuw button{grid-column:1/-1}}
+.slnieuw input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:42px;width:100%}
+.slnieuw button,.sl button{font:inherit;font-size:14px;font-weight:700;border:0;border-radius:10px;background:var(--blauw);color:#fff;min-height:40px;cursor:pointer;padding:0 12px}
+.sl button{background:#fde7d9;color:#7a2e05}
+.afw{background:#fff7e6;color:#7a4b00;border-radius:10px;padding:8px 12px;font-size:14px;margin:0 0 10px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
 .fout{background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;font-weight:600;display:none}
 </style>
@@ -62,7 +75,9 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 Aanmelden kan pas als de persoon in Supabase als gebruiker bestaat, met hetzelfde e-mailadres.</p>
 <div class="fout" id="fout"></div>
 <input class="zoek" id="zoek" type="search" placeholder="🔍 Zoek een naam…" autocomplete="off">
+<div id="afwijk"></div>
 <div id="groepen"></div>
+<details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="nieuwgroep"><summary>➕ Nieuwe persoon<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary>
 <form id="nform" class="nieuw"><input name="n" placeholder="Voornaam Achternaam" required>
 <div class="r"><label class="tg" style="flex:1"><span>🔧 Technieker</span><input type="checkbox" name="t" checked></label><label class="tg" style="flex:1"><span>🏢 Bureau</span><input type="checkbox" name="b"></label></div>
@@ -76,7 +91,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3000); }
 const ROLLEN = [['is_bureau', '🏢 Bureau'], ['is_technieker', '🔧 Technieker'], ['actief', '✅ Actief']];
-const RECHTEN = [['mag_aanvragen', '🧰 Aanvragen'], ['mag_uitgeven', '🧾 Uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['is_beheerder', '👑 Beheerder']];
+const RECHTEN = [['mag_aanvragen', '🧰 Aanvragen'], ['mag_uitgeven', '🧾 Uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['mag_afboeken_exact', '📋 Afboeken in Exact'], ['is_beheerder', '👑 Beheerder']];
 const GROEPEN = [
   ['👑 Beheerders', g => g.actief && g.is_beheerder, true],
   ['🏢 Bureau', g => g.actief && !g.is_beheerder && g.is_bureau, true],
@@ -97,11 +112,18 @@ function persoon(g) {
     '<span class="st">' + (g.heeft_login ? '🔐 heeft al aangemeld' : 'nog niet aangemeld') + (g.email ? ' · ' + esc(g.email) : '') + (g.is_technieker && !g.exact_klant ? ' · ⚠️ geen Exact-klant' : '') + '</span></summary>' +
     '<div class="inhoud"><div class="kop2">Rol</div><div class="toggles">' + ROLLEN.map(r => tg(g, r)).join('') + '</div>' +
     '<div class="kop2">Rechten</div><div class="toggles">' + RECHTEN.map(r => tg(g, r)).join('') + '</div>' +
+    ((g.is_technieker || g.mag_aanvragen) ? '<div class="kop2">Bestellen</div><label class="keuze"><span>Bestelprofiel</span><select data-sel="bestel_profiel" data-id="' + g.id + '">' +
+      [['standaard', 'Standaard – ma-do tot 15:00, vr tot 17:30'], ['uitgebreid', 'Uitgebreid – weekdagen tot 22:00'], ['altijd', 'Altijd – ook weekend 06:00-18:00']].map(([v, t]) => '<option value="' + v + '"' + ((g.bestel_profiel || 'standaard') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' : '') +
+    (g.mag_uitgeven ? '<div class="kop2">Magazijn</div><div class="velden"><label class="keuze"><span>Uitgever</span><select data-sel="uitgever_rol" data-id="' + g.id + '">' +
+      [['vervanger', 'Vervanger'], ['vast', 'Vaste uitgever']].map(([v, t]) => '<option value="' + v + '"' + ((g.uitgever_rol || 'vervanger') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
+      '<label class="keuze"><span>Meldingen</span><button type="button" class="knop2 meldknop" data-id="' + g.id + '" data-naam="' + esc(g.naam) + '">🔔 ' + (g.melding_aan ? 'Aan' : 'Uit') + (g.afwezig_tot ? ' · afwezig t.e.m. ' + esc(g.afwezig_tot) : '') + ' – uren instellen</button></label></div>' : '') +
     '<div class="kop2">Gegevens</div><div class="velden">' + veld(g, 'naam', 'Naam', 'Voornaam Achternaam') + veld(g, 'email', 'E-mail', 'e-mailadres voor aanmelden', 'email') +
     (g.is_technieker ? veld(g, 'exact_klant', 'Exact-klant', 'klantnaam zoals in Exact') : '') + '</div>' +
     (g.is_technieker && !g.exact_klant ? '<p class="waarsch">⚠️ Nog geen klant in Exact. Maak die aan in Exact en vul de naam hier in.</p>' : '') + '</div></details>';
 }
 function teken() {
+  const afw = lijst.filter(g => g.actief && g.bestel_profiel && g.bestel_profiel !== 'standaard');
+  $('afwijk').innerHTML = afw.length ? '<p class="afw">🕘 Afwijkend bestelprofiel: ' + afw.map(g => esc(g.naam) + ' (' + (g.bestel_profiel === 'altijd' ? 'Altijd' : 'Uitgebreid') + ')').join(', ') + '</p>' : '';
   const z = $('zoek').value.trim().toLowerCase();
   const zicht = lijst.filter(g => !z || String(g.naam).toLowerCase().includes(z) || String(g.email || '').toLowerCase().includes(z));
   $('groepen').innerHTML = GROEPEN.map(([t, f]) => { const l = zicht.filter(f); if (!l.length && z) return '';
@@ -142,9 +164,49 @@ document.querySelector('main').addEventListener('submit', async e => {
   try { await WISE.rpc('swift_gebruiker_veld', { p_id: f.dataset.id, p_veld: f.dataset.v, p_waarde: nieuw }); toast(label + ' bewaard.'); await laad(); }
   catch (err) { toast('Lukte niet: ' + err.message); }
 });
+document.querySelector('main').addEventListener('change', async e => {
+  const sel = e.target.closest('select[data-sel]'); if (!sel) return;
+  const g = lijst.find(x => x.id === sel.dataset.id), oud = g ? (g[sel.dataset.sel] || (sel.dataset.sel === 'bestel_profiel' ? 'standaard' : 'vervanger')) : '';
+  const tekst = sel.options[sel.selectedIndex].text;
+  if (!confirm((g ? g.naam : 'Deze persoon') + ': ' + (sel.dataset.sel === 'bestel_profiel' ? 'bestelprofiel' : 'uitgever') + ' wijzigen naar\n' + tekst + '?')) { sel.value = oud; return; }
+  try { await WISE.rpc('swift_gebruiker_veld', { p_id: sel.dataset.id, p_veld: sel.dataset.sel, p_waarde: sel.value }); toast('Bewaard.'); await laad(); }
+  catch (err) { sel.value = oud; toast('Lukte niet: ' + err.message); }
+});
+document.querySelector('main').addEventListener('click', e => {
+  const b = e.target.closest('.meldknop'); if (!b) return;
+  window.wiseMeldingen(b.dataset.id, b.dataset.naam);
+});
+document.addEventListener('wise-meldingen-bewaard', () => { toast('Meldingsuren bewaard.'); laad(); });
+// --- instellingen magazijn: bonnetjes en sluitingsdagen ---
+async function laadInst() {
+  try {
+    const i = await WISE.rpc('swift_instellingen');
+    $('inst').innerHTML = '<label class="tg"><span>🧾 Bonnetjes afdrukken bij een bestelling</span><input type="checkbox" id="i-bon"' + (i.bonnen_aan ? ' checked' : '') + '></label>' +
+      '<label class="keuze"><span>Aantal bonnetjes</span><select id="i-kop">' + [1, 2, 3].map(n => '<option' + (i.bon_kopieen === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
+      '<p class="sub" style="margin:6px 0 0">Magazijnuren (bestellingen en bonnetjes komen binnen): weekdagen ' + esc(i.magazijn_venster) + '. Daarbuiten: de volgende werkdag om ' + esc(String(i.magazijn_venster).split('-')[0]) + '.</p>' +
+      '<div class="kop2">Sluitingsdagen (geen werkdag)</div>' +
+      (i.sluitingsdagen.length ? i.sluitingsdagen.map(d => '<div class="sl"><span><b>' + new Date(d.datum + 'T12:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) + '</b>' + (d.omschrijving ? ' · ' + esc(d.omschrijving) : '') + '</span><button type="button" data-weg="' + d.datum + '">Weg</button></div>').join('') : '<p class="sub" style="margin:0">Nog geen sluitingsdagen.</p>') +
+      '<form class="slnieuw" id="i-sl"><input type="date" name="d" required><input name="o" placeholder="bv. Kerstmis, bouwverlof"><button>Toevoegen</button></form>';
+  } catch (e) { $('inst').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('inst').addEventListener('change', async e => {
+  if (e.target.id === 'i-bon') { const aan = e.target.checked; if (!confirm(aan ? 'Bonnetjes weer afdrukken bij elke bestelling?' : 'Bonnetjes UITzetten? Bestellingen blijven gewoon in WISE zichtbaar.')) { e.target.checked = !aan; return; }
+    try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'bonnen_aan', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'Bonnetjes aan.' : 'Bonnetjes uit.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
+  if (e.target.id === 'i-kop') { try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'bon_kopieen', p_waarde: e.target.value }); toast('Aantal bonnetjes: ' + e.target.value + '.'); } catch (er) { toast('Lukte niet: ' + er.message); laadInst(); } }
+});
+$('inst').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-weg]'); if (!b) return;
+  if (!confirm('Sluitingsdag ' + b.dataset.weg + ' verwijderen?')) return;
+  try { await WISE.rpc('swift_sluitingsdag_zet', { p_datum: b.dataset.weg, p_omschrijving: null, p_aan: false }); toast('Verwijderd.'); laadInst(); } catch (er) { toast('Lukte niet: ' + er.message); }
+});
+$('inst').addEventListener('submit', async e => {
+  if (e.target.id !== 'i-sl') return; e.preventDefault();
+  const f = e.target; try { await WISE.rpc('swift_sluitingsdag_zet', { p_datum: f.d.value, p_omschrijving: f.o.value, p_aan: true }); toast('Sluitingsdag toegevoegd.'); laadInst(); } catch (er) { toast('Lukte niet: ' + er.message); }
+});
+$('instgroep').addEventListener('toggle', () => { if ($('instgroep').open) laadInst(); });
 laad();
 }
 </script>
-<script src="nav.js?v=20261201h"></script>
+<script src="nav.js?v=20261201i"></script>
 </body>
 </html>
