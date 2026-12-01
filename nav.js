@@ -64,9 +64,21 @@ try { if (localStorage.getItem('wopa_who') === 'Walter') { localStorage.setItem(
 // 1/12: ontgrendelcode vragen (verborgen invoer). Gebruikt bij "geboekt in Exact" terugzetten.
 window.wiseVraagCode = function (titel, uitleg) {
   return new Promise(ok => {
-    const d = document.createElement('div');
-    d.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
-    d.innerHTML = '<form style="background:#fff;color:#14181f;border-radius:16px;padding:20px;width:100%;max-width:380px;font:16px/1.4 system-ui,sans-serif"><b style="font-size:19px">🔒 ' + titel + '</b><p style="margin:8px 0 12px;color:#5b6472;font-size:14px">' + (uitleg || '') + '</p><input type="password" autocomplete="off" style="width:100%;font-size:20px;padding:12px;border:2px solid #14181f;border-radius:10px;box-sizing:border-box"><div style="display:flex;gap:8px;margin-top:14px"><button type="submit" style="flex:1;min-height:48px;border:0;border-radius:10px;background:#14181f;color:#fff;font-weight:700;font-size:16px">OK</button><button type="button" style="flex:1;min-height:48px;border:1px solid #ccc;border-radius:10px;background:#fff;font-size:16px">Annuleren</button></div></form>';
+    // Eigen, afgeschermde stijl: de pagina's hebben algemene regels voor form/input/button die hier niet mogen doorwerken.
+    if (!document.getElementById('swcode-stijl')) {
+      const st = document.createElement('style'); st.id = 'swcode-stijl';
+      st.textContent = '.swcode{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}' +
+        '.swcode *{box-sizing:border-box}' +
+        '.swcode form{background:#fff!important;color:#14181f!important;border-radius:16px;padding:18px!important;margin:0!important;width:100%!important;max-width:360px!important;display:flex!important;flex-direction:column!important;gap:10px!important;grid-template-columns:none!important;font:16px/1.4 system-ui,sans-serif}' +
+        '.swcode b{font-size:18px!important}.swcode p{margin:0!important;color:#5b6472!important;font-size:14px!important;text-align:left!important}' +
+        '.swcode input{display:block!important;width:100%!important;height:auto!important;min-height:46px!important;font-size:18px!important;font-weight:400!important;text-align:left!important;padding:10px 12px!important;border:2px solid #14181f!important;border-radius:10px!important;background:#fff!important;color:#14181f!important}' +
+        '.swcode .k{display:flex!important;gap:8px!important}' +
+        '.swcode button{flex:1!important;width:auto!important;height:auto!important;min-height:46px!important;padding:0 12px!important;border-radius:10px!important;font-size:16px!important;font-weight:700!important;cursor:pointer}' +
+        '.swcode button[type=submit]{border:0!important;background:#14181f!important;color:#fff!important}.swcode button[type=button]{border:1px solid #ccc!important;background:#fff!important;color:#14181f!important}';
+      document.head.appendChild(st);
+    }
+    const d = document.createElement('div'); d.className = 'swcode';
+    d.innerHTML = '<form><b>🔒 ' + titel + '</b>' + (uitleg ? '<p>' + uitleg + '</p>' : '') + '<input type="password" autocomplete="off" inputmode="text"><div class="k"><button type="submit">OK</button><button type="button">Annuleren</button></div></form>';
     document.body.appendChild(d);
     const f = d.querySelector('form'), i = d.querySelector('input');
     const klaar = v => { d.remove(); ok(v); };
