@@ -37,7 +37,7 @@ details.a>summary::-webkit-details-marker{display:none}
 .t-nieuw{background:var(--blauwbg);color:var(--blauwink)}.t-in_behandeling{background:var(--geelbg);color:var(--geelink)}.t-klaar{background:var(--groenbg);color:var(--groenink)}
 .t-opgehaald{background:var(--bg);color:var(--mute);border:1px solid var(--line)}.t-geannuleerd{background:var(--roodbg);color:var(--roodink)}.t-wacht{background:var(--bg);color:var(--mute);border:1px dashed var(--line)}
 .in{padding:0 12px 12px;border-top:1px solid var(--line);background:var(--bg)}
-.wie{margin:10px 0;font-size:15px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.wie{margin:10px 0;font-size:15px}
 .opm{margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--geelbg);color:var(--geelink);font-size:15px}
 .r{border-bottom:1px solid var(--line);padding:10px 0}
 .r .t{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start}
@@ -63,7 +63,7 @@ details.a>summary::-webkit-details-marker{display:none}
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:90}
 #vraag{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
 #vraag>div{background:var(--bg);color:var(--ink);border-radius:16px;max-width:380px;width:100%;padding:18px;display:grid;gap:10px}
-#vraag h3{margin:0;font-size:19px;color:var(--blauw)}#vraag p{margin:0;font-size:15px;color:var(--mute)}
+#vraag h3{margin:0;font-size:19px;color:var(--blauwink)}#vraag p{margin:0;font-size:15px;color:var(--mute)}
 #vraag input{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:50px;width:100%}
 #vraag .kz{display:grid;gap:6px}#vraag .kz button{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:700;text-align:left;padding:0 12px;cursor:pointer;font-size:16px}#vraag .kz:empty{display:none}#vraag .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}#vraag .r2 button{min-height:50px;border:0;border-radius:12px;font-weight:700;cursor:pointer}
 #vraag .ja{background:var(--blauw);color:#fff}#vraag .nee{background:var(--card);color:var(--ink);border:1px solid var(--line)!important}
@@ -86,7 +86,7 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261201j"></script>
+<script src="auth.js?v=20261201k"></script>
 </head>
 <body>
 <main>
@@ -177,7 +177,7 @@ function kaart(a) {
   const knoppenAan = !af && !a.wacht_levering;
   h += regels.map(r => {
     const aantal = r.status === 'deels' ? getal(r.aantal_klaar) + '<small>/' + getal(r.aantal) + '</small>' : getal(r.aantal);
-    const uitleg = [RUITLEG[r.status], r.opmerking].filter(Boolean).join(': ') + (r.nalevering ? ' → nalevering' : '');
+    const uitleg = [RUITLEG[r.status], r.opmerking].filter(Boolean).join(': ') + (r.nalevering && !/nalevering/i.test(r.opmerking || '') ? ' → nalevering' : '');
     return '<div class="r ' + (r.status === 'klaar' ? 'klaar' : '') + '" data-id="' + r.id + '"><div class="t"><div class="aa">' + aantal + '×</div><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + esc(r.code) +
       (r.voorraad != null ? ' · voorraad ' + esc(getal(r.voorraad)) : '') + '</div>' + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + '</div>' : '') +
       (r.door_magazijn ? '<div class="ro">➕ ' + esc(r.opmerking || 'toegevoegd door het magazijn') + (knoppenAan ? ' <button type="button" class="knop" data-weg="' + r.id + '" style="min-height:34px;margin-left:6px">✕ Weg</button>' : '') + '</div>' : uitleg ? '<div class="ro">' + esc(uitleg) + '</div>' : '') + '</div></div>' +
@@ -384,6 +384,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261201j"></script>
+<script src="nav.js?v=20261201k"></script>
 </body>
 </html>
