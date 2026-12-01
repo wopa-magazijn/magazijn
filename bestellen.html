@@ -74,7 +74,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 #bijbalk{display:none;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--geelbg);color:var(--geelink);font-weight:700;font-size:15px}
 #bijbalk button{margin-left:8px;min-height:36px;border:0;border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer}
 </style>
-<script src="auth.js?v=20261201t"></script>
+<script src="auth.js?v=20261201u"></script>
 </head>
 <body>
 <main>
@@ -127,7 +127,7 @@ const wanneer = s => { if (!s) return ''; const d = new Date(s); return zelfdeDa
 let mand = { regels: [], proj: '', opm: '', sleutel: nieuweSleutel() };
 try { const d = JSON.parse(localStorage.getItem('wise_bestel') || 'null'); if (d && Array.isArray(d.regels)) mand = Object.assign(mand, d); } catch (e) {}
 if (!mand.sleutel) mand.sleutel = nieuweSleutel();
-const bewaar = () => { mand.proj = $('proj').value; mand.opm = $('opm').value; try { localStorage.setItem('wise_bestel', JSON.stringify(mand)); } catch (e) {} };
+const bewaar = () => { mand.proj = $('proj').value; mand.opm = $('opm').value; const ik = window.WISE && WISE.ik && WISE.ik(); if (ik && ik.id) mand.van = ik.id; try { localStorage.setItem('wise_bestel', JSON.stringify(mand)); } catch (e) {} };
 $('proj').value = mand.proj || ''; $('opm').value = mand.opm || '';
 $('proj').addEventListener('input', () => { bewaar(); tekenChips(); });
 $('opm').addEventListener('input', bewaar);
@@ -323,12 +323,13 @@ $('mijn').addEventListener('click', async e => {
 
 tekenLijst(); tekenChips();
 document.addEventListener('swift-ik', e => { const ik = e.detail; if (ik) $('recht').style.display = ik.mag_aanvragen ? 'none' : 'block'; });
-WISE.klaar().then(ik => { if (ik) $('recht').style.display = ik.mag_aanvragen ? 'none' : 'block'; laadInfo(); laadMijn(); }).catch(e => toast(e.message));
+WISE.klaar().then(ik => { if (ik && mand.van && mand.van !== ik.id) { try { localStorage.removeItem('wise_bestel'); } catch (e) {} location.reload(); return; } // mandje van iemand anders op dit toestel
+  if (ik) $('recht').style.display = ik.mag_aanvragen ? 'none' : 'block'; laadInfo(); laadMijn(); }).catch(e => toast(e.message));
 // status van mijn bestellingen en het venster af en toe verversen (alleen als de pagina zichtbaar is)
 setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261201t"></script>
+<script src="nav.js?v=20261201u"></script>
 </body>
 </html>
