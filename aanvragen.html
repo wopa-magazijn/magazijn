@@ -45,6 +45,7 @@ details.a>summary::-webkit-details-marker{display:none}
 .r .nm{font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .r .cd{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .r .loc{font-size:13px;font-weight:700;color:var(--blauwink)}
+.r .loc .locw{display:inline-block;margin:0 0 0 6px;min-height:28px;padding:0 8px;border-style:solid;border-color:#c9cfe0;color:var(--blauwink)}
 .r .locin{display:block;margin-top:4px;min-height:34px;border:1px dashed #b3261e;border-radius:9px;background:transparent;color:#b3261e;font:inherit;font-size:13px;font-weight:700;padding:0 10px;cursor:pointer}
 .r .ro{font-size:14px;margin-top:2px}
 .r .vr{font-size:13px;color:var(--mute)}.r .vr b{color:var(--ink)}
@@ -90,7 +91,7 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261201r"></script>
+<script src="auth.js?v=20261201s"></script>
 </head>
 <body>
 <main>
@@ -182,7 +183,7 @@ function kaart(a) {
   h += regels.map(r => {
     const aantal = r.status === 'deels' ? getal(r.aantal_klaar) + '<small>/' + getal(r.aantal) + '</small>' : getal(r.aantal);
     const uitleg = [RUITLEG[r.status], r.opmerking].filter(Boolean).join(': ') + (r.nalevering && !/nalevering/i.test(r.opmerking || '') ? ' → nalevering' : '');
-    return '<div class="r ' + (r.status === 'klaar' ? 'klaar' : '') + '" data-id="' + r.id + '"><div class="t"><div class="aa">' + aantal + '×</div><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + (r.vrij ? '' : esc(r.code)) + (r.bus ? '<span class="bus">🚐 voor de bus</span>' : '') + '</div>' + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + '</div>' : (!r.vrij && r.exact_id ? '<button type="button" class="locin" data-loc="1">📍 Geen locatie – ingeven</button>' : '')) +
+    return '<div class="r ' + (r.status === 'klaar' ? 'klaar' : '') + '" data-id="' + r.id + '"><div class="t"><div class="aa">' + aantal + '×</div><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + (r.vrij ? '' : esc(r.code)) + (r.bus ? '<span class="bus">🚐 voor de bus</span>' : '') + '</div>' + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + (r.exact_id ? ' <button type="button" class="locin locw" data-loc="1" aria-label="Locatie wijzigen">✎</button>' : '') + '</div>' : (!r.vrij && r.exact_id ? '<button type="button" class="locin" data-loc="1">📍 Geen locatie – ingeven</button>' : '')) +
       (r.voorraad != null ? '<div class="vr">Exact: <b>' + esc(getal(r.voorraad)) + '</b>' + (r.voorraad_op ? ' (stand ' + esc(wanneer(r.voorraad_op)) + ')' : '') + (Number(r.in_wise) > 0 ? ' · al weg in WISE: ' + esc(getal(r.in_wise)) + ' → <b>± ' + esc(getal(Number(r.voorraad) - Number(r.in_wise))) + '</b>' : '') + '</div>' : '') +
       (r.vrij ? '<div class="vrijw">⚠️ Niet in Exact – zo ingegeven door de technieker. Zoek het juiste artikel en voeg het toe met ➕, en zet deze regel op "Ander" of "Niet".</div>' : '') +
       (r.door_magazijn ? '<div class="ro">➕ ' + esc(r.opmerking || 'toegevoegd door het magazijn') + (knoppenAan ? ' <button type="button" class="knop" data-weg="' + r.id + '" style="min-height:34px;margin-left:6px">✕ Weg</button>' : '') + '</div>' : uitleg ? '<div class="ro">' + esc(uitleg) + '</div>' : '') + '</div></div>' +
@@ -280,8 +281,8 @@ $('lijst').addEventListener('click', async e => {
     if (b.dataset.loc) {
       const r = (a.regels || []).find(x => x.id === +b.closest('.r').dataset.id); if (!r || !window.wiseLocatie) return;
       const v = await window.wiseLocatie(r); if (!v) return;
-      lijst.forEach(x => (x.regels || []).forEach(y => { if (y.exact_id === r.exact_id) y.locatie = v.tekst; }));
-      toast('📍 ' + v.tekst + ' bewaard. Staat nu op "Te boeken" om in Exact te zetten.'); teken(); return;
+      lijst.forEach(x => (x.regels || []).forEach(y => { if (y.exact_id === r.exact_id) y.locatie = v.tekst || null; }));
+      toast(v.terug ? 'Terug de locatie van Exact.' : '📍 ' + v.tekst + ' bewaard. Staat nu op "Te boeken" om in Exact te zetten.'); teken(); return;
     }
     // regelstatus
     if (b.dataset.s) {
@@ -405,6 +406,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261201r"></script>
+<script src="nav.js?v=20261201s"></script>
 </body>
 </html>

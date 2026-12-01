@@ -76,7 +76,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .note{margin-top:28px;font-size:13px;color:var(--mute)}
 a{color:inherit}
 </style>
-<script src="auth.js?v=20261201r"></script>
+<script src="auth.js?v=20261201s"></script>
 </head>
 <body>
 <main>
@@ -161,7 +161,7 @@ async function post(path, body) {
   return r.json();
 }
 const soort = () => document.querySelector('input[name="soort"]:checked').value;
-let lijst = [], gekozen = null, beeld = null, kader = null;
+let lijst = [], gekozen = null, beeld = null, kader = null, vervangModus = false;
 
 // ---- inspreken (stopt vanzelf bij stilte) ----
 function mime() { for (const m of ['audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/webm']) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} } return ''; }
@@ -280,9 +280,15 @@ async function laadFotos() {
     $('fst').textContent = f.length ? '' : 'Nog geen foto\'s.';
     $('fotos').innerHTML = f.map(x => '<div class="foto">' + (x.url ? '<img src="' + esc(x.url) + '" alt="Foto ' + esc(x.soort) + '" loading="lazy">' : '') +
       '<div class="meta">' + (x.hoofdfoto ? '<span class="tag h">Hoofdfoto</span>' : '') + (x.goedgekeurd ? '<span class="tag ok">Goedgekeurd</span>' : '<span class="tag w">Wacht op goedkeuring</span>') + '<span class="tag">' + esc(x.soort) + '</span><br>' + esc(x.bron || '') + (x.door ? ' · ' + esc(x.door) : '') + (x.datum ? ' · ' + esc(x.datum) : '') + '</div>' +
-      '<div class="acts">' + (!x.goedgekeurd ? '<button data-a="goedkeuren" data-id="' + x.id + '">✓ Goedkeuren</button>' : '') + (!x.hoofdfoto ? '<button data-a="hoofdfoto" data-id="' + x.id + '">★ Hoofdfoto maken</button>' : '') + '<button class="del" data-a="verwijderen" data-id="' + x.id + '">Verwijderen</button></div></div>').join('');
+      '<div class="acts">' + (!x.goedgekeurd ? '<button data-a="goedkeuren" data-id="' + x.id + '">✓ Goedkeuren</button>' : '') + (!x.hoofdfoto ? '<button data-a="hoofdfoto" data-id="' + x.id + '">★ Hoofdfoto maken</button>' : '<button data-vervang="1">🔄 Andere hoofdfoto zoeken</button>') + '<button class="del" data-a="verwijderen" data-id="' + x.id + '">Verwijderen</button></div></div>').join('');
   } catch (e) { $('fst').textContent = 'Laden lukte niet: ' + e.message; }
 }
+// verkeerde hoofdfoto: meteen een nieuwe zoeken (online) – daarna bij de nieuwe foto "★ Hoofdfoto maken" en de oude eventueel verwijderen
+$('fotos').addEventListener('click', e => {
+  if (!e.target.closest('button[data-vervang]')) return;
+  vervangModus = true; const c = document.querySelector('input[name="soort"][value="catalogus"]'); if (c) c.checked = true; $('onl').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('onl').click();
+  toast('Kies een betere foto (of trek/upload er een als catalogusfoto). De nieuwe catalogusfoto wordt meteen de hoofdfoto; de oude blijft staan tot je ze verwijdert.');
+});
 $('fotos').addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   if (b.dataset.a === 'verwijderen' && !confirm('Deze foto definitief verwijderen?')) return;
@@ -374,6 +380,6 @@ $('cands').addEventListener('click', async e => {
 });
 }
 </script>
-<script src="nav.js?v=20261201r"></script>
+<script src="nav.js?v=20261201s"></script>
 </body>
 </html>

@@ -65,8 +65,11 @@ h2{font-size:20px;margin:22px 0 8px;display:flex;justify-content:space-between;a
   #print td{padding:1.4mm 1mm;border-bottom:.3mm dotted #888;vertical-align:top}#print td.a{text-align:right;font-weight:800;width:16mm}
   #print .voet{margin-top:8mm;font-size:9pt;color:#444;border-top:1px solid #000;padding-top:2mm}
 }
+#sug{display:flex;flex-direction:column;gap:6px;margin-top:6px}#sug:empty{display:none}
+#sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
+#sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261201r"></script>
+<script src="auth.js?v=20261201s"></script>
 </head>
 <body>
 <main>
@@ -76,6 +79,7 @@ h2{font-size:20px;margin:22px 0 8px;display:flex;justify-content:space-between;a
 
 <div id="werk">
 <div class="rij"><textarea id="in" placeholder="bv. 3 omvormer 10k, 2x EMMA"></textarea><button type="button" class="btn" id="mic" aria-label="Inspreken">🎤</button><button type="button" class="btn" id="scan" aria-label="Barcode scannen">▥</button></div>
+<div id="sug" aria-live="polite"></div>
 <div class="knoppen"><button type="button" class="btn blauw" id="zet">➕ Zet op de bon</button><button type="button" class="btn licht" id="nieuw">Nieuwe bon</button></div>
 <div class="status" id="st"></div>
 
@@ -158,13 +162,46 @@ async function verwerk(nieuw, uitVak) {
       if (!voegToe(r)) bij++;
     }
     await haalLev();
-    if (uitVak) { $('in').value = ''; hoogte(); } bewaar(); teken();
+    if (uitVak) { $('in').value = ''; hoogte(); $('sug').innerHTML = ''; } bewaar(); teken();
     $('st').textContent = nieuw.length + ' regel(s) verwerkt' + (bij ? ', ' + bij + ' samengeteld met wat er al stond' : '') + (tw ? ' · ⚠️ ' + tw + ' met twijfel: kies het juiste artikel' : '') + (nv ? ' · ❌ ' + nv + ' niet gevonden in Exact' : '') + '.';
   } finally { bezig = false; $('zet').disabled = false; }
 }
 // vak groeit mee met de tekst (klein als het leeg is)
 function hoogte() { const t = $('in'); t.style.height = '52px'; t.style.height = Math.min(t.scrollHeight + 4, Math.round(innerHeight * .4)) + 'px'; }
 $('in').addEventListener('input', hoogte);
+// zoeken terwijl je typt: de regel waar je cursor staat wordt meteen gezocht; tik een voorstel om het op de bon te zetten
+let sugT = null, sugNr = 0, sugRegel = null;
+function huidigeRegel() {
+  const t = $('in'), v = t.value, p = t.selectionStart ?? v.length;
+  const begin = v.lastIndexOf('\n', p - 1) + 1, eind = v.indexOf('\n', p) < 0 ? v.length : v.indexOf('\n', p);
+  return { tekst: v.slice(begin, eind), begin, eind };
+}
+async function stelVoor() {
+  const h = huidigeRegel(), r = ontleed(h.tekst)[0], nr = ++sugNr;
+  if (!r || r.zoek.length < 2) { $('sug').innerHTML = ''; sugRegel = null; return; }
+  let res = [];
+  try { const d = await WISE.rpc('swift_zoek', { p_q: r.zoek }); res = ((d && d.resultaten) || []).slice(0, 5); } catch (e) { return; }
+  if (nr !== sugNr) return;
+  sugRegel = { r, h, res };
+  $('sug').innerHTML = '<div class="kop">' + (res.length ? 'Tik om op de bon te zetten (' + esc(getal(r.aantal)) + (r.eenheid ? ' ' + esc(r.eenheid) : '×') + '):' : 'Niets gevonden in Exact voor "' + esc(r.zoek) + '".') + '</div>' +
+    res.map((x, i) => '<button type="button" data-s="' + i + '"><b>' + esc(getal(r.aantal)) + '×</b><span>' + esc(x.omschrijving) + '<div class="c">' + esc(x.code) + '</div></span></button>').join('') +
+    '<button type="button" class="vrij" data-s="vrij"><b>➕</b><span>Niet gevonden? Zet "' + esc(r.zoek) + '" er toch op</span></button>';
+}
+$('in').addEventListener('input', () => { clearTimeout(sugT); sugT = setTimeout(stelVoor, 350); });
+$('in').addEventListener('click', () => { clearTimeout(sugT); sugT = setTimeout(stelVoor, 200); });
+$('sug').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-s]'); if (!b || !sugRegel || bezig) return;
+  const { r, h, res } = sugRegel, x = b.dataset.s === 'vrij' ? null : res[+b.dataset.s];
+  const regel = Object.assign({}, r, x ? { gevonden: true, exact_id: x.exact_id, code: x.code, omschrijving: x.omschrijving, twijfel: false, nagekeken: true, keuzes: [] }
+                                       : { gevonden: false, exact_id: null, code: null, omschrijving: null, keuzes: [] });
+  const samen = !voegToe(regel);
+  const v = $('in').value; $('in').value = (v.slice(0, h.begin) + v.slice(h.eind + 1)).replace(/^\n+/, ''); hoogte();
+  $('sug').innerHTML = ''; sugRegel = null;
+  await haalLev(); bewaar(); teken();
+  $('st').textContent = (x ? x.code : '"' + r.zoek + '" (niet in Exact)') + ' op de bon' + (samen ? ', samengeteld met wat er al stond' : '') + '.';
+  $('in').focus();
+});
+
 // barcode scannen: meteen op de bon (nog eens scannen = +1)
 $('scan').addEventListener('click', async () => {
   if (!window.wiseScan) { toast('Scannen werkt niet in deze browser.'); return; }
@@ -276,6 +313,6 @@ teken();
 WISE.klaar().then(ik => { if (!ik.mag_inkoop) { $('recht').style.display = 'block'; $('werk').style.display = 'none'; $('lijst').innerHTML = ''; return; } laadLijst(); if (bon.regels.length) haalLev().then(teken); else teken(); }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261201r"></script>
+<script src="nav.js?v=20261201s"></script>
 </body>
 </html>

@@ -406,8 +406,9 @@ window.wiseMeldingen = async function (pId, naam) {
 window.wiseLocatie = function (art) {
   return new Promise(async klaar => {
     if (!window.WISE) { klaar(null); return; }
-    let lijst = [], magK = true;
-    try { const d = await window.WISE.rpc('swift_locaties', {}); if (!d.ok) { alert('Je mag geen locaties ingeven.'); klaar(null); return; } lijst = d.locaties || []; magK = d.mag_kardex !== false; } catch (e) { alert('Laden lukte niet: ' + e.message); klaar(null); return; }
+    let lijst = [], magK = true, inWise = null;
+    try { const d = await window.WISE.rpc('swift_locaties', {}); if (!d.ok) { alert('Je mag geen locaties ingeven.'); klaar(null); return; } lijst = d.locaties || []; magK = d.mag_kardex !== false;
+      try { const w = await window.WISE.rpc('swift_locatie_wise', { p_ids: [art.exact_id] }); inWise = (w || {})[art.exact_id] || null; } catch (e) {} } catch (e) { alert('Laden lukte niet: ' + e.message); klaar(null); return; }
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const tekst = c => /^K\d{4}$/.test(c) ? 'Kardex · lade ' + (+c.substr(1, 2)) + ' · rij ' + (+c.substr(3, 2)) : c ? 'Rek ' + c : '';
     const rekken = lijst.filter(l => !/^K\d{4}$/.test(l.code));
@@ -418,6 +419,8 @@ window.wiseLocatie = function (art) {
     d.innerHTML = '<div role="dialog" aria-label="Locatie ingeven" style="background:#fff;color:#14181f;border-radius:16px;max-width:400px;width:100%;max-height:92vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px">' +
       '<h2 style="margin:0;font-size:20px;color:#2a347c">📍 Waar ligt het?</h2>' +
       '<div style="font-weight:700;line-height:1.25">' + esc(art.omschrijving || art.code) + '</div><div style="font-size:13px;color:#5b6472;margin-top:-6px">' + esc(art.code) + '</div>' +
+      (inWise ? '<div style="background:#fff4d6;color:#6b4c00;border-radius:10px;padding:8px 10px;font-size:14px">In WISE: <b>' + esc(tekst(inWise.locatie)) + '</b><br>In Exact: <b>' + esc(inWise.exact_was_tekst || 'geen') + '</b> (Exact blijft de baas: verandert Exact, dan volgt WISE)<button type="button" data-s="terug" style="display:block;margin-top:6px;min-height:38px;border:1px solid #6b4c00;border-radius:9px;background:transparent;color:#6b4c00;font:inherit;font-weight:700;cursor:pointer;padding:0 10px">↩︎ Terug naar Exact</button></div>'
+        : art.locatie ? '<div style="font-size:14px;color:#5b6472">Nu in Exact: <b style="color:#14181f">' + esc(art.locatie) + '</b>. Een wijziging komt op de lijst om in Exact te zetten; Exact blijft de baas.</div>' : '') +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button type="button" data-s="k"' + (magK ? '' : ' disabled title="Kardex is vergrendeld"') + ' style="min-height:44px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer">🗄️ Kardex' + (magK ? '' : ' 🔒') + '</button><button type="button" data-s="r" style="min-height:44px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer">🧱 Rek</button></div>' +
       '<div id="wl-k" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label style="font-size:13px;font-weight:700;color:#5b6472">Lade<select id="wl-lade" style="' + ip + '">' + opt(0, 30) + '</select></label><label style="font-size:13px;font-weight:700;color:#5b6472">Rij<select id="wl-rij" style="' + ip + '">' + opt(0, 20) + '</select></label></div>' +
       '<div id="wl-r" style="display:none"><label style="font-size:13px;font-weight:700;color:#5b6472">Rekcode (letter + 3 cijfers, bv. A211)<input id="wl-code" list="wl-dl" autocomplete="off" autocapitalize="characters" maxlength="6" style="' + ip + ';text-transform:uppercase"></label><datalist id="wl-dl">' + rekken.map(l => '<option value="' + esc(l.code) + '">' + esc(l.n + ' artikel(s)') + '</option>').join('') + '</datalist></div>' +
@@ -427,6 +430,10 @@ window.wiseLocatie = function (art) {
     document.body.appendChild(d);
     let soort = magK ? 'k' : 'r';
     const q = s => d.querySelector(s);
+    // huidige locatie voorinvullen
+    const huidig = inWise ? inWise.locatie : (() => { const t = String(art.locatie || ''), m = t.match(/lade (\d+) · rij (\d+)/); if (m) return 'K' + m[1].padStart(2, '0') + m[2].padStart(2, '0'); const r = t.match(/^Rek ([A-Z]\d{3})$/); return r ? r[1] : ''; })();
+    if (/^K\d{4}$/.test(huidig)) { q('#wl-lade').value = huidig.substr(1, 2); q('#wl-rij').value = huidig.substr(3, 2); if (magK) soort = 'k'; }
+    else if (/^[A-Z]\d{3}$/.test(huidig)) { q('#wl-code').value = huidig; soort = 'r'; }
     const code = () => soort === 'k' ? 'K' + q('#wl-lade').value + q('#wl-rij').value : q('#wl-code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     const toon = () => {
       d.querySelectorAll('[data-s="k"],[data-s="r"]').forEach(b => { const aan = b.dataset.s === soort; b.style.background = aan ? '#2a347c' : '#fff'; b.style.color = aan ? '#fff' : '#14181f'; b.style.border = '1px solid ' + (aan ? '#2a347c' : '#d0d5dd'); });
@@ -442,12 +449,20 @@ window.wiseLocatie = function (art) {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.s === 'k' || b.dataset.s === 'r') { if (b.dataset.s === 'k' && !magK) return; soort = b.dataset.s; toon(); if (soort === 'r') q('#wl-code').focus(); return; }
       if (b.dataset.s === 'weg') { sluit(null); return; }
+      if (b.dataset.s === 'terug') {
+        if (!confirm('De WISE-locatie wissen en terug de locatie van Exact gebruiken?')) return;
+        b.disabled = true;
+        try { const r = await window.WISE.rpc('swift_locatie_zet', { p_exact_id: art.exact_id, p_locatie: '' }); if (!r.ok) throw new Error(r.reden === 'kardex_slot' ? 'de Kardex is vergrendeld (enkel beheerders)' : r.reden); sluit({ locatie: r.locatie || '', tekst: r.tekst || '', terug: true }); }
+        catch (er) { b.disabled = false; alert('Lukte niet: ' + er.message); }
+        return;
+      }
       if (b.dataset.s === 'ok') {
         b.disabled = true;
         try {
           const r = await window.WISE.rpc('swift_locatie_zet', { p_exact_id: art.exact_id, p_locatie: code() });
           if (!r.ok) { b.disabled = false; alert(r.reden === 'heeft_locatie' ? 'Dit artikel heeft in Exact al een locatie: ' + r.locatie + '.' : r.reden === 'vorm' ? 'Die code klopt niet. Kardex: kies lade en rij. Rek: letter + 3 cijfers, bv. A211.' : r.reden === 'kardex_slot' ? 'De Kardex is vergrendeld: enkel een beheerder mag een Kardex-locatie ingeven.' : r.reden === 'geen_recht' ? 'Je mag geen locaties ingeven.' : 'Niet bewaard (' + r.reden + ').'); return; }
-          sluit({ locatie: r.locatie, tekst: r.tekst, nieuw: r.nieuw_in_exact });
+          if (r.zelfde) { sluit(null); alert('Dat is al de locatie in Exact. Er is niets veranderd.'); return; }
+          sluit({ locatie: r.locatie, tekst: r.tekst, nieuw: r.nieuw_in_exact, gewijzigd: !!r.exact_was });
         } catch (er) { b.disabled = false; alert('Bewaren lukte niet: ' + er.message); }
       }
     });
