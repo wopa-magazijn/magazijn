@@ -1,5 +1,8 @@
 // WISE-login: één keer aanmelden per toestel; daarna praat de app rechtstreeks met de database (geen n8n).
 // De publieke (anon/publishable) sleutel mag hier staan; de beveiliging zit in de database (login + rechten).
+// Eigen weergave (⚙️ Ik) zo vroeg mogelijk toepassen, zodat elke pagina meteen in het gekozen thema en de gekozen tekstgrootte opent.
+try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage.getItem('wise_tekst') || '1'; const h = document.documentElement;
+  h.style.colorScheme = th === 'licht' ? 'light' : th === 'donker' ? 'dark' : ''; h.dataset.thema = th; if (tx !== '1') h.style.zoom = tx; } catch (e) {}
 (function () {
   const SB_URL = 'https://huixfplyxwxwwluxjsdu.supabase.co';
   const SB_KEY = 'sb_publishable_Mjad2893nbrxQ-4mn_UcTw_0ZGILPxC';

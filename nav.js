@@ -218,7 +218,7 @@ window.wiseSpreek = function (o) {
     const th = lees('wise_thema', 'auto'), tx = lees('wise_tekst', '1');
     document.documentElement.style.colorScheme = th === 'licht' ? 'light' : th === 'donker' ? 'dark' : '';
     document.documentElement.dataset.thema = th;
-    document.body.style.zoom = tx === '1' ? '' : tx;
+    document.documentElement.style.zoom = tx === '1' ? '' : tx; document.body.style.zoom = '';
   }
   pas();
   const st = document.createElement('style');
