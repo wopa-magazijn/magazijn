@@ -60,3 +60,18 @@
 
 // 1/12: Walter heet nu 'Walter Opsteegh' (zelfde naam als in Beheer)
 try { if (localStorage.getItem('wopa_who') === 'Walter') { localStorage.setItem('wopa_who', 'Walter Opsteegh'); const w = document.getElementById('who'); if (w) w.value = 'Walter Opsteegh'; } } catch (e) {}
+
+// 1/12: ontgrendelcode vragen (verborgen invoer). Gebruikt bij "geboekt in Exact" terugzetten.
+window.wiseVraagCode = function (titel, uitleg) {
+  return new Promise(ok => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    d.innerHTML = '<form style="background:#fff;color:#14181f;border-radius:16px;padding:20px;width:100%;max-width:380px;font:16px/1.4 system-ui,sans-serif"><b style="font-size:19px">🔒 ' + titel + '</b><p style="margin:8px 0 12px;color:#5b6472;font-size:14px">' + (uitleg || '') + '</p><input type="password" autocomplete="off" style="width:100%;font-size:20px;padding:12px;border:2px solid #14181f;border-radius:10px;box-sizing:border-box"><div style="display:flex;gap:8px;margin-top:14px"><button type="submit" style="flex:1;min-height:48px;border:0;border-radius:10px;background:#14181f;color:#fff;font-weight:700;font-size:16px">OK</button><button type="button" style="flex:1;min-height:48px;border:1px solid #ccc;border-radius:10px;background:#fff;font-size:16px">Annuleren</button></div></form>';
+    document.body.appendChild(d);
+    const f = d.querySelector('form'), i = d.querySelector('input');
+    const klaar = v => { d.remove(); ok(v); };
+    f.addEventListener('submit', e => { e.preventDefault(); klaar(i.value); });
+    d.querySelector('button[type=button]').addEventListener('click', () => klaar(''));
+    setTimeout(() => i.focus(), 50);
+  });
+};

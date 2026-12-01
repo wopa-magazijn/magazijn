@@ -313,9 +313,10 @@ $('rlijst').addEventListener('click', async e => {
   if (b.dataset.r != null) { maakBon(bonnen[+b.dataset.r]); window.print(); return; }
   if (b.dataset.g != null) {
     const bon = bonnen[+b.dataset.g]; const aan = !bon.geboekt_exact;
-    if (!aan && !confirm('Bon #' + bon.nr + ' terugzetten op "niet geboekt"?')) return;
+    let code = '';
+    if (!aan) { if (!confirm('Bon #' + bon.nr + ' staat op geboekt in Exact. Terugzetten kan alleen met de ontgrendelcode. Verder?')) return; code = await window.wiseVraagCode('Ontgrendelcode', 'Bon #' + bon.nr + ' terugzetten op "niet geboekt".'); if (!code) return; }
     b.disabled = true;
-    try { const d = await post('magazijn-uitgifte', { actie: 'geboekt', soort: 'telling', nr: bon.nr, geboekt: aan, naam: $('who').value }); if (!d.ok) throw new Error('niet gelukt'); toast(aan ? 'Bon #' + bon.nr + ' staat op geboekt.' : 'Bon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
+    try { const d = await post('magazijn-uitgifte', { actie: 'geboekt', soort: 'telling', nr: bon.nr, geboekt: aan, naam: $('who').value, code }); if (!d.ok) { toast(d.reden === 'code_fout' ? 'Verkeerde code. De bon blijft op geboekt.' : d.reden === 'geen_code' ? 'Er is nog geen ontgrendelcode ingesteld (knop 🔒 onderaan Uitgifte).' : 'Niet gelukt' + (d.reden ? ': ' + d.reden : '') + '.'); b.disabled = false; return; } toast(aan ? 'Bon #' + bon.nr + ' staat op geboekt.' : 'Bon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
     catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
   }
 });
