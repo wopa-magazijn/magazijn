@@ -4,7 +4,7 @@
   try { k = new URLSearchParams(location.search).get('k') || localStorage.getItem('wopa_k') || ''; } catch (e) {}
   const q = k ? '?k=' + encodeURIComponent(k) : '';
   const hier = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const items = [['index.html', '🔎', 'Zoeken'], ['bestellen.html', '🛒', 'Bestellen'], ['aanvragen.html', '📥', 'Klaarzetten'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['koppelen.html', '🔗', 'Koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['exact.html', '🛠️', 'Exact'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['ontvangen.html', '📦', 'Ontvangen'], ['inkoop.html', '🛍️', 'Inkoop'], ['beheer.html', '👥', 'Beheer']];
+  const items = [['index.html', '🏠', 'Start'], ['bestellen.html', '🛒', 'Bestellen'], ['aanvragen.html', '📥', 'Klaarzetten'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['koppelen.html', '🔗', 'Koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['exact.html', '🛠️', 'Exact'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['ontvangen.html', '📦', 'Ontvangen'], ['inkoop.html', '🛍️', 'Inkoop'], ['beheer.html', '👥', 'Beheer']];
   const st = document.createElement('style');
   st.textContent = '#swnav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;padding:6px 8px;background:#2a347c;color:#fff;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
     '#swnav b{font-size:15px;letter-spacing:.5px;margin-right:auto;padding-left:4px;white-space:nowrap;flex:0 0 auto}#swnav b span{color:#93c03f}' +
@@ -359,8 +359,70 @@ window.wiseMeldingen = async function (pId, naam) {
     'html[data-beheer=nee] .alleen-beheer,html[data-team=nee] .alleen-team{display:none!important}' +
     'button:disabled{filter:grayscale(1)!important;opacity:.5!important;cursor:not-allowed!important;box-shadow:none!important}';
   document.head.appendChild(rst);
+
+  // 2/12 (rust): maximaal 4 knoppen in de balk (Start + 3 favorieten), de rest onder "☰ Meer". Favorieten vastzetten met ★.
+  const MAX_FAV = 3;
+  const standaardFav = ik => {
+    if (ik.is_technieker && !ik.mag_uitgeven) return ['bestellen.html'];
+    if (ik.is_beheerder) return ['aanvragen.html', 'werklijst.html', 'inkoop.html'];
+    if (ik.mag_inkoop) return ['inkoop.html', 'ontvangen.html', 'teboeken.html'];
+    if (ik.mag_uitgeven) return ['aanvragen.html', 'uitgifte.html', 'ontvangen.html'];
+    return [];
+  };
+  const leesFav = () => { try { const f = JSON.parse(localStorage.getItem('wise_fav') || 'null'); return Array.isArray(f) ? f : null; } catch (e) { return null; } };
+  const st3 = document.createElement('style');
+  st3.textContent = '#swmeer-pan{position:fixed;top:0;left:0;right:0;bottom:0;z-index:72;display:none;background:rgba(0,0,0,.35);font-family:"Hanken Grotesk",system-ui,sans-serif}' +
+    '#swmeer-pan>div{position:absolute;top:58px;right:8px;width:min(340px,calc(100vw - 16px));max-height:calc(100vh - 80px);overflow:auto;background:#fff;color:#14181f;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.3);padding:8px}' +
+    '#swmeer-pan .r{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-radius:12px}#swmeer-pan .r:hover{background:#f2f4f7}' +
+    '#swmeer-pan .r a{display:flex;align-items:center;gap:10px;padding:10px;color:#14181f;text-decoration:none;font-weight:700;font-size:16px}#swmeer-pan .r a i{font-style:normal;font-size:22px;width:28px;text-align:center}' +
+    '#swmeer-pan .r a .bdg{position:static;margin-left:auto}#swmeer-pan .pin{border:0;background:none;font-size:20px;cursor:pointer;color:#c4c9d2;min-height:44px}#swmeer-pan .pin.aan{color:#e8590c}' +
+    '#swmeer-pan .tip{font-size:13px;color:#5b6472;padding:6px 10px 10px;border-bottom:1px solid #e3e6ea;margin-bottom:4px}#swmeer-pan .hier a{background:rgba(147,192,63,.2);border-radius:12px}' +
+    '@media (prefers-color-scheme: dark){#swmeer-pan>div{background:#1a1e26;color:#eef1f5}#swmeer-pan .r a{color:#eef1f5}#swmeer-pan .r:hover{background:#232833}#swmeer-pan .tip{color:#a3acb9;border-color:#2a303a}}';
+  document.head.appendChild(st3);
+  const meerPan = document.createElement('div'); meerPan.id = 'swmeer-pan'; meerPan.innerHTML = '<div role="dialog" aria-label="Meer"></div>'; document.body.appendChild(meerPan);
+  meerPan.addEventListener('click', e => { if (e.target === meerPan) meerPan.style.display = 'none'; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') meerPan.style.display = 'none'; });
+  let ikC = null;
+  function meerBadge() {
+    const m = document.getElementById('swmeer'); if (!m) return;
+    const n = [...n_.querySelectorAll('a[data-f][data-meer="1"] .bdg')].reduce((t, b) => t + (Number(b.textContent) || 0), 0);
+    let bd = m.querySelector('.bdg'); if (n > 0) { if (!bd) { bd = document.createElement('i'); bd.className = 'bdg'; m.appendChild(bd); } bd.textContent = n; } else if (bd) bd.remove();
+  }
+  const n_ = document.getElementById('swnav');
+  function compact(ik) {
+    if (!ik) return; ikC = ik;
+    const alle = [...n_.querySelectorAll('a[data-f]')].filter(a => a.dataset.toegelaten === '1' || a.style.display !== 'none');
+    alle.forEach(a => a.dataset.toegelaten = '1');
+    const app = document.getElementById('swapp');
+    let meer = document.getElementById('swmeer');
+    if (alle.length + 1 <= 5) { alle.forEach(a => { a.style.display = ''; a.dataset.meer = ''; }); if (app) app.style.display = ''; if (meer) meer.style.display = 'none'; return; }
+    const fav = (leesFav() || standaardFav(ik)).filter(f => alle.some(a => a.dataset.f === f)).slice(0, MAX_FAV);
+    alle.forEach(a => { const boven = a.dataset.f === 'index.html' || fav.includes(a.dataset.f) || a.classList.contains('hier'); a.style.display = boven ? '' : 'none'; a.dataset.meer = a.dataset.f === 'index.html' || fav.includes(a.dataset.f) ? '' : '1'; });
+    if (app) app.style.display = 'none';
+    if (!meer) { meer = document.createElement('a'); meer.href = '#'; meer.id = 'swmeer'; meer.innerHTML = '<i>☰</i>Meer'; const ikk = document.getElementById('swik'); n_.insertBefore(meer, ikk); meer.addEventListener('click', e => { e.preventDefault(); toonMeer(); }); }
+    meer.style.display = '';
+    meerBadge();
+  }
+  function toonMeer() {
+    const fav = (leesFav() || standaardFav(ikC || {}));
+    const lijst = [...n_.querySelectorAll('a[data-f]')].filter(a => a.dataset.toegelaten === '1' && a.dataset.f !== 'index.html');
+    const box = meerPan.firstChild;
+    box.innerHTML = '<div class="tip">Tik ★ om een knop bovenaan vast te zetten (max ' + MAX_FAV + ').</div>' + lijst.map(a => {
+      const f = a.dataset.f, aan = fav.includes(f), bd = a.querySelector('.bdg');
+      return '<div class="r' + (a.classList.contains('hier') ? ' hier' : '') + '"><a href="' + a.getAttribute('href') + '">' + a.querySelector('i').outerHTML + '<span>' + a.textContent.replace(a.querySelector('i').textContent, '').replace(bd ? bd.textContent : '', '').trim() + '</span>' + (bd ? '<i class="bdg">' + bd.textContent + '</i>' : '') + '</a><button type="button" class="pin' + (aan ? ' aan' : '') + '" data-pin="' + f + '" aria-label="' + (aan ? 'Losmaken' : 'Vastzetten') + '">' + (aan ? '★' : '☆') + '</button></div>';
+    }).join('') + '<div class="r"><a href="#" data-app="1"><i>📲</i><span>App installeren</span></a><span></span></div>';
+    meerPan.style.display = 'block';
+  }
+  meerPan.addEventListener('click', e => {
+    const p = e.target.closest('[data-pin]');
+    if (p) { let fav = (leesFav() || standaardFav(ikC || {})).slice(); const f = p.dataset.pin;
+      if (fav.includes(f)) fav = fav.filter(x => x !== f); else { if (fav.length >= MAX_FAV) fav.shift(); fav.push(f); }
+      try { localStorage.setItem('wise_fav', JSON.stringify(fav)); } catch (er) {}
+      compact(ikC); toonMeer(); return; }
+    const ap = e.target.closest('[data-app]'); if (ap) { e.preventDefault(); meerPan.style.display = 'none'; const app = document.getElementById('swapp'); if (app) app.click(); }
+  });
   const menu = ik => { if (!ik) return;
-    const h = document.documentElement; h.dataset.afboeken = ik.mag_afboeken ? 'ja' : 'nee'; h.dataset.beheer = ik.is_beheerder ? 'ja' : 'nee'; h.dataset.team = ik.mag_uitgeven ? 'ja' : 'nee'; document.querySelectorAll('#swnav a[data-f]').forEach(a => { const f = RECHT[a.dataset.f]; a.style.display = !f || f(ik) ? '' : 'none'; if (a.dataset.f === 'inkoop.html' && !ik.mag_inkoop && ik.mag_verzoek) a.innerHTML = '<i>📝</i>Bestellijstje'; }); };
+    const h = document.documentElement; h.dataset.afboeken = ik.mag_afboeken ? 'ja' : 'nee'; h.dataset.beheer = ik.is_beheerder ? 'ja' : 'nee'; h.dataset.team = ik.mag_uitgeven ? 'ja' : 'nee'; document.querySelectorAll('#swnav a[data-f]').forEach(a => { const f = RECHT[a.dataset.f]; a.style.display = !f || f(ik) ? '' : 'none'; if (a.dataset.f === 'inkoop.html' && !ik.mag_inkoop && ik.mag_verzoek) a.innerHTML = '<i>📝</i>Bestellijstje'; }); compact(ik); };
   let ctx = null, timer = null;
   const ontgrendel = () => { try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) {} };
   document.addEventListener('pointerdown', ontgrendel, { passive: true });
@@ -377,7 +439,7 @@ window.wiseMeldingen = async function (pId, naam) {
     let m = gegeven; if (!m) { try { m = await window.WISE.rpc('swift_meldingen'); } catch (e) { return; } }
     if (!m || !m.team) return;
     const a = document.querySelector('#swnav a[data-f="aanvragen.html"]');
-    if (a) { let bd = a.querySelector('.bdg'); if (m.nieuw > 0) { if (!bd) { bd = document.createElement('i'); bd.className = 'bdg'; a.appendChild(bd); } bd.textContent = m.nieuw; } else if (bd) bd.remove(); }
+    if (a) { let bd = a.querySelector('.bdg'); if (m.nieuw > 0) { if (!bd) { bd = document.createElement('i'); bd.className = 'bdg'; a.appendChild(bd); } bd.textContent = m.nieuw; } else if (bd) bd.remove(); } meerBadge();
     if (m.printer && m.printer.probleem && m.ik_op_dienst) {
       let laatst = {}; try { laatst = JSON.parse(localStorage.getItem('wise_prnmeld') || '{}'); } catch (e) {}
       if (laatst.t !== m.printer.probleem || Date.now() - (laatst.op || 0) > 30 * 60000) {
@@ -469,3 +531,26 @@ window.wiseLocatie = function (art) {
     toon();
   });
 };
+
+// 2/12 (rust): de uitlegtekst bovenaan een pagina is handig de eerste keer, daarna ruis.
+// Eerste keer: tekst + "Begrepen ✓". Daarna ingeklapt tot een klein "ℹ️ Uitleg".
+(function () {
+  const pag = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  const sleutel = 'wise_uitleg_' + pag;
+  function doe() {
+    const p = document.querySelector('main > p.sub'); if (!p || p.dataset.uitleg) return;
+    p.dataset.uitleg = '1';
+    const st = document.createElement('style');
+    st.textContent = '.uitlegknop{border:1px solid var(--line,#e3e6ea);background:transparent;color:var(--mute,#5b6472);border-radius:99px;padding:2px 10px;font:inherit;font-size:13px;cursor:pointer;margin:0 0 10px}.uitlegok{border:0;background:none;color:var(--blauw,#2a347c);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:0 0 0 6px;text-decoration:underline}';
+    document.head.appendChild(st);
+    const knop = document.createElement('button'); knop.type = 'button'; knop.className = 'uitlegknop'; knop.textContent = 'ℹ️ Uitleg';
+    const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'uitlegok'; ok.textContent = 'Begrepen ✓';
+    p.appendChild(ok); p.parentNode.insertBefore(knop, p.nextSibling);
+    let weg = false; try { weg = localStorage.getItem(sleutel) === 'weg'; } catch (e) {}
+    const zet = w => { p.style.display = w ? 'none' : ''; knop.style.display = w ? '' : 'none'; };
+    zet(weg);
+    ok.addEventListener('click', () => { try { localStorage.setItem(sleutel, 'weg'); } catch (e) {} zet(true); });
+    knop.addEventListener('click', () => { try { localStorage.removeItem(sleutel); } catch (e) {} zet(false); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', doe); else doe();
+})();

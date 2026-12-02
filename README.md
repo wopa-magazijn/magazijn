@@ -182,3 +182,9 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - "➕ Andere leverancier…" toont eerst wie **soortgelijke artikels** (zelfde Exact-artikelgroep) levert, daarna alle andere. Niets wordt geblokkeerd.
 - Kies je een leverancier bij wie het artikel nog nooit gekocht werd: ⚠️ "nog nooit bij … gekocht – code en prijs navragen", ook in de weergave per leverancier en op de afdruk.
 - Databank: `wise_inkoop_lev()` aangepast (SQL: sql/inkoop_U.sql), geeft ook `_soortgelijk` terug.
+
+### Rust in WISE (2 december 2026)
+- **Startscherm "Vandaag"** (index.html): begroeting + alleen de taken van die persoon volgens zijn rechten, als grote kaarten (bv. Stefan: Klaarzetten 3, Leveringen verwacht 2; technieker: Materiaal bestellen). Niets te doen → "✓ Alles in orde". Rood alleen als het echt dringend is (te boeken van een vorige werkdag). Daaronder het zoekvak. Databank: `swift_vandaag()` (SQL: sql/vandaag_V.sql), 0 n8n.
+- **Menu**: maximaal Start + 3 knoppen, de rest onder "☰ Meer". In Meer zet je met ★ zelf je 3 favorieten vast (per toestel bewaard). Standaard per rol (technieker: Bestellen; magazijn: Klaarzetten/Uitgifte/Ontvangen; inkoper: Inkoop/Ontvangen/Te boeken; beheerder: Klaarzetten/Werklijst/Inkoop). Een badge (nieuwe bestelling) verschijnt op "Meer" als die knop daar zit. Wie ≤ 4 pagina's heeft (techniekers) ziet geen Meer.
+- **Uitleg bovenaan pagina's**: de eerste keer zichtbaar met "Begrepen ✓", daarna ingeklapt tot "ℹ️ Uitleg".
+- Links naar pagina's zonder recht en technische zinnen van het oude zoekscherm verwijderd.

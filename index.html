@@ -70,14 +70,32 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px}
 .loc .locw{display:inline-block;margin:0 0 0 6px;min-height:30px;padding:0 9px;border-style:solid;border-color:#c9cfe0;color:#2a347c}
 .fotolink{display:inline-block;margin:2px 0 6px;font-size:14px;font-weight:700;color:var(--blauw,#2a347c)}
 .locin{display:block;margin:6px 0;min-height:40px;border:1px dashed #b3261e;border-radius:10px;background:transparent;color:#b3261e;font:inherit;font-size:14px;font-weight:700;padding:0 12px;cursor:pointer}
+
+/* 2/12: startscherm "Vandaag" – rustig: alleen wat jij nu moet doen */
+#groet{margin:4px 0 12px}
+.kaarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:22px}
+.kaart{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card,#f6f7f9);color:var(--ink);text-decoration:none;min-height:76px}
+.kaart i{font-style:normal;font-size:30px;line-height:1}
+.kaart b{display:block;font-size:17px;line-height:1.2}.kaart span{display:block;font-size:13px;color:var(--mute,#5b6472);line-height:1.3}
+.kaart em{font-style:normal;font-size:26px;font-weight:800;color:var(--blauw,#2a347c)}
+.kaart.hoofd{border-color:#e8590c;box-shadow:inset 4px 0 0 #e8590c}
+.kaart.dringend{border-color:#c92a2a;box-shadow:inset 4px 0 0 #c92a2a}.kaart.dringend em{color:#c92a2a}
+.kaart.goed{border-color:#93c03f;box-shadow:inset 4px 0 0 #93c03f}
+.kaart.rustig{opacity:.85}
+.alrust{padding:18px;border-radius:16px;background:#eaf5dc;color:#2f6b12;font-weight:700;font-size:17px}
+@media (prefers-color-scheme: dark){.alrust{background:#1f2c14;color:#9ad46a}}
+.zkop{font-size:18px;margin:4px 0 8px;color:var(--mute,#5b6472)}
 </style>
-<script src="auth.js?v=20261202i"></script>
+<script src="auth.js?v=20261202j"></script>
 </head>
 <body>
 <main>
-<h1>Artikel zoeken</h1>
-<p class="sub">Typ, spreek in (tik 1 keer op de microfoon) of trek een foto van het etiket.</p>
-<div class="who"><label>Aangemeld als</label> <input id="who" type="hidden"><b data-swift-naam style="color:var(--ink);user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</b></div>
+<section id="vandaag" hidden>
+<h1 id="groet">Goeiedag</h1>
+<div class="kaarten" id="kaarten"></div>
+</section>
+<h2 class="zkop">🔎 Artikel zoeken</h2>
+<div class="who" style="display:none"><input id="who" type="hidden"><b data-swift-naam>aanmelden…</b></div>
 <form id="f" autocomplete="off">
 <input id="q" placeholder="bv. solis 8 kilowatt driefasig" aria-label="Wat zoek je?">
 <button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
@@ -90,8 +108,6 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px}
 <p class="gelezen" id="gel"></p>
 <div class="res" id="res"></div>
 <div id="alle"></div>
-<p class="note"><a id="ui" href="uitgifte.html">🧾 Uitgifte</a>: artikels meegeven en een bon afdrukken · <a id="ro" href="ronde.html">📸 Fotoronde</a>: veel etiketten na elkaar fotograferen en daarna koppelen · <a id="wl" href="werklijst.html">✅ Werklijst</a>: voorstellen nakijken en goedkeuren · <a id="fb" href="fotos.html">🗂️ Artikels beheren</a>: foto's, namen en categorieën (voor Frederik en Walter)</p>
-<p class="note">Exact Online wordt alleen gelezen. Wat je bevestigt, wordt bewaard in de eigen database van het magazijnsysteem.</p>
 </main>
 <div class="toast" id="toast"></div>
 <script>
@@ -101,10 +117,6 @@ if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.j
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let last = null, lastFoto = null, lastGel = '';
-$('fb').href = 'fotos.html?k=' + encodeURIComponent(K);
-$('wl').href = 'werklijst.html?k=' + encodeURIComponent(K);
-$('ro').href = 'ronde.html?k=' + encodeURIComponent(K);
-$('ui').href = 'uitgifte.html?k=' + encodeURIComponent(K);
 try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } catch (e) {}
 $('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
@@ -295,6 +307,26 @@ $('foto').addEventListener('change', async () => {
 });
 }
 </script>
-<script src="nav.js?v=20261202i"></script>
+
+<script>
+// 2/12: startscherm "Vandaag" – per persoon enkel wat nu te doen is (swift_vandaag, 0 n8n)
+(function () {
+  const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  async function vandaag() {
+    try {
+      const d = await WISE.rpc('swift_vandaag', {}); if (!d || !d.ok) return;
+      const u = Number(d.uur); const groet = u < 12 ? 'Goeiemorgen' : u < 18 ? 'Goeiemiddag' : 'Goeienavond';
+      document.getElementById('groet').textContent = groet + (d.naam ? ' ' + d.naam : '');
+      const k = d.kaarten || [];
+      document.getElementById('kaarten').innerHTML = k.length ? k.map(c => '<a class="kaart ' + e(c.soort || '') + '" href="' + e(c.link) + '"><i>' + e(c.icoon) + '</i><div><b>' + e(c.titel) + '</b><span>' + e(c.tekst) + '</span></div>' + (c.aantal != null ? '<em>' + e(c.aantal) + '</em>' : '') + '</a>').join('')
+        : '<div class="alrust">✓ Alles in orde – er wacht niets op jou.</div>';
+      document.getElementById('vandaag').hidden = false;
+    } catch (er) { /* startscherm is extra: bij een fout gewoon het zoekvak tonen */ }
+  }
+  if (window.WISE && WISE.klaar) WISE.klaar().then(vandaag).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
+})();
+</script>
+<script src="nav.js?v=20261202j"></script>
 </body>
 </html>
