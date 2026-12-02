@@ -176,3 +176,9 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - Soorten: 📍 locaties (vervangt de lijst onderaan Te boeken niet, maar toont dezelfde regels), ▥ ingeleerde barcodes, 🏷️ leveranciers waar we kochten maar die niet bij het artikel in Exact staan, 💶 kostprijs 0 (met laatste factuurprijs of terwijl er voorraad ligt), 🗂️ artikelgroep die afwijkt van ≥75% van de WISE-categorie, ❓ TODO-artikels, 👯 artikels met exact dezelfde omschrijving.
 - Per regel: wat nu in Exact staat, wat het moet worden, hoe je het in Exact doet. Knoppen ✓ Gedaan (wacht op de volgende Exact-stand; klopt het dan nog niet → ⚠️ terug op de lijst), Niet doen (komt terug als het voorstel verandert), ↩︎ Terug open. Aanvinken in bulk, kopieerknop, download als Excel (CSV).
 - WISE schrijft niets in Exact. Databank: tabel `exact_verbetering`, functies `wise_exact_verbeterpunten()`, `swift_exact_verbeteren()`, `swift_exact_verbeteren_zet(items, status)` (SQL: sql/exact_T.sql). Elke actie in het logboek.
+
+### Inkoopbon: leverancierskeuze per artikel (2 december 2026)
+- Bovenaan staan de leveranciers die het artikel echt leveren: uit Exact (★ = hoofdleverancier), facturen, **inkooporders in Exact** (nieuw) en geleerde codes – met hun code, laatste prijs, "laatst besteld" en hoe vaak.
+- "➕ Andere leverancier…" toont eerst wie **soortgelijke artikels** (zelfde Exact-artikelgroep) levert, daarna alle andere. Niets wordt geblokkeerd.
+- Kies je een leverancier bij wie het artikel nog nooit gekocht werd: ⚠️ "nog nooit bij … gekocht – code en prijs navragen", ook in de weergave per leverancier en op de afdruk.
+- Databank: `wise_inkoop_lev()` aangepast (SQL: sql/inkoop_U.sql), geeft ook `_soortgelijk` terug.

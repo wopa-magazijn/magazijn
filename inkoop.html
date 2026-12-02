@@ -40,7 +40,7 @@ h2{font-size:20px;margin:22px 0 8px;display:flex;justify-content:space-between;a
 .inv{font-size:13px;color:var(--mute)}
 .warn{font-weight:700;color:var(--roodink)}.tw{font-size:13px;font-weight:700;color:var(--geelink)}
 .r select{margin-top:6px;padding:8px;font-size:15px}
-.levs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.levs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.nieuwlev{width:100%;font-size:13px;color:var(--geelink,#6b4c00);background:var(--geelbg,#fff4d6);border-radius:8px;padding:4px 8px}.levs small{color:var(--mute)}
 .levs button{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:5px 9px;font-size:13px;cursor:pointer;text-align:left;line-height:1.3}
 .levs button.aan{border:2px solid var(--blauw);background:var(--blauwbg);color:var(--blauwink);font-weight:700}
 .levs .geen{font-size:13px;color:var(--mute)}
@@ -87,7 +87,7 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261202h"></script>
+<script src="auth.js?v=20261202i"></script>
 </head>
 <body>
 <main>
@@ -171,6 +171,7 @@ async function haalLev() {
   const ids = [...new Set(bon.regels.filter(r => r.exact_id).map(r => r.exact_id))];
   if (!ids.length) { lev = {}; return; }
   try { lev = await WISE.rpc('swift_inkoop_leveranciers', { p_ids: ids }) || {}; } catch (e) { toast('Leveranciers ophalen lukte niet: ' + e.message); }
+  soortLev = lev._soortgelijk || {}; delete lev._soortgelijk;
   bon.regels.forEach(r => { const l = lev[r.exact_id] || []; if (r.exact_id && (!r.leverancier || !l.some(x => x.leverancier === r.leverancier))) r.leverancier = l[0] ? l[0].leverancier : null; });
 }
 $('zet').addEventListener('click', () => verwerk(ontleed($('in').value), true));
@@ -241,19 +242,25 @@ $('scan').addEventListener('click', async () => {
 });
 $('nieuw').addEventListener('click', () => { if (bon.regels.length && !confirm('De huidige bon leegmaken? (Bewaarde bonnen blijven bewaard.)')) return; bon = { titel: '', regels: [] }; $('titel').value = ''; bewaar(); teken(); $('st').textContent = ''; });
 
-let levNamen = [];
+let levNamen = [], soortLev = {};
+// leverancier gekozen bij wie we dit artikel nog nooit kochten?
+const nieuweLev = r => !!(r && r.exact_id && r.leverancier && !(lev[r.exact_id] || []).some(x => x.leverancier === r.leverancier));
 function andereLev(r, i, l) {
   const gekend = new Set(l.map(x => x.leverancier)), rest = levNamen.filter(n => !gekend.has(n));
   const eigen = r.leverancier && !gekend.has(r.leverancier) ? r.leverancier : '';
   if (!rest.length && !eigen) return '';
-  return '<select data-al="' + i + '" aria-label="Andere leverancier"><option value="">' + (eigen ? '✓ ' + esc(eigen) : '➕ Andere leverancier…') + '</option>' + rest.map(n => '<option' + (n === eigen ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>';
+  const zelfde = (soortLev[r.exact_id] || []).filter(n => !gekend.has(n)).slice(0, 8), overig = rest.filter(n => !zelfde.includes(n));
+  const opt = n => '<option' + (n === eigen ? ' selected' : '') + '>' + esc(n) + '</option>';
+  return '<select data-al="' + i + '" aria-label="Andere leverancier"><option value="">' + (eigen ? '✓ ' + esc(eigen) : '➕ Andere leverancier…') + '</option>' +
+    (zelfde.length ? '<optgroup label="Leveren soortgelijke artikels">' + zelfde.map(opt).join('') + '</optgroup><optgroup label="Alle andere leveranciers">' + overig.map(opt).join('') + '</optgroup>' : overig.map(opt).join('')) + '</select>' +
+    (eigen ? '<div class="nieuwlev">⚠️ Nog nooit bij <b>' + esc(eigen) + '</b> gekocht. Vraag de juiste code en prijs na bij de leverancier.</div>' : '');
 }
 function levKnoppen(r, i) {
   if (modus === 'verzoek' || !r.exact_id) return '';
   const l = lev[r.exact_id] || [];
-  if (!l.length) return '<div class="levs"><span class="geen">Nog geen leverancier gekend voor dit artikel.</span>' + andereLev(r, i, l) + '</div>';
+  if (!l.length) return '<div class="levs"><span class="geen">Nog nooit gekocht: geen leverancier gekend voor dit artikel. Kies er een.</span>' + andereLev(r, i, l) + '</div>';
   return '<div class="levs">' + (l.length > 1 ? '<span class="geen" style="width:100%">' + l.length + ' leveranciers – tik om te kiezen:</span>' : '') + l.map(x => '<button type="button" data-lev="' + i + '" data-naam="' + esc(x.leverancier) + '" class="' + (r.leverancier === x.leverancier ? 'aan' : '') + '">' +
-    (x.hoofd ? '★ ' : '') + '<b>' + esc(x.leverancier) + '</b>' + (x.code ? ' · ' + esc(x.code) : '') + (x.laatste_prijs != null ? '<br>' + euro(x.laatste_prijs) + (x.laatste_datum ? ' (' + esc(x.laatste_datum) + ')' : '') : x.exact_prijs != null ? '<br>' + euro(x.exact_prijs) + ' (Exact)' : '') + '</button>').join('') + andereLev(r, i, l) + '</div>';
+    (x.hoofd ? '★ ' : '') + '<b>' + esc(x.leverancier) + '</b>' + (x.code ? ' · ' + esc(x.code) : '') + (x.laatste_prijs != null ? '<br>' + euro(x.laatste_prijs) + (x.laatste_datum ? ' (' + esc(x.laatste_datum) + ')' : '') : x.exact_prijs != null ? '<br>' + euro(x.exact_prijs) + ' (Exact)' : '') + (x.laatst_besteld ? '<br><small>laatst besteld ' + esc(x.laatst_besteld) + (x.keren > 1 ? ' · ' + esc(x.keren) + '×' : '') + '</small>' : '') + '</button>').join('') + andereLev(r, i, l) + '</div>';
 }
 function teken() {
   $("bonknop").style.display = bon.regels.length ? "" : "none";
@@ -261,7 +268,7 @@ function teken() {
   if (!bon.regels.length) { $('bon').innerHTML = '<p class="leeg">Nog niets op de bon.</p>'; return; }
   if (zicht === 'lev') { $('bon').innerHTML = groepen().map(g => '<div class="groep' + (g.niet ? ' niet' : '') + '"><div><span>' + esc(g.naam) + '</span><span>' + g.regels.length + '</span></div><table>' +
       g.regels.map(r => { const x = (lev[r.exact_id] || []).find(y => y.leverancier === r.leverancier) || {};
-        return '<tr><td class="a">' + esc(getal(r.aantal)) + '</td><td>' + (r.gevonden ? '<b>' + esc(r.code) + '</b> ' + esc(r.omschrijving) + (x.code && x.code !== r.code ? '<div class="cd">lev.code ' + esc(x.code) + '</div>' : '') : '<span class="warn">⚠️ niet gevonden in Exact:</span> "' + esc(r.invoer) + '"') + (r.eenheid ? '<div class="cd">' + esc(r.eenheid) + '</div>' : '') + '</td><td class="p">' + (x.laatste_prijs != null ? euro(x.laatste_prijs) : x.exact_prijs != null ? euro(x.exact_prijs) : '') + '</td></tr>'; }).join('') + '</table></div>').join(''); return; }
+        return '<tr><td class="a">' + esc(getal(r.aantal)) + '</td><td>' + (r.gevonden ? '<b>' + esc(r.code) + '</b> ' + esc(r.omschrijving) + (x.code && x.code !== r.code ? '<div class="cd">lev.code ' + esc(x.code) + '</div>' : '') + (nieuweLev(r) ? '<div class="warn">⚠️ nog nooit bij deze leverancier gekocht</div>' : '') : '<span class="warn">⚠️ niet gevonden in Exact:</span> "' + esc(r.invoer) + '"') + (r.eenheid ? '<div class="cd">' + esc(r.eenheid) + '</div>' : '') + '</td><td class="p">' + (x.laatste_prijs != null ? euro(x.laatste_prijs) : x.exact_prijs != null ? euro(x.exact_prijs) : '') + '</td></tr>'; }).join('') + '</table></div>').join(''); return; }
   $('bon').innerHTML = bon.regels.map((r, i) => '<div class="r ' + (!r.gevonden ? 'niet' : r.twijfel && !r.nagekeken ? 'twijfel' : '') + '"><div class="t">' +
     '<div class="stap"><button type="button" data-min="' + i + '" aria-label="Eén minder">−</button><input class="aantal" inputmode="decimal" data-a="' + i + '" value="' + esc(getal(r.aantal)) + '" aria-label="Aantal"><button type="button" data-plus="' + i + '" aria-label="Eén meer">+</button></div><div>' +
     (r.gevonden ? '<div class="nm">' + esc(r.omschrijving) + '</div><div class="cd">Exact-code <b>' + esc(r.code) + '</b></div>' +
@@ -312,7 +319,7 @@ function drukAf(b, levs, nr, wanneer, door) {
     '<div class="meta">' + esc(new Date(wanneer || Date.now()).toLocaleString('nl-BE', { dateStyle: 'full', timeStyle: 'short' })) + '<br>door ' + esc(door || (WISE.ik() && WISE.ik().naam) || '') + '<br>' + b.regels.length + ' regels</div></div>' +
     gr.map(g => '<div class="gr' + (g.niet ? ' niet' : '') + '"><h3>' + esc(g.naam) + ' (' + g.regels.length + ')</h3><table><tr><th style="text-align:right">Aantal</th><th>Exact-code</th><th>Omschrijving</th><th>Lev.code</th><th style="text-align:right">Prijs</th></tr>' +
       g.regels.map(r => { const x = ((levs || {})[r.exact_id] || []).find(y => y.leverancier === r.leverancier) || {};
-        return '<tr><td class="a">' + esc(getal(r.aantal)) + '</td><td>' + (r.gevonden ? '<b>' + esc(r.code) + '</b>' : '—') + '</td><td>' + (r.gevonden ? esc(r.omschrijving) : '<b>NIET GEVONDEN IN EXACT</b> – ingegeven: "' + esc(r.invoer) + '"') + (r.eenheid ? ' (' + esc(r.eenheid) + ')' : '') + '</td><td>' + esc(x.code && x.code !== r.code ? x.code : '') + '</td><td style="text-align:right">' + (x.laatste_prijs != null ? euro(x.laatste_prijs) : x.exact_prijs != null ? euro(x.exact_prijs) : '') + '</td></tr>'; }).join('') +
+        return '<tr><td class="a">' + esc(getal(r.aantal)) + '</td><td>' + (r.gevonden ? '<b>' + esc(r.code) + '</b>' : '—') + '</td><td>' + (r.gevonden ? esc(r.omschrijving) : '<b>NIET GEVONDEN IN EXACT</b> – ingegeven: "' + esc(r.invoer) + '"') + (r.eenheid ? ' (' + esc(r.eenheid) + ')' : '') + (r.exact_id && r.leverancier && !((levs || {})[r.exact_id] || []).some(y => y.leverancier === r.leverancier) ? ' <b>– NIEUWE LEVERANCIER: code/prijs navragen</b>' : '') + '</td><td>' + esc(x.code && x.code !== r.code ? x.code : '') + '</td><td style="text-align:right">' + (x.laatste_prijs != null ? euro(x.laatste_prijs) : x.exact_prijs != null ? euro(x.exact_prijs) : '') + '</td></tr>'; }).join('') +
       '</table></div>').join('') + '<div class="voet">Gemaakt met WISE by WOPA. Er is niets in Exact geschreven: maak per leverancier de inkooporder in Exact. Prijzen = laatst gekende (factuur/lijst) of uit Exact, ter info.</div>';
   window.print();
 }
@@ -449,6 +456,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261202h"></script>
+<script src="nav.js?v=20261202i"></script>
 </body>
 </html>
