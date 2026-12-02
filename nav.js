@@ -4,7 +4,7 @@
   try { k = new URLSearchParams(location.search).get('k') || localStorage.getItem('wopa_k') || ''; } catch (e) {}
   const q = k ? '?k=' + encodeURIComponent(k) : '';
   const hier = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const items = [['index.html', '🔎', 'Zoeken'], ['bestellen.html', '🛒', 'Bestellen'], ['aanvragen.html', '📥', 'Klaarzetten'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['koppelen.html', '🔗', 'Koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['ontvangen.html', '📦', 'Ontvangen'], ['inkoop.html', '🛍️', 'Inkoop'], ['beheer.html', '👥', 'Beheer']];
+  const items = [['index.html', '🔎', 'Zoeken'], ['bestellen.html', '🛒', 'Bestellen'], ['aanvragen.html', '📥', 'Klaarzetten'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['koppelen.html', '🔗', 'Koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['exact.html', '🛠️', 'Exact'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['ontvangen.html', '📦', 'Ontvangen'], ['inkoop.html', '🛍️', 'Inkoop'], ['beheer.html', '👥', 'Beheer']];
   const st = document.createElement('style');
   st.textContent = '#swnav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;padding:6px 8px;background:#2a347c;color:#fff;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
     '#swnav b{font-size:15px;letter-spacing:.5px;margin-right:auto;padding-left:4px;white-space:nowrap;flex:0 0 auto}#swnav b span{color:#93c03f}' +
@@ -352,7 +352,7 @@ window.wiseMeldingen = async function (pId, naam) {
   const RECHT = { 'bestellen.html': ik => ik.mag_aanvragen, 'aanvragen.html': ik => ik.mag_uitgeven, 'beheer.html': ik => ik.is_beheerder,
     'uitgifte.html': ik => ik.mag_uitgeven, 'telling.html': ik => ik.mag_tellen, 'teboeken.html': ik => ik.mag_uitgeven || ik.mag_afboeken,
     'ronde.html': ik => ik.mag_inleren || ik.is_beheerder, 'scanronde.html': ik => ik.mag_inleren || ik.is_beheerder, 'koppelen.html': ik => ik.mag_inleren || ik.is_beheerder,
-    'documenten.html': ik => ik.is_beheerder || ik.mag_afboeken || ik.mag_uitgeven, 'werklijst.html': ik => ik.is_beheerder || ik.mag_inleren, 'inkoop.html': ik => ik.mag_inkoop || ik.mag_verzoek, 'ontvangen.html': ik => ik.mag_ontvangen };
+    'documenten.html': ik => ik.is_beheerder || ik.mag_afboeken || ik.mag_uitgeven, 'werklijst.html': ik => ik.is_beheerder || ik.mag_inleren, 'inkoop.html': ik => ik.mag_inkoop || ik.mag_verzoek, 'ontvangen.html': ik => ik.mag_ontvangen, 'exact.html': ik => ik.mag_afboeken || ik.is_beheerder };
   // Knoppen waarvoor je geen recht hebt: verbergen (niet grijs laten staan). Uitgeschakelde knoppen zijn grijs, nooit gekleurd.
   const rst = document.createElement('style');
   rst.textContent = 'html[data-afboeken=nee] #rlijst button[data-g],html[data-afboeken=nee] #codeknop,html[data-afboeken=nee] .alleen-afboeken{display:none!important}' +

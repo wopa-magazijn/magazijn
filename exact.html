@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exact verbeteren – WISE by WOPA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a347c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--blauw:#2a347c;--groen:#93c03f;--ok:light-dark(#2f6b12,#9ad46a);--okbg:light-dark(#eaf5dc,#1f2c14);--acc:#e8590c;--geelbg:light-dark(#fff4d6,#3a3016);--geelink:light-dark(#6b4c00,#f3d98a);--roodbg:light-dark(#fde7d9,#3a2018);--roodink:light-dark(#7a2e05,#f5b896);--blauwbg:light-dark(#e8ebf7,#1e2442);--blauwink:light-dark(#2a347c,#b9c2f3)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px 16px 90px}
+.kop{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}.kop b{font-size:26px;color:var(--blauw)}.kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
+.sub{color:var(--mute);font-size:15px;margin:0 0 12px}
+button,input{font:inherit;font-size:16px}
+.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:10px 0}
+.tegel{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px 12px;cursor:pointer;text-align:left;color:var(--ink)}
+.tegel b{display:block;font-size:24px;line-height:1.1}.tegel span{font-size:13px;color:var(--mute)}
+.tegel.aan{border-color:var(--blauw);box-shadow:inset 0 0 0 2px var(--blauw)}
+.balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.balk input[type=search]{flex:1 1 220px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:46px}
+.knop{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:700;padding:0 12px;cursor:pointer}
+.knop.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.knop.blauw{background:var(--blauw);border-color:var(--blauw);color:#fff}
+.vink{font-size:14px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.uitleg{background:var(--blauwbg);color:var(--blauwink);border-radius:12px;padding:10px 12px;font-size:14px;margin:6px 0 10px}
+.item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:6px 10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:8px;align-items:start}
+.item.wacht{opacity:.65}
+.item input[type=checkbox]{width:22px;height:22px;margin-top:3px}
+.item .cd{font-size:13px;color:var(--mute);overflow-wrap:anywhere}.item .nm{font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.wijz{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;font-size:15px;margin-top:6px}
+.wijz .l{color:var(--mute);font-size:13px;padding-top:2px}.wijz .nu{text-decoration:line-through;color:var(--mute);overflow-wrap:anywhere}.wijz .info{overflow-wrap:anywhere}.wijz .wordt{font-weight:800;overflow-wrap:anywhere}
+.wijz .wordt button{margin-left:6px;min-height:28px;font-size:12px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+.uit{font-size:13px;color:var(--mute);margin-top:4px}
+.chip{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;margin-top:4px}
+.c-wacht{background:var(--geelbg);color:var(--geelink)}.c-rood{background:var(--roodbg);color:var(--roodink)}.c-soort{background:var(--blauwbg);color:var(--blauwink)}
+.acties{display:flex;flex-direction:column;gap:6px}
+@media(max-width:560px){.item{grid-template-columns:28px minmax(0,1fr)}.acties{grid-column:2;flex-direction:row;flex-wrap:wrap}}
+.vast{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px;display:none;justify-content:center;gap:8px;flex-wrap:wrap;z-index:40}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:90}
+.leeg{color:var(--mute);font-size:15px}
+.recht{background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600}
+</style>
+<script src="auth.js?v=20261202h"></script>
+</head>
+<body>
+<main>
+<div class="kop"><b>WISE</b><span>BY WOPA · EXACT VERBETEREN</span></div>
+<p class="sub">Alles wat WISE beter weet dan Exact, als takenlijst. <b>WISE past zelf niets aan in Exact</b>: jij past het aan in Exact en tikt ✓ Gedaan. Na de volgende Exact-stand controleert WISE het; klopt het, dan verdwijnt de regel vanzelf. Klopt het nog niet, dan komt hij terug.</p>
+<div id="recht" class="recht" style="display:none">Deze lijst is voor wie in Exact mag werken (recht "Afboeken in Exact" of beheerder).</div>
+<div id="werk" style="display:none">
+<div class="tegels" id="tegels"></div>
+<div class="uitleg" id="hoe"></div>
+<div class="balk"><input id="q" type="search" autocomplete="off" placeholder="Zoek op code of omschrijving"><button type="button" class="knop" id="dl">📥 Download (Excel)</button><button type="button" class="knop" id="laad">↻</button></div>
+<div class="balk"><label class="vink"><input type="checkbox" id="ookgedaan"> Toon ook wat al gedaan is</label><button type="button" class="knop" id="alles">Alles aanvinken</button><span class="vink" id="info"></span></div>
+<div id="lijst"><p class="leeg">Laden…</p></div>
+</div>
+</main>
+<div class="vast" id="vast"><button type="button" class="knop ok" id="bGedaan">✓ Gedaan (<span id="n1">0</span>)</button><button type="button" class="knop" id="bNiet">Niet doen</button><button type="button" class="knop" id="bWeg">✕</button></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3500); }
+const SOORT = {
+  locatie: ['📍', 'Locaties', 'Artikel openen in Exact → Voorraad → standaard opslaglocatie invullen.'],
+  barcode: ['▥', 'Barcodes', 'Artikel openen in Exact → veld Barcode/EAN invullen. Veel in één keer? Download en importeer de lijst.'],
+  leverancierscode: ['🏷️', 'Leveranciers', 'Artikel openen in Exact → tab Leveranciers → leverancier toevoegen met zijn artikelcode. Kijk de code even na op de factuur.'],
+  kostprijs: ['💶', 'Kostprijs', 'Artikel openen in Exact → kostprijs (standaard) invullen. Let op de eenheid: per stuk, per rol, per doos…'],
+  artikelgroep: ['🗂️', 'Artikelgroep', 'Artikel openen in Exact → artikelgroep aanpassen. Alleen als je het eens bent met het voorstel; anders "Niet doen".'],
+  todo: ['❓', 'TODO-artikels', 'Artikel met een TODO-code: geef het een echte code en naam, of zet het inactief als het niet meer gebruikt wordt.'],
+  dubbel: ['👯', 'Mogelijke dubbels', 'Twee of meer artikels met exact dezelfde omschrijving. Kijk na of het echt hetzelfde is; zo ja, voorraad overzetten en één inactief zetten. Geen dubbel? "Niet doen".']
+};
+const VERVANG = ['locatie', 'barcode', 'kostprijs', 'artikelgroep'];
+let data = [], tab = 'alles', zicht = 150;
+const sel = new Set();
+const key = i => i.soort + '|' + i.sleutel;
+function filter() {
+  const q = $('q').value.trim().toLowerCase(), ook = $('ookgedaan').checked;
+  return data.filter(i => (tab === 'alles' || i.soort === tab) && (ook || i.status !== 'wacht') && (!q || ((i.code || '') + ' ' + (i.omschrijving || '') + ' ' + (i.wordt || '')).toLowerCase().includes(q)));
+}
+function tegels() {
+  const open = data.filter(i => i.status !== 'wacht');
+  const n = s => open.filter(i => i.soort === s).length;
+  $('tegels').innerHTML = '<button type="button" class="tegel' + (tab === 'alles' ? ' aan' : '') + '" data-tab="alles"><b>' + open.length + '</b><span>Alles</span></button>' +
+    Object.keys(SOORT).filter(s => data.some(i => i.soort === s)).map(s => '<button type="button" class="tegel' + (tab === s ? ' aan' : '') + '" data-tab="' + s + '"><b>' + SOORT[s][0] + ' ' + n(s) + '</b><span>' + SOORT[s][1] + '</span></button>').join('');
+  $('hoe').innerHTML = tab === 'alles' ? 'Kies een soort om te zien hoe je het in Exact aanpast. De belangrijkste staan bovenaan.' : '<b>' + SOORT[tab][0] + ' ' + SOORT[tab][1] + ':</b> ' + esc(SOORT[tab][2]);
+}
+function teken() {
+  tegels();
+  const l = filter();
+  $('info').textContent = l.length + ' regel(s)';
+  if (!l.length) { $('lijst').innerHTML = '<p class="leeg">' + (data.length ? 'Niets meer te doen hier. 🎉' : 'Exact en WISE zijn het overal eens. 🎉') + '</p>'; balk(); return; }
+  $('lijst').innerHTML = l.slice(0, zicht).map(i => {
+    const k = key(i), s = SOORT[i.soort] || ['•', i.soort, ''];
+    const st = i.status === 'wacht' ? '<span class="chip c-wacht">✓ gedaan door ' + esc(i.gedaan_door || '?') + (i.gedaan_op ? ' (' + esc(i.gedaan_op) + ')' : '') + ' – wacht op de volgende Exact-stand</span>'
+      : i.status === 'nog_niet' ? '<span class="chip c-rood">⚠️ afgevinkt door ' + esc(i.gedaan_door || '?') + ', maar Exact is nog niet aangepast</span>' : '';
+    return '<div class="item' + (i.status === 'wacht' ? ' wacht' : '') + '"><input type="checkbox" data-k="' + esc(k) + '"' + (sel.has(k) ? ' checked' : '') + ' aria-label="Aanvinken">' +
+      '<div><div class="cd">' + (tab === 'alles' ? '<span class="chip c-soort">' + s[0] + ' ' + esc(s[1]) + '</span> ' : '') + esc(i.code) + '</div><div class="nm">' + esc(i.omschrijving) + '</div>' +
+      '<div class="wijz"><span class="l">' + (VERVANG.includes(i.soort) ? 'Nu in Exact' : 'In Exact') + '</span><span class="' + (VERVANG.includes(i.soort) ? 'nu' : 'info') + '">' + esc(i.nu) + '</span><span class="l">' + (VERVANG.includes(i.soort) ? 'Wordt' : 'Te doen') + '</span><span class="wordt">' + esc(i.wordt) + (['barcode', 'kostprijs', 'locatie', 'leverancierscode'].includes(i.soort) ? '<button type="button" data-kopie="' + esc(k) + '">kopieer</button>' : '') + '</span></div>' +
+      '<div class="uit">' + esc(i.uitleg) + '</div>' + st + '</div>' +
+      '<div class="acties">' + (i.status === 'wacht' || i.status === 'nog_niet' ? '<button type="button" class="knop" data-a="open" data-k="' + esc(k) + '">↩︎ Terug open</button>' : '') +
+      (i.status !== 'wacht' ? '<button type="button" class="knop ok" data-a="gedaan" data-k="' + esc(k) + '">✓ Gedaan</button><button type="button" class="knop" data-a="genegeerd" data-k="' + esc(k) + '">Niet doen</button>' : '') + '</div></div>';
+  }).join('') + (l.length > zicht ? '<button type="button" class="knop blauw" id="meer" style="width:100%">Toon nog ' + Math.min(150, l.length - zicht) + ' (van ' + (l.length - zicht) + ')</button>' : '');
+  balk();
+}
+function balk() { $('n1').textContent = sel.size; $('vast').style.display = sel.size ? 'flex' : 'none'; }
+async function laad() {
+  try {
+    const d = await WISE.rpc('swift_exact_verbeteren', {});
+    if (!d || !d.ok) { $('werk').style.display = 'none'; $('recht').style.display = 'block'; return; }
+    data = d.items || []; sel.clear();
+    const t = data.filter(i => i.status !== 'wacht').length;
+    document.title = (t ? '(' + t + ') ' : '') + 'Exact verbeteren – WISE by WOPA';
+    teken();
+    $('info').textContent += ' · Exact-stand van ' + (d.sync || '?');
+  } catch (e) { $('lijst').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+async function zet(keys, status) {
+  const items = keys.map(k => data.find(i => key(i) === k)).filter(Boolean).map(i => ({ soort: i.soort, sleutel: i.sleutel, waarde: i.wordt }));
+  if (!items.length) return;
+  if (status === 'genegeerd' && !confirm(items.length === 1 ? 'Dit voorstel niet doen? Het verdwijnt van de lijst (komt terug als het voorstel verandert).' : items.length + ' voorstellen niet doen?')) return;
+  try {
+    const d = await WISE.rpc('swift_exact_verbeteren_zet', { p_items: items, p_status: status });
+    if (!d || !d.ok) throw new Error('geen recht');
+    toast(status === 'gedaan' ? '✓ ' + d.aantal + ' afgevinkt. WISE controleert het na de volgende Exact-stand.' : status === 'genegeerd' ? d.aantal + ' voorstel(len) weggezet.' : 'Terug open gezet.');
+    await laad();
+  } catch (e) { toast('Lukte niet: ' + e.message); }
+}
+$('tegels').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; zicht = 150; sel.clear(); teken(); });
+$('q').addEventListener('input', () => { zicht = 150; teken(); });
+$('ookgedaan').addEventListener('change', teken);
+$('laad').addEventListener('click', laad);
+$('alles').addEventListener('click', () => { const l = filter().slice(0, zicht).filter(i => i.status !== 'wacht'); const aan = l.some(i => !sel.has(key(i))); l.forEach(i => aan ? sel.add(key(i)) : sel.delete(key(i))); teken(); });
+$('lijst').addEventListener('change', e => { const c = e.target.closest('input[type=checkbox][data-k]'); if (!c) return; c.checked ? sel.add(c.dataset.k) : sel.delete(c.dataset.k); balk(); });
+$('lijst').addEventListener('click', async e => {
+  if (e.target.id === 'meer') { zicht += 150; teken(); return; }
+  const kp = e.target.closest('[data-kopie]'); if (kp) { const i = data.find(x => key(x) === kp.dataset.kopie); let w = String(i.wordt || ''); if (i.soort === 'kostprijs') w = (w.match(/[0-9][0-9.,]*/) || [w])[0]; if (i.soort === 'leverancierscode') w = w.replace(/^[^:]*:\s*/, ''); if (i.soort === 'locatie') w = w.split(' ')[0]; try { await navigator.clipboard.writeText(w); toast('Gekopieerd: ' + w); } catch (er) { toast(w); } return; }
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  b.disabled = true; await zet([b.dataset.k], b.dataset.a); b.disabled = false;
+});
+$('bGedaan').addEventListener('click', () => zet([...sel], 'gedaan'));
+$('bNiet').addEventListener('click', () => zet([...sel], 'genegeerd'));
+$('bWeg').addEventListener('click', () => { sel.clear(); teken(); });
+$('dl').addEventListener('click', () => {
+  const l = filter(); if (!l.length) { toast('Niets om te downloaden.'); return; }
+  const cel = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rijen = [['Soort', 'Artikelcode', 'Omschrijving', 'Nu in Exact', 'Wordt', 'Uitleg', 'Status']].concat(l.map(i => [(SOORT[i.soort] || [, i.soort])[1], i.code, i.omschrijving, i.nu, i.wordt, i.uitleg, i.status === 'wacht' ? 'gedaan, wacht op Exact' : i.status === 'nog_niet' ? 'afgevinkt maar nog niet in Exact' : 'open']));
+  const csv = '﻿' + rijen.map(r => r.map(cel).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'exact-verbeteren-' + (tab === 'alles' ? 'alles' : SOORT[tab][1].toLowerCase().replace(/[^a-z]+/g, '-')) + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+});
+WISE.klaar().then(ik => { if (!(ik.mag_afboeken || ik.is_beheerder)) { $('recht').style.display = 'block'; return; } $('werk').style.display = 'block'; laad(); }).catch(e => toast(e.message));
+</script>
+<script src="nav.js?v=20261202h"></script>
+</body>
+</html>

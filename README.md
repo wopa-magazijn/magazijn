@@ -170,3 +170,9 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - Stelt Gemini een categorie voor die nog niet bestaat, dan krijgt elk voorstel nu een eigen groep "Nieuwe categorie: …" in de Werklijst.
 - Knop **✚ Maak "…" en zet aangevinkte erin**: maakt de categorie (als hoofdcategorie of onder een gekozen hoofdcategorie; bestaat er al een met dezelfde naam, dan wordt die gebruikt) en deelt de aangevinkte artikels in. Je kunt ook een bestaande categorie kiezen of afwijzen.
 - Backend: n8n-workflow bNxnsoBvplKeJMHE (werklijst), actie `nieuw`. Komt in het logboek als "nieuwe categorie uit voorstel".
+
+### 🛠️ Exact verbeteren (2 december 2026)
+- Nieuwe pagina `exact.html` (menu "🛠️ Exact", voor wie mag afboeken in Exact of beheerder is): één takenlijst met alles wat WISE beter weet dan Exact.
+- Soorten: 📍 locaties (vervangt de lijst onderaan Te boeken niet, maar toont dezelfde regels), ▥ ingeleerde barcodes, 🏷️ leveranciers waar we kochten maar die niet bij het artikel in Exact staan, 💶 kostprijs 0 (met laatste factuurprijs of terwijl er voorraad ligt), 🗂️ artikelgroep die afwijkt van ≥75% van de WISE-categorie, ❓ TODO-artikels, 👯 artikels met exact dezelfde omschrijving.
+- Per regel: wat nu in Exact staat, wat het moet worden, hoe je het in Exact doet. Knoppen ✓ Gedaan (wacht op de volgende Exact-stand; klopt het dan nog niet → ⚠️ terug op de lijst), Niet doen (komt terug als het voorstel verandert), ↩︎ Terug open. Aanvinken in bulk, kopieerknop, download als Excel (CSV).
+- WISE schrijft niets in Exact. Databank: tabel `exact_verbetering`, functies `wise_exact_verbeterpunten()`, `swift_exact_verbeteren()`, `swift_exact_verbeteren_zet(items, status)` (SQL: sql/exact_T.sql). Elke actie in het logboek.
