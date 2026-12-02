@@ -195,7 +195,7 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - Bestellingen en bonnetjes komen binnen op werkdagen 06:00–15:00 (instelling `magazijn_venster`). Daarbuiten: de volgende werkdag om 06:00 (sluitingsdagen en weekends overgeslagen).
 - Niemand van het magazijn hoeft te vliegen: wat vóór 08:00 binnenkomt, ligt voor de technieker "⏰ ten vroegste klaar om 08:00" (instelling `vroegst_klaar`, te kiezen in Beheer 07:00–10:00). Het magazijn ziet op de kaart "technieker verwacht het ten vroegste 08:00".
 - Geste: zet het magazijn het toch vroeger klaar, dan krijgt de technieker de melding "✅ staat al klaar 👍 – vroeger dan voorzien" (zonder namen in de push) en in zijn lijstje "met dank aan <naam>".
-- Afwezig melden: ⚙️ Ik → 🔔 Mijn meldingsuren → 🏖️ Verlof / afwezig (bestond al). Zijn alle klaarzetters afwezig, dan krijgen team en beheerders na 1 uur een seintje (vangnet).
+- Afwezig melden: ⚙️ Ik → 🔔 Mijn meldingsuren → 🏖️ Verlof / afwezig (bestond al). Zijn alle klaarzetters afwezig of niet op dienst, dan krijgen team en beheerders die NIET afwezig zijn na 1 uur een seintje (vangnet). Afwezig = afwezig: ook geen vangnet.
 - Staat iemand van het team op dat moment volgens zijn meldingsuren "op dienst", dan komt de bestelling meteen binnen (wachtdienst), zoals voorheen.
 - Bestelprofielen (standaard/uitgebreid/altijd) doen niets meer; de keuze is weg uit Beheer (kolom blijft in de databank).
 - Meldingen: krijgt iemand 3 of meer nieuwe bestellingen tegelijk (bv. 's ochtends na de nacht), dan 1 bundelmelding "📥 N nieuwe bestellingen (#…)" i.p.v. een rij aparte meldingen.
