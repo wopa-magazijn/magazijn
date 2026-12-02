@@ -192,8 +192,11 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 ## Bestellen 24/7 (2/12)
 
 - Techniekers kunnen **altijd** bestellen, ook 's avonds en in het weekend. Geen beloftes over wanneer het klaar is.
-- Het magazijn neemt werkdagen 06:45–15:00 bestellingen aan (instelling `magazijn_venster`, 2/12 van 05:30 naar 06:45: een leefbaar uur voor wie klaarzet). Een bestelling buiten die uren "komt binnen" op de volgende werkdag om 06:45 (sluitingsdagen en weekends worden overgeslagen). De bon print ook pas dan.
+- Bestellingen en bonnetjes komen binnen op werkdagen 06:00–15:00 (instelling `magazijn_venster`). Daarbuiten: de volgende werkdag om 06:00 (sluitingsdagen en weekends overgeslagen).
+- Niemand van het magazijn hoeft te vliegen: wat vóór 08:00 binnenkomt, ligt voor de technieker "⏰ ten vroegste klaar om 08:00" (instelling `vroegst_klaar`, te kiezen in Beheer 07:00–10:00). Het magazijn ziet op de kaart "technieker verwacht het ten vroegste 08:00".
+- Geste: zet het magazijn het toch vroeger klaar, dan krijgt de technieker de melding "✅ staat al klaar 👍 – vroeger dan voorzien" (zonder namen in de push) en in zijn lijstje "met dank aan <naam>".
+- Afwezig melden: ⚙️ Ik → 🔔 Mijn meldingsuren → 🏖️ Verlof / afwezig (bestond al). Zijn alle klaarzetters afwezig, dan krijgen team en beheerders na 1 uur een seintje (vangnet).
 - Staat iemand van het team op dat moment volgens zijn meldingsuren "op dienst", dan komt de bestelling meteen binnen (wachtdienst), zoals voorheen.
 - Bestelprofielen (standaard/uitgebreid/altijd) doen niets meer; de keuze is weg uit Beheer (kolom blijft in de databank).
 - Meldingen: krijgt iemand 3 of meer nieuwe bestellingen tegelijk (bv. 's ochtends na de nacht), dan 1 bundelmelding "📥 N nieuwe bestellingen (#…)" i.p.v. een rij aparte meldingen.
-- SQL: `bestel24_W.sql` (privé map, niet in deze repo).
+- SQL: `bestel24_W.sql` en `bestel_X.sql` (privé map, niet in deze repo).

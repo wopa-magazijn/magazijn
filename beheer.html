@@ -67,7 +67,7 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .fout{background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;font-weight:600;display:none}
 .svr{width:100%;border-collapse:collapse;font-size:14px}.svr th,.svr td{padding:5px 6px;border-bottom:1px solid var(--line,#e3e6ea);text-align:right}.svr th:first-child,.svr td:first-child{text-align:left}
 </style>
-<script src="auth.js?v=20261202l"></script>
+<script src="auth.js?v=20261202m"></script>
 </head>
 <body>
 <main>
@@ -207,7 +207,8 @@ async function laadInst() {
       (i.printer_actief ? '<p class="sub" style="margin:4px 0 6px">' + (i.printer_probleem ? '⚠️ <b>' + esc(i.printer_probleem) + '</b>' : '✅ Geen problemen') + (i.printer_gezien ? ' · laatst gezien ' + esc(new Date(i.printer_gezien).toLocaleString('nl-BE')) : '') + '</p>' : '') +
       '<div class="slnieuw" style="grid-template-columns:1fr"><button type="button" class="knop2" id="i-ps">🖨️ Printstation koppelen (toestel waar de bonprinter aan hangt)</button></div>' +
       '<label class="keuze"><span>Aantal bonnetjes</span><select id="i-kop">' + [1, 2, 3].map(n => '<option' + (i.bon_kopieen === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
-      '<p class="sub" style="margin:6px 0 0">Magazijnuren (bestellingen en bonnetjes komen binnen): weekdagen ' + esc(i.magazijn_venster) + '. Daarbuiten: de volgende werkdag om ' + esc(String(i.magazijn_venster).split('-')[0]) + '.</p>' +
+      '<label class="keuze"><span>Bestellingen ten vroegste klaar om (wat de technieker te zien krijgt)</span><select id="i-vroeg">' + ['07:00', '07:30', '08:00', '08:30', '09:00', '09:30', '10:00'].map(u => '<option' + ((i.vroegst_klaar || '08:00') === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></label>' +
+      '<p class="sub" style="margin:6px 0 0">Bestellen kan altijd. Bestellingen en bonnetjes komen binnen op werkdagen ' + esc(i.magazijn_venster) + '; daarbuiten de volgende werkdag om ' + esc(String(i.magazijn_venster).split('-')[0]) + '. Wat vóór ' + esc(i.vroegst_klaar || '08:00') + ' binnenkomt, ligt voor de technieker "ten vroegste klaar om ' + esc(i.vroegst_klaar || '08:00') + '". Zet het magazijn het vroeger klaar, dan krijgt hij een melding "vroeger klaar dan voorzien".</p>' +
       '<div id="i-kdx"></div>' +
       '<div class="kop2">Sluitingsdagen (geen werkdag)</div>' +
       (i.sluitingsdagen.length ? periodes(i.sluitingsdagen).map(p => '<div class="sl"><span><b>' + dagT(p.van) + (p.tot !== p.van ? ' t.e.m. ' + dagT(p.tot) : '') + '</b>' + (p.omschrijving ? ' · ' + esc(p.omschrijving) : '') + '</span><button type="button" data-weg="' + p.van + '" data-tot="' + p.tot + '">Weg</button></div>').join('') : '<p class="sub" style="margin:0">Nog geen sluitingsdagen.</p>') +
@@ -234,6 +235,7 @@ $('inst').addEventListener('change', async e => {
     try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'bonnen_aan', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'Bonnetjes aan.' : 'Bonnetjes uit.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
   if (e.target.id === 'i-prn') { const aan = e.target.checked; if (!confirm(aan ? 'Bonprinter aangesloten? Vanaf nu krijgt het team een melding als de printer niet bereikbaar is of een fout geeft.' : 'Bonprinter als NIET aangesloten zetten? Er komen dan geen printermeldingen meer.')) { e.target.checked = !aan; return; }
     try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'printer_actief', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'Bonprinter staat op aangesloten.' : 'Bonprinter staat op niet aangesloten.'); laadInst(); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
+  if (e.target.id === 'i-vroeg') { try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'vroegst_klaar', p_waarde: e.target.value }); toast('Ten vroegste klaar om ' + e.target.value + '.'); laadInst(); } catch (er) { toast('Lukte niet: ' + er.message); laadInst(); } }
   if (e.target.id === 'i-kop') { try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'bon_kopieen', p_waarde: e.target.value }); toast('Aantal bonnetjes: ' + e.target.value + '.'); } catch (er) { toast('Lukte niet: ' + er.message); laadInst(); } }
 });
 $('inst').addEventListener('click', async e => {
@@ -301,6 +303,6 @@ $('sv').addEventListener('click', async e => {
 laad();
 }
 </script>
-<script src="nav.js?v=20261202l"></script>
+<script src="nav.js?v=20261202m"></script>
 </body>
 </html>
