@@ -192,7 +192,7 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 ## Bestellen 24/7 (2/12)
 
 - Techniekers kunnen **altijd** bestellen, ook 's avonds en in het weekend. Geen beloftes over wanneer het klaar is.
-- Het magazijn blijft werkdagen 05:30–15:00 (instelling `magazijn_venster`). Een bestelling buiten die uren "komt binnen" op de volgende werkdag om 05:30 (sluitingsdagen en weekends worden overgeslagen). De bon print ook pas dan.
+- Het magazijn neemt werkdagen 06:45–15:00 bestellingen aan (instelling `magazijn_venster`, 2/12 van 05:30 naar 06:45: een leefbaar uur voor wie klaarzet). Een bestelling buiten die uren "komt binnen" op de volgende werkdag om 06:45 (sluitingsdagen en weekends worden overgeslagen). De bon print ook pas dan.
 - Staat iemand van het team op dat moment volgens zijn meldingsuren "op dienst", dan komt de bestelling meteen binnen (wachtdienst), zoals voorheen.
 - Bestelprofielen (standaard/uitgebreid/altijd) doen niets meer; de keuze is weg uit Beheer (kolom blijft in de databank).
 - Meldingen: krijgt iemand 3 of meer nieuwe bestellingen tegelijk (bv. 's ochtends na de nacht), dan 1 bundelmelding "📥 N nieuwe bestellingen (#…)" i.p.v. een rij aparte meldingen.
