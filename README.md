@@ -165,3 +165,8 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - Max 150 foto's per nacht; welke foto al mee is staat in `artikel_fotos.backup_drive_id` / `backup_op`. Wijzigt het pad van een foto, dan wist trigger `foto_backup_reset` die velden en gaat de foto opnieuw mee.
 - Foto's in Drive worden nooit automatisch gewist (alleen de JSON-backups ouder dan 30 dagen gaan naar de prullenbak). Elke run schrijft "foto-backup" in het logboek (gelukt/geprobeerd).
 - De oude workflow ROYr… (aparte foto-backup) blijft uit.
+
+### Werklijst: nieuwe categorie uit een voorstel (2 december 2026)
+- Stelt Gemini een categorie voor die nog niet bestaat, dan krijgt elk voorstel nu een eigen groep "Nieuwe categorie: …" in de Werklijst.
+- Knop **✚ Maak "…" en zet aangevinkte erin**: maakt de categorie (als hoofdcategorie of onder een gekozen hoofdcategorie; bestaat er al een met dezelfde naam, dan wordt die gebruikt) en deelt de aangevinkte artikels in. Je kunt ook een bestaande categorie kiezen of afwijzen.
+- Backend: n8n-workflow bNxnsoBvplKeJMHE (werklijst), actie `nieuw`. Komt in het logboek als "nieuwe categorie uit voorstel".

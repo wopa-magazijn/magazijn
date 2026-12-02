@@ -51,8 +51,8 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;backgrou
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
 .leeg{color:var(--mute);font-size:15px}
 a{color:inherit}
-</style>
-<script src="auth.js?v=20261202f"></script>
+.nieuwrij{display:flex;flex-wrap:wrap;gap:8px;width:100%}.nieuwrij .btn{flex:1 1 260px}.of{width:100%;font-size:13px;color:var(--mute)}</style>
+<script src="auth.js?v=20261202g"></script>
 </head>
 <body>
 <main>
@@ -110,11 +110,12 @@ function teken() {
   ].map(([n, t]) => '<div class="tile"><b>' + esc(n) + '</b><span>' + esc(t) + '</span></div>').join('');
   $('st').textContent = d.mag ? '' : 'Je kan kijken, maar alleen Frederik en Walter kunnen goedkeuren.';
   const opts = d.alle.map(c => '<option value="' + c.id + '">' + esc(c.pad) + '</option>').join('');
+  const hoofden = d.alle.filter(c => !c.pad.includes('›')).map(c => '<option value="' + c.id + '">Onder ' + esc(c.pad) + '</option>').join('');
   $('cats').innerHTML = d.categorie.length ? d.categorie.map((g, gi) => {
     const nieuw = g.categorie_id == null;
-    const items = g.items.map(i => '<label class="item"><input type="checkbox" data-id="' + i.id + '"' + (!nieuw && i.zekerheid !== 'laag' ? ' checked' : '') + '><span><span class="o">' + esc(i.omschrijving) + '</span>' + (i.zekerheid !== 'hoog' ? '<span class="z ' + esc(i.zekerheid) + '">' + esc(i.zekerheid) + '</span>' : '') + '<br><span class="c">' + esc(i.code) + ' · Exact: ' + esc(i.groep || '-') + (i.nieuw ? ' · voorstel: ' + esc(i.nieuw) : '') + '</span></span></label>').join('');
+    const items = g.items.map(i => '<label class="item"><input type="checkbox" data-id="' + i.id + '"' + ((nieuw ? !!g.nieuw : i.zekerheid !== 'laag') ? ' checked' : '') + '><span><span class="o">' + esc(i.omschrijving) + '</span>' + (i.zekerheid !== 'hoog' ? '<span class="z ' + esc(i.zekerheid) + '">' + esc(i.zekerheid) + '</span>' : '') + '<br><span class="c">' + esc(i.code) + ' · Exact: ' + esc(i.groep || '-') + (i.nieuw ? ' · voorstel: ' + esc(i.nieuw) : '') + '</span></span></label>').join('');
     const knoppen = d.mag ? (nieuw
-      ? '<select data-g="' + gi + '" class="naar"><option value="">Kies categorie…</option>' + opts + '</select><button class="btn acc" data-a="anders" data-g="' + gi + '">Aangevinkte daarin zetten</button>'
+      ? (g.nieuw ? '<div class="nieuwrij"><select data-g="' + gi + '" class="ouder" aria-label="Waar komt de nieuwe categorie"><option value="">Als hoofdcategorie</option>' + hoofden + '</select><button class="btn acc" data-a="nieuw" data-g="' + gi + '">✚ Maak “' + esc(g.nieuw) + '” en zet aangevinkte erin (<span class="tel">0</span>)</button></div><span class="of">of kies een bestaande:</span>' : '') + '<select data-g="' + gi + '" class="naar"><option value="">Kies bestaande categorie…</option>' + opts + '</select><button class="btn ghost" data-a="anders" data-g="' + gi + '">Daarin zetten</button><button class="btn ghost" data-a="afwijzen" data-g="' + gi + '">Afwijzen</button>'
       : '<button class="btn acc" data-a="goedkeuren" data-g="' + gi + '">Goedkeuren (<span class="tel">0</span>)</button><button class="btn ghost" data-a="afwijzen" data-g="' + gi + '">Afwijzen</button><select data-g="' + gi + '" class="naar"><option value="">Andere categorie…</option>' + opts + '</select>')
       + '<button class="btn ghost" data-a="alles" data-g="' + gi + '">Alles aan/uit</button>' : '';
     return '<details class="groep" data-g="' + gi + '"' + (open.has(g.pad) ? ' open' : '') + '><summary><span>' + esc(g.pad) + '</span><span class="n">' + esc(g.aantal) + '</span></summary>' + (knoppen ? '<div class="bar">' + knoppen + '</div>' : '') + items + '</details>';
@@ -137,12 +138,13 @@ $('cats').addEventListener('click', async e => {
   if (!ids.length) { toast('Vink eerst iets aan.'); return; }
   let actie = a, extra = {};
   if (a === 'anders') { const v = g.querySelector('.naar').value; if (!v) { toast('Kies eerst een categorie.'); return; } extra.categorie_id = Number(v); }
+  if (a === 'nieuw') { const gg = data.categorie[Number(g.dataset.g)]; extra.nieuwe_naam = gg.nieuw; const o = g.querySelector('.ouder').value; if (o) extra.ouder_id = Number(o); if (!confirm('Categorie "' + gg.nieuw + '" maken en ' + ids.length + ' artikel(s) erin zetten?')) return; }
   if (a === 'afwijzen' && !confirm(ids.length + ' voorstellen afwijzen?')) return;
   b.disabled = true;
   try {
     const r = await post('magazijn-werklijst-actie', Object.assign({ actie, ids }, extra));
     if (!r.ok) throw new Error('geen rechten');
-    toast(r.aantal + (actie === 'afwijzen' ? ' afgewezen.' : ' artikels ingedeeld.'));
+    toast(actie === 'nieuw' ? 'Categorie "' + extra.nieuwe_naam + '" klaar, ' + r.aantal + ' artikel(s) erin gezet.' : r.aantal + (actie === 'afwijzen' ? ' afgewezen.' : ' artikels ingedeeld.'));
     await laad();
   } catch (err) { toast('Lukte niet: ' + err.message); b.disabled = false; }
 });
@@ -357,6 +359,6 @@ async function laad() {
 }
 laad();
 </script>
-<script src="nav.js?v=20261202f"></script>
+<script src="nav.js?v=20261202g"></script>
 </body>
 </html>
