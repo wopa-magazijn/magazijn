@@ -200,3 +200,11 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - Bestelprofielen (standaard/uitgebreid/altijd) doen niets meer; de keuze is weg uit Beheer (kolom blijft in de databank).
 - Meldingen: krijgt iemand 3 of meer nieuwe bestellingen tegelijk (bv. 's ochtends na de nacht), dan 1 bundelmelding "📥 N nieuwe bestellingen (#…)" i.p.v. een rij aparte meldingen.
 - SQL: `bestel24_W.sql` en `bestel_X.sql` (privé map, niet in deze repo).
+
+## Rollen opgekuist: Bureau → recht "Voorraad zien" (2/12)
+
+- De schakelaar "🏢 Bureau" deed eigenlijk maar één ding: voorraad en locatie tonen. Dat is nu een gewoon recht: **👀 Voorraad zien** (kolom `mag_voorraad_zien`). Wie Bureau was, kreeg het automatisch; niemand verloor iets.
+- De groepen in Beheer worden afgeleid uit wat iemand mag (niet meer apart aangeduid): 👑 Beheerders (beheerder) · 📦 Magazijn (mag uitgeven) · 🔧 Techniekers (technieker) · 🏢 Bureau (actief, geen technieker, geen magazijn) · ⏸️ Niet actief.
+- "Rechten per groep" werkt op dezelfde groepen. Nieuwe persoon: vinkje "👀 Voorraad zien" i.p.v. "Bureau".
+- De kolom `is_bureau` blijft in de databank (niet gewist), maar stuurt niets meer. SQL: `rollen_Z.sql` (privé map).
+- Ook: An Peumans voorlopig geen klaarzetter (blijft beheerder); vangnet slaat afwezigen over (`vangnet_Y.sql`).

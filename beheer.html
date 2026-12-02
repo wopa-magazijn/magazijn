@@ -67,7 +67,7 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .fout{background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;font-weight:600;display:none}
 .svr{width:100%;border-collapse:collapse;font-size:14px}.svr th,.svr td{padding:5px 6px;border-bottom:1px solid var(--line,#e3e6ea);text-align:right}.svr th:first-child,.svr td:first-child{text-align:left}
 </style>
-<script src="auth.js?v=20261202m"></script>
+<script src="auth.js?v=20261202n"></script>
 </head>
 <body>
 <main>
@@ -82,12 +82,12 @@ Aanmelden kan pas als de persoon in Supabase als gebruiker bestaat, met hetzelfd
 <details class="groep" id="sgroep"><summary>🛡️ Anti-speelvogel<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sv"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="rgroep"><summary>👥 Rechten per groep<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
 <p class="sub" style="margin:0 0 8px">Zet één recht in één keer aan of uit voor iedereen van een groep. Daarna kan je per persoon nog uitzonderingen maken.</p>
-<label class="keuze"><span>Groep</span><select id="rg-g"><option value="beheerders">👑 Beheerders</option><option value="bureau">🏢 Bureau</option><option value="techniekers">🔧 Techniekers</option><option value="magazijn">🧾 Team magazijn (Uitgeven)</option><option value="iedereen">Iedereen (actief)</option></select></label>
+<label class="keuze"><span>Groep</span><select id="rg-g"><option value="beheerders">👑 Beheerders</option><option value="magazijn">📦 Magazijn (mag uitgeven)</option><option value="techniekers">🔧 Techniekers</option><option value="bureau">🏢 Bureau (geen technieker, geen magazijn)</option><option value="iedereen">Iedereen (actief)</option></select></label>
 <label class="keuze"><span>Recht</span><select id="rg-r"></select></label>
 <div class="slnieuw" style="grid-template-columns:1fr 1fr"><button type="button" class="knop2" id="rg-aan">✅ Aan voor de groep</button><button type="button" class="knop2" id="rg-uit">⛔ Uit voor de groep</button></div></div></details>
 <details class="groep" id="nieuwgroep"><summary>➕ Nieuwe persoon<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary>
 <form id="nform" class="nieuw"><input name="n" placeholder="Voornaam Achternaam" required>
-<div class="r"><label class="tg" style="flex:1"><span>🔧 Technieker</span><input type="checkbox" name="t" checked></label><label class="tg" style="flex:1"><span>🏢 Bureau</span><input type="checkbox" name="b"></label></div>
+<div class="r"><label class="tg" style="flex:1"><span>🔧 Technieker</span><input type="checkbox" name="t" checked></label><label class="tg" style="flex:1"><span>👀 Voorraad zien</span><input type="checkbox" name="b"></label></div>
 <button>Toevoegen</button>
 <p class="sub" style="margin:0">Standaard mag een nieuwe persoon alleen materiaal aanvragen. Extra rechten zet je daarna aan.</p></form></details>
 </main>
@@ -97,13 +97,15 @@ Aanmelden kan pas als de persoon in Supabase als gebruiker bestaat, met hetzelfd
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3000); }
-const ROLLEN = [['is_bureau', '🏢 Bureau'], ['is_technieker', '🔧 Technieker'], ['actief', '✅ Actief']];
-const RECHTEN = [['mag_aanvragen', '🧰 Aanvragen'], ['mag_uitgeven', '🧾 Uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['mag_afboeken_exact', '📋 Afboeken in Exact'], ['mag_inkoopbon', '🛍️ Inkoopbon (inkoper)'], ['mag_bestelverzoek', '📝 Bestelverzoek'], ['is_beheerder', '👑 Beheerder']];
+const ROLLEN = [['is_technieker', '🔧 Technieker'], ['actief', '✅ Actief']];
+const RECHTEN = [['mag_aanvragen', '🧰 Aanvragen'], ['mag_voorraad_zien', '👀 Voorraad zien'], ['mag_uitgeven', '🧾 Uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['mag_afboeken_exact', '📋 Afboeken in Exact'], ['mag_inkoopbon', '🛍️ Inkoopbon (inkoper)'], ['mag_bestelverzoek', '📝 Bestelverzoek'], ['is_beheerder', '👑 Beheerder']];
 const GROEPEN = [
+  // 2/12: groepen volgen uit wat iemand mag (niet apart aanduiden), zo staat niemand "verkeerd"
   ['👑 Beheerders', g => g.actief && g.is_beheerder, true],
-  ['🏢 Bureau', g => g.actief && !g.is_beheerder && g.is_bureau, true],
-  ['🔧 Techniekers', g => g.actief && !g.is_beheerder && !g.is_bureau && g.is_technieker, false],
-  ['⏸️ Niet actief', g => !g.actief || (!g.is_beheerder && !g.is_bureau && !g.is_technieker), false]];
+  ['📦 Magazijn', g => g.actief && !g.is_beheerder && g.mag_uitgeven, true],
+  ['🔧 Techniekers', g => g.actief && !g.is_beheerder && !g.mag_uitgeven && g.is_technieker, false],
+  ['🏢 Bureau', g => g.actief && !g.is_beheerder && !g.mag_uitgeven && !g.is_technieker, true],
+  ['⏸️ Niet actief', g => !g.actief, false]];
 let lijst = [];
 const openP = new Set(), openG = new Set(GROEPEN.filter(x => x[2]).map(x => x[0]));
 async function laad() {
@@ -303,6 +305,6 @@ $('sv').addEventListener('click', async e => {
 laad();
 }
 </script>
-<script src="nav.js?v=20261202m"></script>
+<script src="nav.js?v=20261202n"></script>
 </body>
 </html>
