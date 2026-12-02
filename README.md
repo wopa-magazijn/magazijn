@@ -154,3 +154,8 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - Functies: `swift_bestelverzoek_bewaar/_mijn/_lijst/_zet/_annuleer`, `swift_ontvangen_lijst/_zet/_annuleer`, `swift_ontvangst_te_boeken`, `wise_ontvangst_match`, `wise_verzoek_status`.
 
 **Fixes 2/12:** foto's laden in Koppelen (leesregel via `wise_actief_lid()`), team-code automatisch na login (nieuwe pc), Koppelen: zoeken terwijl je typt + Terug sluit enkel de foto.
+
+### Layout-nazicht 2 december 2026
+- Menubalk (nav.js) loopt nu netjes over twee regels op tablet/laptop (640–1280 px); "WISE by WOPA" en de menu-items kunnen niet meer over elkaar schuiven, de pagina wordt niet meer breder dan het scherm.
+- Paginakoppen (`.kop`) mogen afbreken op smalle gsm's (360 px) zodat titel en label niet meer buiten beeld lopen.
+- Gecontroleerd met een automatische overlap-test op 360, 390, 820 en 1366 px voor alle pagina's en rollen.

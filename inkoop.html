@@ -14,7 +14,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
 main{max-width:900px;margin:0 auto;padding:16px 16px 60px}
-.kop{display:flex;align-items:center;gap:10px;margin-bottom:6px}.kop b{font-size:26px;color:var(--blauw)}.kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
+.kop{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}.kop b{font-size:26px;color:var(--blauw)}.kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
 .sub{color:var(--mute);font-size:15px;margin:0 0 12px}
 button,input,textarea,select{font:inherit;font-size:16px}
 textarea,input[type=text],select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
@@ -87,7 +87,7 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261202d"></script>
+<script src="auth.js?v=20261202e"></script>
 </head>
 <body>
 <main>
@@ -449,6 +449,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261202d"></script>
+<script src="nav.js?v=20261202e"></script>
 </body>
 </html>

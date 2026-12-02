@@ -14,7 +14,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
 main{max-width:980px;margin:0 auto;padding:16px 16px 60px}
-.kop{display:flex;align-items:center;gap:10px;margin-bottom:6px}.kop b{font-size:26px;color:var(--blauw)}.kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
+.kop{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}.kop b{font-size:26px;color:var(--blauw)}.kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
 .sub{color:var(--mute);font-size:15px;margin:0 0 12px}
 button,input{font:inherit;font-size:16px}
 .zoek{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:6px}
@@ -45,7 +45,7 @@ button,input{font:inherit;font-size:16px}
 .leeg{color:var(--mute);font-size:15px}
 .recht{background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600}
 </style>
-<script src="auth.js?v=20261202d"></script>
+<script src="auth.js?v=20261202e"></script>
 </head>
 <body>
 <main>
@@ -153,6 +153,6 @@ $('scan').addEventListener('click', async () => {
 WISE.klaar().then(ik => { if (!ik.mag_ontvangen) { $('recht').style.display = 'block'; return; } $('werk').style.display = 'block'; laad(); }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261202d"></script>
+<script src="nav.js?v=20261202e"></script>
 </body>
 </html>
