@@ -54,7 +54,7 @@ a{color:inherit}
 :root{--ok:light-dark(#1f7a3d,#5fd38a)}
 .v button.n{background:var(--acc)}
 </style>
-<script src="auth.js?v=20261201v"></script>
+<script src="auth.js?v=20261202a"></script>
 </head>
 <body>
 <main>
@@ -67,7 +67,7 @@ a{color:inherit}
 <div class="grid" id="lijst"><p class="leeg">Even laden…</p></div>
 </div>
 </main>
-<div class="zoom" id="zoom"><img alt="Foto groot"></div>
+<div class="zoom" id="zoom"><img alt="Foto groot"><span style="position:fixed;top:14px;right:16px;background:#fff;color:#111;border-radius:22px;padding:10px 16px;font-weight:700;font-size:16px">✕ Sluiten</span></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 {
@@ -102,14 +102,33 @@ async function laad() {
 function teken() {
   $('teller').innerHTML = '<b>' + fotos.length + '</b>&nbsp;foto\'s te koppelen' + (fotos.length >= 150 ? ' (de eerste 150)' : '');
   $('lijst').innerHTML = fotos.length ? fotos.map(f => {
-    const vs = (f.voorstellen || []).map((r, i) => '<div class="v"><span><span class="o">' + esc(r.omschrijving) + '</span><br><span class="c">' + esc(r.code) + (r.zekerheid ? ' · ' + esc(r.zekerheid) + '% zeker' : '') + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</span></span><button class="' + (i === 0 ? 'n' : '') + '" data-a="kies" data-id="' + f.id + '" data-i="' + i + '">Dit is het</button></div>').join('');
+    const vs = vsHtml(f);
     const info = [f.wat ? 'Dit lijkt: ' + f.wat : '', f.gelezen ? 'Gelezen: ' + f.gelezen : ''].filter(Boolean).join(' · ');
-    return '<div class="pk" id="f' + f.id + '"><img src="' + esc(f.url || '') + '" alt="Foto" loading="lazy" data-a="zoom"><div class="in"><div class="st">' + (vs ? 'Welk artikel is dit?' : 'Niets herkend, zoek zelf') + '</div><div class="gel">' + esc(info) + '</div><div class="gel">' + esc((f.door || '') + (f.tijd ? ' · ' + f.tijd : '')) + '</div>' + vs +
+    return '<div class="pk" id="f' + f.id + '"><img src="' + esc(f.url || '') + '" alt="Foto" loading="lazy" data-a="zoom"><div class="in"><div class="st">' + ((f.voorstellen || []).length ? 'Welk artikel is dit?' : 'Niets herkend, zoek zelf') + '</div><div class="gel">' + esc(info) + '</div><div class="gel">' + esc((f.door || '') + (f.tijd ? ' · ' + f.tijd : '')) + '</div><div data-vs="' + f.id + '" style="display:grid;gap:6px">' + vs + '</div>' +
       (f.gekoppeld && f.gekoppeld.length ? '<div class="gel" style="color:var(--ok);font-weight:700">✓ Gekoppeld: ' + esc(f.gekoppeld.join(', ')) + '</div>' : '') +
       '<label class="gel" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-meer="' + f.id + '"' + (f.meer ? ' checked' : '') + ' style="width:20px;height:20px">Meerdere artikels op deze foto</label>' +
-      '<form class="rij" data-id="' + f.id + '"><input placeholder="Ander artikel zoeken (naam of code)" value="' + esc(f.zelf || '') + '"><button>Zoeken</button></form><div class="acts">' + (f.gekoppeld && f.gekoppeld.length ? '<button data-a="klaar" data-id="' + f.id + '" style="background:var(--ok);color:#fff;border:0;font-weight:700">✓ Klaar met deze foto</button>' : '') + '<button data-a="wis" data-id="' + f.id + '">' + (f.gekoppeld && f.gekoppeld.length ? 'Verbergen' : 'Overslaan en wissen') + '</button></div></div></div>';
+      '<form class="rij" data-id="' + f.id + '"><input type="search" autocomplete="off" placeholder="Ander artikel zoeken – typ naam of code" value="' + esc(f.zelf || '') + '"><button>Zoeken</button></form><div class="acts">' + (f.gekoppeld && f.gekoppeld.length ? '<button data-a="klaar" data-id="' + f.id + '" style="background:var(--ok);color:#fff;border:0;font-weight:700">✓ Klaar met deze foto</button>' : '') + '<button data-a="wis" data-id="' + f.id + '">' + (f.gekoppeld && f.gekoppeld.length ? 'Verbergen' : 'Overslaan en wissen') + '</button></div></div></div>';
   }).join('') : '<p class="leeg">Alles is gekoppeld 🎉 Nieuwe foto\'s van de fotoronde verschijnen hier als je op Vernieuwen tikt.</p>';
 }
+function vsHtml(f) {
+  return (f.voorstellen || []).map((r, i) => '<div class="v"><span><span class="o">' + esc(r.omschrijving) + '</span><br><span class="c">' + esc(r.code) + (r.zekerheid ? ' · ' + esc(r.zekerheid) + '% zeker' : '') + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</span></span><button class="' + (i === 0 ? 'n' : '') + '" data-a="kies" data-id="' + f.id + '" data-i="' + i + '">Dit is het</button></div>').join('') || (f.zelf ? '<div class="gel">Niets gevonden voor "' + esc(f.zelf) + '".</div>' : '');
+}
+function tekenVs(f) { const el = document.querySelector('[data-vs="' + f.id + '"]'); if (!el) return; el.innerHTML = vsHtml(f); const st = el.parentNode.querySelector('.st'); if (st) st.textContent = (f.voorstellen || []).length ? 'Welk artikel is dit?' : 'Niets herkend, zoek zelf'; }
+// zoeken terwijl je typt; enkel de voorstellen van die foto worden vernieuwd, je blijft gewoon in het vak typen
+const zoekT = {}, zoekNr = {};
+async function zoekNu(f, q) {
+  const nr = (zoekNr[f.id] = (zoekNr[f.id] || 0) + 1);
+  try { const z = await rpc('swift_zoek', { p_q: q }); if (nr !== zoekNr[f.id]) return; f.voorstellen = ((z && z.resultaten) || []).slice(0, 8); f.zelf = q; tekenVs(f); }
+  catch (err) { if (nr === zoekNr[f.id]) toast('Zoeken lukte niet: ' + err.message); }
+}
+$('lijst').addEventListener('input', e => {
+  const form = e.target.closest('form.rij'); if (!form) return;
+  const f = fotos.find(x => x.id === form.dataset.id); if (!f) return;
+  const q = e.target.value.trim(); clearTimeout(zoekT[f.id]);
+  if (q.length < 2) { if (!q && f.orig) { f.voorstellen = f.orig; f.zelf = ''; tekenVs(f); } return; }
+  if (!f.orig) f.orig = f.voorstellen || [];
+  zoekT[f.id] = setTimeout(() => zoekNu(f, q), 300);
+});
 function herteken() { const y = window.scrollY; teken(); window.scrollTo(0, y); }
 function weg(id) { fotos = fotos.filter(x => x.id !== id); const el = $('f' + id); if (el) el.remove(); $('teller').innerHTML = '<b>' + fotos.length + '</b>&nbsp;foto\'s te koppelen'; if (!fotos.length) teken(); }
 $('lijst').addEventListener('change', e => { const id = e.target.dataset && e.target.dataset.meer; if (!id) return; const f = fotos.find(x => x.id === id); if (f) f.meer = e.target.checked; });
@@ -118,13 +137,12 @@ $('lijst').addEventListener('submit', async e => {
   const form = e.target, id = form.dataset.id, q = form.querySelector('input').value.trim();
   if (q.length < 2) return;
   const f = fotos.find(x => x.id === id); if (!f) return;
-  const bt = form.querySelector('button'); bt.disabled = true;
-  try { const z = await rpc('swift_zoek', { p_q: q }); f.voorstellen = ((z && z.resultaten) || []).slice(0, 8); f.zelf = q; herteken(); if (!f.voorstellen.length) toast('Niets gevonden voor "' + q + '".'); }
-  catch (err) { bt.disabled = false; toast('Zoeken lukte niet: ' + err.message); }
+  clearTimeout(zoekT[f.id]); if (!f.orig) f.orig = f.voorstellen || [];
+  await zoekNu(f, q);
 });
 $('lijst').addEventListener('click', async e => {
   const t = e.target;
-  if (t.dataset && t.dataset.a === 'zoom') { $('zoom').querySelector('img').src = t.src; $('zoom').style.display = 'flex'; return; }
+  if (t.dataset && t.dataset.a === 'zoom') { zoomOpen(t.src); return; }
   const b = t.closest('button[data-a]'); if (!b) return;
   const id = b.dataset.id; const f = fotos.find(x => x.id === id); if (!f) return;
   if (b.dataset.a === 'klaar' || (b.dataset.a === 'wis' && f.gekoppeld && f.gekoppeld.length)) {
@@ -149,11 +167,17 @@ $('lijst').addEventListener('click', async e => {
     else { weg(id); toast((d && d.inleren ? 'Gekoppeld aan ' : 'Voorstel genoteerd voor ') + r.code + '.'); }
   } catch (err) { kaart.querySelectorAll('button').forEach(x => x.disabled = false); b.textContent = 'Dit is het'; toast('Koppelen lukte niet: ' + err.message); }
 });
-$('zoom').addEventListener('click', () => $('zoom').style.display = 'none');
+// groot bekijken: Terug (gsm of browser), Esc of een tik sluit enkel de foto – je blijft op deze pagina
+function zoomOpen(src) { $('zoom').querySelector('img').src = src; $('zoom').style.display = 'flex'; try { history.pushState({ zoom: 1 }, ''); } catch (e) {} }
+function zoomDicht(viaTerug) { if ($('zoom').style.display !== 'flex') return; $('zoom').style.display = 'none'; if (!viaTerug && history.state && history.state.zoom) history.back(); }
+$('zoom').addEventListener('click', () => zoomDicht(false));
+window.addEventListener('popstate', () => zoomDicht(true));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') zoomDicht(false); });
+
 $('laad').addEventListener('click', laad);
 window.addEventListener('load', start);
 }
 </script>
-<script src="nav.js?v=20261201v"></script>
+<script src="nav.js?v=20261202a"></script>
 </body>
 </html>

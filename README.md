@@ -117,6 +117,7 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - **Wegen (loginversie)**: tabel `artikel_gewicht` met de rpc's `swift_gewicht` en `swift_gewicht_bewaar`.
 - **Rechten**: geen enkele `swift_`- of `wise_`-functie kan door `anon` uitgevoerd worden, behalve (sinds 1/12 avond) `swift_wachtwoord_herstel` (met herstelcode + pogingenrem) en de printstation-functies `swift_ps_ophalen`, `swift_ps_klaar`, `swift_ps_hartslag` (alleen met de printstation-sleutel; in de database staat enkel een sha256-hash).
 - **Foto's lezen (opslag `artikel-fotos`)**: de leesregel op de opslag gebruikt de functie `wise_actief_lid()` (security definer) in plaats van de tabel `gebruikers` rechtstreeks, want ingelogde gebruikers hebben geen tabelrechten. Fix 2/12: "Foto's koppelen" gaf `permission denied for table gebruikers`. Getest: actief lid ziet de foto's, onbekend/anon ziet 0.
+- **Team-code voor de oude pagina's** (werklijst, fotos, ronde, scanronde, telling, uitgifte, documenten): staat niet meer in links of code. Wie ingelogd is, krijgt ze via `swift_k()` (alleen actieve gebruikers, waarde in `wise_instelling` → `oude_paginas_k`) en `auth.js` bewaart ze op het toestel; bij afmelden wordt ze gewist. Fix 2/12: op een nieuwe pc toonde de werklijst niets (code ontbrak).
 
 
 ## Wijzigingen 1 december 2026 (avond)

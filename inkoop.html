@@ -72,7 +72,7 @@ h2{font-size:20px;margin:22px 0 8px;display:flex;justify-content:space-between;a
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261201v"></script>
+<script src="auth.js?v=20261202a"></script>
 </head>
 <body>
 <main>
@@ -331,6 +331,6 @@ WISE.klaar().then(ik => { if (bon.van && ik && bon.van !== ik.id) { bon = { tite
   if (!ik.mag_inkoop) { $('recht').style.display = 'block'; $('werk').style.display = 'none'; $('lijst').innerHTML = ''; return; } laadLijst(); WISE.rpc('swift_inkoop_levnamen', {}).then(n => { levNamen = Array.isArray(n) ? n : []; if (bon.regels.length) teken(); }).catch(() => {}); if (bon.regels.length) haalLev().then(teken); else teken(); }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261201v"></script>
+<script src="nav.js?v=20261202a"></script>
 </body>
 </html>

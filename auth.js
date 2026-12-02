@@ -71,7 +71,19 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
   }
   function toonLogin(msg) { const o = scherm(); o.classList.remove('h'); const ff = o.querySelector('.f'); ff.className = 'f'; ff.textContent = msg || ''; o.style.display = 'flex'; setTimeout(() => { const i = o.querySelector('input'); if (i) i.focus(); }, 50); }
   async function rpcRuw(fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; }
-  function toonNaam() { document.querySelectorAll('[data-swift-naam]').forEach(el => el.textContent = ik ? ik.naam : ''); document.dispatchEvent(new CustomEvent('swift-ik', { detail: ik })); }
+  function toonNaam() { document.querySelectorAll('[data-swift-naam]').forEach(el => el.textContent = ik ? ik.naam : ''); document.dispatchEvent(new CustomEvent('swift-ik', { detail: ik })); if (ik) kZorg(); }
+  // Oude n8n-pagina's (werklijst, fotos, ronde, ...) hebben de team-code nodig. Ingelogd? Dan haalt WISE die zelf op,
+  // zodat je op een nieuwe pc/gsm niets moet invullen. De code staat nergens in de app-code; alleen een actieve gebruiker krijgt ze.
+  const OUD = /(^|\/)(index\.html)?$|werklijst|fotos|ronde|scanronde|telling|uitgifte|documenten|teboeken/;
+  async function kZorg() {
+    let heb = ''; try { heb = localStorage.getItem('wopa_k') || ''; } catch (e) { return; }
+    if (heb) return;
+    try {
+      const k = await rpcRuw('swift_k'); if (!k) return;
+      localStorage.setItem('wopa_k', k);
+      if (OUD.test(location.pathname) && !new URLSearchParams(location.search).get('k') && !sessionStorage.getItem('wopa_k_herlaad')) { sessionStorage.setItem('wopa_k_herlaad', '1'); location.reload(); }
+    } catch (e) {}
+  }
 
   function klaar() {
     if (klaarBelofte) return klaarBelofte;
@@ -99,6 +111,8 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
       try { return await rpcRuw(fn, args); }
       catch (e) { if (/JWT|token|geen toegang/i.test(e.message)) { ik = null; klaarBelofte = null; toonLogin('Je sessie is verlopen. Meld je opnieuw aan.'); } throw e; }
     },
-    async afmelden() { try { await klaar(); await sb.auth.signOut(); } catch (e) {} ik = null; klaarBelofte = null; toonNaam(); toonLogin('Je bent afgemeld.'); }
+    async afmelden() { try { await klaar(); await sb.auth.signOut(); } catch (e) {} ik = null; klaarBelofte = null; try { localStorage.removeItem('wopa_k'); sessionStorage.removeItem('wopa_k_herlaad'); } catch (e) {} toonNaam(); toonLogin('Je bent afgemeld.'); }
   };
+  // geen team-code op dit toestel? meteen aanmelden/ophalen
+  try { if (!localStorage.getItem('wopa_k')) { const go = () => klaar().catch(() => {}); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); } } catch (e) {}
 })();
