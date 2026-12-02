@@ -188,3 +188,12 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - **Menu**: maximaal Start + 4 knoppen, de rest onder "☰ Meer". In Meer zet je met ★ zelf je 4 favorieten vast (een 5de vervangt de oudste) (per toestel bewaard). Standaard per rol (technieker: Bestellen; magazijn: Klaarzetten/Uitgifte/Ontvangen; inkoper: Inkoop/Ontvangen/Te boeken; beheerder: Klaarzetten/Werklijst/Inkoop). Een badge (nieuwe bestelling) verschijnt op "Meer" als die knop daar zit. Wie ≤ 5 pagina's heeft (techniekers) ziet geen Meer. Op een gsm delen alle knoppen 1 rij (lange namen krijgen iets meer plaats).
 - **Uitleg bovenaan pagina's**: de eerste keer zichtbaar met "Begrepen ✓", daarna ingeklapt tot "ℹ️ Uitleg".
 - Links naar pagina's zonder recht en technische zinnen van het oude zoekscherm verwijderd.
+
+## Bestellen 24/7 (2/12)
+
+- Techniekers kunnen **altijd** bestellen, ook 's avonds en in het weekend. Geen beloftes over wanneer het klaar is.
+- Het magazijn blijft werkdagen 05:30–15:00 (instelling `magazijn_venster`). Een bestelling buiten die uren "komt binnen" op de volgende werkdag om 05:30 (sluitingsdagen en weekends worden overgeslagen). De bon print ook pas dan.
+- Staat iemand van het team op dat moment volgens zijn meldingsuren "op dienst", dan komt de bestelling meteen binnen (wachtdienst), zoals voorheen.
+- Bestelprofielen (standaard/uitgebreid/altijd) doen niets meer; de keuze is weg uit Beheer (kolom blijft in de databank).
+- Meldingen: krijgt iemand 3 of meer nieuwe bestellingen tegelijk (bv. 's ochtends na de nacht), dan 1 bundelmelding "📥 N nieuwe bestellingen (#…)" i.p.v. een rij aparte meldingen.
+- SQL: `bestel24_W.sql` (privé map, niet in deze repo).

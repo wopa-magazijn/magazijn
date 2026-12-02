@@ -74,7 +74,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 #bijbalk{display:none;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--geelbg);color:var(--geelink);font-weight:700;font-size:15px}
 #bijbalk button{margin-left:8px;min-height:36px;border:0;border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer}
 </style>
-<script src="auth.js?v=20261202k"></script>
+<script src="auth.js?v=20261202l"></script>
 </head>
 <body>
 <main>
@@ -213,7 +213,7 @@ $('scan').addEventListener('click', async () => { const c = await window.wiseSca
 let info = null;
 function tekenVenster() {
   const el = $('venster'); if (!info) return;
-  const v = info.venster_vandaag ? info.venster_vandaag.replace('-', ' tot ') : null;
+  const v = info.venster_vandaag && info.venster_vandaag !== '00:00-24:00' ? info.venster_vandaag.replace('-', ' tot ') : null;
   if (!info.open) {
     el.className = 'band dicht';
     el.innerHTML = '🔒 Bestellen is nu dicht' + (v ? ' (vandaag ' + esc(v) + ')' : '') + '. Weer open vanaf <b>' + esc(info.volgende_opening ? DAG.format(new Date(info.volgende_opening)) : '–') + '</b>. Je lijstje blijft bewaard op deze gsm.';
@@ -222,7 +222,7 @@ function tekenVenster() {
     el.innerHTML = '✅ Het magazijn is dicht, maar er staat iemand op <b>wachtdienst</b>: je bestelling komt meteen binnen.';
   } else if (!info.meteen) {
     el.className = 'band later';
-    el.innerHTML = '🕓 Je kan bestellen (tot ' + esc(v ? v.split(' tot ')[1] : '–') + '). Het magazijn is nu dicht: je bestelling komt binnen op <b>' + esc(DAG.format(new Date(info.vrij_vanaf))) + '</b>.';
+    el.innerHTML = '🕓 Het magazijn is nu dicht. Je kan gewoon bestellen: je bestelling komt binnen op <b>' + esc(DAG.format(new Date(info.vrij_vanaf))) + '</b>.';
   } else {
     el.className = 'band open';
     el.innerHTML = '✅ Het magazijn neemt bestellingen aan' + (v ? ' (jij kan bestellen tot ' + esc(v.split(' tot ')[1]) + ')' : '') + '.';
@@ -337,6 +337,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261202k"></script>
+<script src="nav.js?v=20261202l"></script>
 </body>
 </html>
