@@ -82,12 +82,13 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261202b"></script>
+<script src="auth.js?v=20261202c"></script>
 </head>
 <body>
 <main>
 <div class="kop"><b>WISE</b><span>BY WOPA · INKOOPBON</span></div>
 <p class="sub">Typ, spreek 🎤 of scan ▥ wat er besteld moet worden. Dubbels worden samengeteld. <b>Er wordt niets in Exact geschreven.</b></p>
+<div class="tabs" id="wissel" style="display:none;margin:0 0 12px"><a href="inkoop.html" id="w-bon" class="aan" style="text-decoration:none;display:inline-flex;align-items:center;min-height:44px;border-radius:99px;padding:0 16px;font-weight:800;border:1px solid var(--line)">🛍️ Inkoopbon</a><a href="inkoop.html?lijstje=1" id="w-lijst" style="text-decoration:none;display:inline-flex;align-items:center;min-height:44px;border-radius:99px;padding:0 16px;font-weight:800;border:1px solid var(--line)">📝 Bestellijstje</a></div>
 <div id="recht" style="display:none;background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600">Je hebt geen recht "Inkoopbon". Vraag het aan een beheerder (Beheer → Rechten).</div>
 
 <section id="verzoeken" style="display:none"><h2>📥 Bestelverzoeken <small id="vtel"></small></h2><div id="vlijst"><p class="leeg">Laden…</p></div>
@@ -420,7 +421,10 @@ const naarHash = () => { const h = location.hash.slice(1); if (h === 'verzoeken'
 window.addEventListener('hashchange', naarHash);
 
 WISE.klaar().then(ik => {
-  if (!ik.mag_inkoop && ik.mag_verzoek) zetModusVerzoek();
+  const wilLijst = new URLSearchParams(location.search).has('lijstje');
+  if ((!ik.mag_inkoop && ik.mag_verzoek) || (ik.mag_inkoop && wilLijst)) zetModusVerzoek();
+  if (ik.mag_inkoop) { $('wissel').style.display = 'flex'; const a = modus === 'verzoek' ? 'w-lijst' : 'w-bon', b = a === 'w-bon' ? 'w-lijst' : 'w-bon';
+    $(a).style.background = 'var(--blauw)'; $(a).style.color = '#fff'; $(b).style.background = 'var(--card)'; $(b).style.color = 'var(--ink)'; }
   if (bon.van && ik && bon.van !== ik.id) { bon = { titel: '', regels: [] }; $('titel').value = ''; try { localStorage.removeItem(SLEUTEL()); } catch (e) {} } // concept van iemand anders op dit toestel: niet tonen
   if (!ik.mag_inkoop && !ik.mag_verzoek) { $('recht').style.display = 'block'; $('werk').style.display = 'none'; $('lijst').innerHTML = ''; $('lkop').style.display = 'none'; return; }
   laadMijn();
@@ -430,6 +434,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261202b"></script>
+<script src="nav.js?v=20261202c"></script>
 </body>
 </html>
