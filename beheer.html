@@ -66,8 +66,9 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
 .fout{background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;font-weight:600;display:none}
 .svr{width:100%;border-collapse:collapse;font-size:14px}.svr th,.svr td{padding:5px 6px;border-bottom:1px solid var(--line,#e3e6ea);text-align:right}.svr th:first-child,.svr td:first-child{text-align:left}
+.mrk{border:1px solid var(--line,#e3e6ec);border-radius:12px;padding:10px 12px;margin:8px 0}.mrk.hoog{border-color:#e8590c;background:rgba(232,89,12,.06)}.mrk h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.mrk .f{font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bg,#f3f4f7)}.mrk.hoog .f{background:#e8590c;color:#fff}.mrg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:4px 12px;font-size:14px}.mrg b{display:block;font-size:17px}.mrk .tp{font-size:13px;margin-top:6px;color:var(--mute,#5b6472)}.mrw{font-size:13px;margin-top:4px}.mrb{font-size:14px;border-bottom:1px solid var(--line,#e3e6ec);padding:6px 0}
 </style>
-<script src="auth.js?v=20261202n"></script>
+<script src="auth.js?v=20261202o"></script>
 </head>
 <body>
 <main>
@@ -80,6 +81,7 @@ Aanmelden kan pas als de persoon in Supabase als gebruiker bestaat, met hetzelfd
 <div id="groepen"></div>
 <details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="sgroep"><summary>🛡️ Anti-speelvogel<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sv"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="mrgroep"><summary>📊 Maandrapport per technieker<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><label class="keuze"><span>Maand</span><select id="mr-m"></select></label><div id="mr"><p class="sub">Laden…</p></div></div></details>
 <details class="groep" id="rgroep"><summary>👥 Rechten per groep<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
 <p class="sub" style="margin:0 0 8px">Zet één recht in één keer aan of uit voor iedereen van een groep. Daarna kan je per persoon nog uitzonderingen maken.</p>
 <label class="keuze"><span>Groep</span><select id="rg-g"><option value="beheerders">👑 Beheerders</option><option value="magazijn">📦 Magazijn (mag uitgeven)</option><option value="techniekers">🔧 Techniekers</option><option value="bureau">🏢 Bureau (geen technieker, geen magazijn)</option><option value="iedereen">Iedereen (actief)</option></select></label>
@@ -271,6 +273,39 @@ $('rg-r').innerHTML = RECHTEN.filter(([r]) => r !== 'is_beheerder').map(([r, t])
   finally { $(id).disabled = false; }
 }));
 $('instgroep').addEventListener('toggle', () => { if ($('instgroep').open) laadInst(); });
+// --- 2/12: maandrapport per technieker (alleen beheerders). Geen beschuldigingen, alleen afwijkingen t.o.v. het gemiddelde. ---
+const EUR = v => '€ ' + Number(v || 0).toLocaleString('nl-BE', { maximumFractionDigits: 0 });
+(function () {
+  const sel = $('mr-m'); if (!sel) return;
+  const nu = new Date();
+  for (let i = 0; i < 6; i++) { const d = new Date(nu.getFullYear(), nu.getMonth() - i, 1); const v = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    sel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + d.toLocaleDateString('nl-BE', { month: 'long', year: 'numeric' }) + '</option>'); }
+  let geladen = false;
+  async function laadMr() {
+    $('mr').innerHTML = '<p class="sub">Laden…</p>';
+    try {
+      const d = await WISE.rpc('swift_maandrapport', { p_maand: sel.value });
+      const p = d.personen || [];
+      let h = '<p class="sub" style="margin:4px 0 8px">Alles wat in WISE werd meegegeven (bestellingen + toonbank), per persoon, naast het gemiddelde (' + EUR(d.gemiddelde && d.gemiddelde.waarde) + '). Oranje = meer dan 1,5× het gemiddelde. Dat is geen bewijs, wel een reden om eens te kijken.</p>';
+      if (!p.length) h += '<p class="sub">Nog niets meegegeven in deze maand.</p>';
+      h += p.map(x => {
+        const hoog = x.factor != null && x.factor >= 1.5;
+        return '<div class="mrk' + (hoog ? ' hoog' : '') + '"><h3><span>' + esc(x.naam) + '</span><span class="f">' + (x.factor != null ? x.factor.toLocaleString('nl-BE') + '× gemiddeld' : '–') + '</span></h3>' +
+          '<div class="mrg"><span>Waarde<b>' + EUR(x.waarde) + '</b></span><span>Bus (stock)<b>' + EUR(x.bus_waarde) + '</b></span><span>Werven<b>' + x.werven + '</b></span><span>Nieuwe werven<b>' + x.nieuwe_werven + '</b></span>' +
+          '<span>Bestellingen<b>' + x.bestellingen + '</b></span><span>Meegegeven<b>' + x.uitgiftes + ' · ' + x.regels + ' regels</b></span>' +
+          (x.nagekeken ? '<span>Nagekeken<b>' + x.nagekeken + '</b></span>' : '') + (x.buiten_uren ? '<span>⚠️ Buiten de uren<b>' + x.buiten_uren + '</b></span>' : '') + (x.zelf ? '<span>⚠️ Zelf meegegeven<b>' + x.zelf + '</b></span>' : '') + '</div>' +
+          (x.top && x.top.length ? '<div class="tp">Meeste: ' + x.top.map(t => esc(t.groep) + ' ' + EUR(t.waarde)).join(' · ') + '</div>' : '') +
+          (x.nieuwe_namen && x.nieuwe_namen.length ? '<div class="mrw">🆕 Nieuwe werven: ' + x.nieuwe_namen.map(esc).join(', ') + '</div>' : '') + '</div>';
+      }).join('');
+      const b = d.buiten || [];
+      h += '<div class="kop2">🌙 Meegegeven buiten de magazijnuren</div>' + (b.length ? b.map(x => '<div class="mrb">' + esc(new Date(x.tijd).toLocaleString('nl-BE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })) + ' · <b>' + esc(x.technieker) + '</b> kreeg ' + x.regels + ' regel(s)' + (x.project ? ' (' + esc(x.project) + ')' : '') + ' van <b>' + esc(x.door) + '</b>' + (x.wachtdienst ? ' · op wachtdienst' : ' · <b>niet op dienst</b>') + '</div>').join('') : '<p class="sub" style="margin:0">Niets. 👍</p>');
+      $('mr').innerHTML = h;
+    } catch (e) { $('mr').innerHTML = '<p class="sub">Lukte niet: ' + esc(e.message) + '</p>'; }
+  }
+  sel.addEventListener('change', laadMr);
+  $('mrgroep').addEventListener('toggle', () => { if ($('mrgroep').open && !geladen) { geladen = true; laadMr(); } });
+})();
+
 // --- anti-speelvogel: limieten, geblokkeerde personen, rapport laatste 7 dagen ---
 const SVL = [['limiet_uur', 'Max. bestellingen per uur (per technieker)'], ['limiet_dag', 'Max. bestellingen per dag'], ['limiet_waarde', 'Max. waarde per bestelling (€, kostprijs)'],
   ['limiet_vrij', 'Max. regels "niet gevonden" per bestelling'], ['limiet_aantal_nieuw', 'Max. aantal per artikel als het nog nooit besteld werd'], ['printer_rem', 'Max. bonnen per kwartier (heel WISE)'], ['herdruk_max', 'Max. herdrukken per bon']];
@@ -305,6 +340,6 @@ $('sv').addEventListener('click', async e => {
 laad();
 }
 </script>
-<script src="nav.js?v=20261202n"></script>
+<script src="nav.js?v=20261202o"></script>
 </body>
 </html>

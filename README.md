@@ -208,3 +208,9 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - "Rechten per groep" werkt op dezelfde groepen. Nieuwe persoon: vinkje "👀 Voorraad zien" i.p.v. "Bureau".
 - De kolom `is_bureau` blijft in de databank (niet gewist), maar stuurt niets meer. SQL: `rollen_Z.sql` (privé map).
 - Ook: één beheerder voorlopig geen klaarzetter (rechten in Beheer); vangnet slaat afwezigen over (`vangnet_Y.sql`).
+
+## Anti-speelvogel deel 2 (2/12 avond)
+
+- **Eigen bestelling**: niemand zet zijn eigen bestelling klaar, geeft ze zelf mee of keurt ze zelf goed – ook beheerders. Annuleren mag wel. Aan de toonbank materiaal voor jezelf meegeven kan ook niet: dat doet een collega. Afgedwongen in de databank (triggers `aanvraag_eigen`, `uitgifte_eigen`), in Aanvragen staat "🔒 Eigen bestelling".
+- **📊 Maandrapport per technieker** (Beheer, alleen beheerders): waarde (Exact-kostprijs), busvoorraad, werven, nieuwe werven (met namen), artikelgroepen, t.o.v. het gemiddelde (oranje vanaf 1,5×), en een lijst "🌙 meegegeven buiten de magazijnuren" met wie meegaf en of die op wachtdienst stond. Geen beschuldigingen, alleen afwijkingen.
+- SQL: `controle_AA.sql` (privé map).

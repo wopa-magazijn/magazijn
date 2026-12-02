@@ -92,7 +92,7 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261202n"></script>
+<script src="auth.js?v=20261202o"></script>
 </head>
 <body>
 <main>
@@ -172,12 +172,15 @@ function kaart(a) {
     : a.wacht_levering && a.status === 'nieuw' ? '<span class="tag t-wacht">📦 wacht op levering</span>'
     : a.wacht && a.status === 'nieuw' ? '<span class="tag t-wacht">vanaf ' + esc(wanneer(a.vrij_vanaf)) + '</span>'
     : '<span class="tag t-' + esc(a.status) + '">' + esc(STATUS[a.status] || a.status) + '</span>';
+  // 2/12: eigen bestelling – een collega zet klaar, geeft mee en keurt goed (de databank weigert het ook)
+  const eigen = !!(ik && a.technieker === ik.naam && ['nieuw', 'in_behandeling', 'klaar'].includes(a.status));
   let h = '<details class="a" data-nr="' + a.nr + '"' + (open.has(a.nr) ? ' open' : '') + '><summary><div><div class="s1">#' + a.nr + ' · ' + esc(a.technieker) + '</div><div class="s2">' + s2 + '</div></div>' + tag + '</summary><div class="in">';
   if (a.ter_goedkeuring && a.status === 'nieuw') {
     h += '<div class="gk">🛑 <b>Ter goedkeuring:</b> ' + esc(a.goedkeuring_reden || 'buiten de limieten') + '<br><small>Er is nog geen bon afgedrukt en niemand kreeg een melding. Keur goed als het klopt.</small></div>' +
       (a.opmerking ? '<div class="opm">💬 ' + esc(a.opmerking) + '</div>' : '') +
       '<div class="gkr">' + regels.map(r => '<div><b>' + esc(getal(r.aantal)) + '×</b> ' + esc(r.omschrijving || r.code) + (r.vrij ? ' <i>(niet in Exact)</i>' : ' <small>' + esc(r.code) + '</small>') + '</div>').join('') + '</div>' +
-      '<div class="grote"><button type="button" class="b-klaar" data-act="gk-ja">✓ Goedkeuren – bon afdrukken</button><button type="button" class="b-pak" data-act="gk-nee" style="background:var(--roodbg)!important;color:var(--roodink)!important">✕ Weigeren</button></div>';
+      (eigen ? '<div class="wie">🔒 <b>Eigen bestelling</b>: een collega met dit recht keurt ze goed of weigert ze.</div>' :
+      '<div class="grote"><button type="button" class="b-klaar" data-act="gk-ja">✓ Goedkeuren – bon afdrukken</button><button type="button" class="b-pak" data-act="gk-nee" style="background:var(--roodbg)!important;color:var(--roodink)!important">✕ Weigeren</button></div>');
     return h + '</div></details>';
   }
   if (!af) {
@@ -190,7 +193,7 @@ function kaart(a) {
   }
   if (a.naleveringen && a.naleveringen.length) h += '<div class="wie">📦 Nalevering: ' + a.naleveringen.map(n => '#' + esc(n)).join(', ') + '</div>';
   if (a.opmerking) h += '<div class="opm">💬 ' + esc(a.opmerking) + '</div>';
-  const knoppenAan = !af && !a.wacht_levering;
+  const knoppenAan = !af && !a.wacht_levering && !eigen;
   h += regels.map(r => {
     const aantal = r.status === 'deels' ? getal(r.aantal_klaar) + '<small>/' + getal(r.aantal) + '</small>' : getal(r.aantal);
     const uitleg = [RUITLEG[r.status], r.opmerking].filter(Boolean).join(': ') + (r.nalevering && !/nalevering/i.test(r.opmerking || '') ? ' → nalevering' : '');
@@ -203,7 +206,8 @@ function kaart(a) {
   if (!af) {
     if (knoppenAan) h += '<div class="extra" data-extra="' + a.nr + '"><button type="button" class="knop" data-x="toon">➕ Artikel toevoegen (bv. alternatief)</button></div>';
     h += '<div class="grote">';
-    if (a.wacht_levering) h += '<button type="button" class="b-pak" data-act="pak">📦 Levering is binnen – ik zet klaar</button>';
+    if (eigen) h += '<div class="wie">🔒 <b>Eigen bestelling</b>: een collega zet ze klaar en geeft ze mee.</div>';
+    else if (a.wacht_levering) h += '<button type="button" class="b-pak" data-act="pak">📦 Levering is binnen – ik zet klaar</button>';
     else {
       if (!mijn && a.status !== 'klaar') h += '<button type="button" class="b-pak" data-act="pak">' + (a.behandelaar ? '🤝 Overnemen van ' + esc(a.behandelaar) : '▶ Ik zet deze klaar') + '</button>';
       if (a.status === 'klaar') h += '<button type="button" class="b-mee" data-act="mee">📦 Meegeven aan ' + esc(a.technieker) + '</button>';
@@ -425,6 +429,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261202n"></script>
+<script src="nav.js?v=20261202o"></script>
 </body>
 </html>
