@@ -159,3 +159,9 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - Menubalk (nav.js) loopt nu netjes over twee regels op tablet/laptop (640–1280 px); "WISE by WOPA" en de menu-items kunnen niet meer over elkaar schuiven, de pagina wordt niet meer breder dan het scherm.
 - Paginakoppen (`.kop`) mogen afbreken op smalle gsm's (360 px) zodat titel en label niet meer buiten beeld lopen.
 - Gecontroleerd met een automatische overlap-test op 360, 390, 820 en 1366 px voor alle pagina's en rollen.
+
+### Eén backup: database + productfoto's (2 december 2026)
+- Workflow q2tK (elke nacht 03:17) zet na de databasebackup ook de productfoto's uit Supabase-opslag (bucket `artikel-fotos`) in Drive chatbot@ → "WISE backups/fotos".
+- Max 150 foto's per nacht; welke foto al mee is staat in `artikel_fotos.backup_drive_id` / `backup_op`. Wijzigt het pad van een foto, dan wist trigger `foto_backup_reset` die velden en gaat de foto opnieuw mee.
+- Foto's in Drive worden nooit automatisch gewist (alleen de JSON-backups ouder dan 30 dagen gaan naar de prullenbak). Elke run schrijft "foto-backup" in het logboek (gelukt/geprobeerd).
+- De oude workflow ROYr… (aparte foto-backup) blijft uit.
