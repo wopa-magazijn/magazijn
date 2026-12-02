@@ -54,6 +54,11 @@ h2{font-size:20px;margin:22px 0 8px;display:flex;justify-content:space-between;a
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:90}
 .leeg{color:var(--mute);font-size:15px}
 #print{display:none}
+@media(min-width:700px){.r .t{grid-template-columns:minmax(0,1fr) 150px 40px;grid-template-areas:"info stap weg";align-items:center}
+  #sug{display:grid;grid-template-columns:1fr 1fr}#sug .kop,#sug .vrij,#sug .meer{grid-column:1/-1}}
+#sug button.meer{justify-content:center;grid-template-columns:1fr;text-align:center;font-weight:800;color:var(--blauwink)}
+.stapkop{font-size:15px;font-weight:800;color:var(--mute);margin:14px 0 6px;letter-spacing:.3px}
+#vzk .lbl{grid-column:1/-1;margin:0}
 .vz{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:var(--card)}
 .vz.drg{border-left:6px solid #e8590c}
 .vz .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800}.vz .h small{font-weight:600;color:var(--mute)}
@@ -82,7 +87,7 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261202c"></script>
+<script src="auth.js?v=20261202d"></script>
 </head>
 <body>
 <main>
@@ -200,17 +205,23 @@ async function stelVoor() {
   const h = huidigeRegel(), r = ontleed(h.tekst)[0], nr = ++sugNr;
   if (!r || r.zoek.length < 2) { $('sug').innerHTML = ''; sugRegel = null; return; }
   let res = [];
-  try { const d = await WISE.rpc('swift_zoek', { p_q: r.zoek }); res = ((d && d.resultaten) || []).slice(0, 5); } catch (e) { return; }
+  try { const d = await WISE.rpc('swift_zoek', { p_q: r.zoek }); res = ((d && d.resultaten) || []); } catch (e) { return; }
   if (nr !== sugNr) return;
-  sugRegel = { r, h, res };
-  $('sug').innerHTML = '<div class="kop">' + (res.length ? 'Tik om op de bon te zetten (' + esc(getal(r.aantal)) + (r.eenheid ? ' ' + esc(r.eenheid) : '×') + '):' : 'Niets gevonden in Exact voor "' + esc(r.zoek) + '".') + '</div>' +
-    res.map((x, i) => '<button type="button" data-s="' + i + '"><b>' + esc(getal(r.aantal)) + '×</b><span>' + esc(x.omschrijving) + '<div class="c">' + esc(x.code) + '</div></span></button>').join('') +
+  sugRegel = { r, h, res, alles: false };
+  tekenSug();
+}
+function tekenSug() {
+  const { r, res, alles } = sugRegel, toon = alles ? res : res.slice(0, 8);
+  $('sug').innerHTML = '<div class="kop">' + (res.length ? res.length + ' gevonden – tik om op ' + (modus === 'verzoek' ? 'het lijstje' : 'de bon') + ' te zetten (' + esc(getal(r.aantal)) + (r.eenheid ? ' ' + esc(r.eenheid) : '×') + '):' : 'Niets gevonden in Exact voor "' + esc(r.zoek) + '".') + '</div>' +
+    toon.map((x, i) => '<button type="button" data-s="' + i + '"><b>' + esc(getal(r.aantal)) + '×</b><span>' + esc(x.omschrijving) + '<div class="c">' + esc(x.code) + (x.locatie ? ' · ' + esc(x.locatie) : '') + '</div></span></button>').join('') +
+    (!alles && res.length > 8 ? '<button type="button" class="meer" data-s="meer">Toon alle ' + res.length + ' resultaten ▾</button>' : '') +
     '<button type="button" class="vrij" data-s="vrij"><b>➕</b><span>Niet gevonden? Zet "' + esc(r.zoek) + '" er toch op</span></button>';
 }
 $('in').addEventListener('input', () => { clearTimeout(sugT); sugT = setTimeout(stelVoor, 350); });
 $('in').addEventListener('click', () => { clearTimeout(sugT); sugT = setTimeout(stelVoor, 200); });
 $('sug').addEventListener('click', async e => {
   const b = e.target.closest('button[data-s]'); if (!b || !sugRegel || bezig) return;
+  if (b.dataset.s === 'meer') { sugRegel.alles = true; tekenSug(); return; }
   const { r, h, res } = sugRegel, x = b.dataset.s === 'vrij' ? null : res[+b.dataset.s];
   const regel = Object.assign({}, r, x ? { gevonden: true, exact_id: x.exact_id, code: x.code, omschrijving: x.omschrijving, twijfel: false, nagekeken: true, keuzes: [] }
                                        : { gevonden: false, exact_id: null, code: null, omschrijving: null, keuzes: [] });
@@ -414,7 +425,11 @@ function zetModusVerzoek() {
   document.querySelector('.kop span').textContent = 'BY WOPA · BESTELLIJSTJE VOOR DE INKOOP';
   document.querySelector('.sub').innerHTML = 'Typ, spreek 🎤 of scan ▥ wat er besteld moet worden – zoals vroeger op een geel briefje. Het lijstje gaat naar de inkoop; hieronder zie je wanneer het <b>besteld</b> en <b>binnen</b> is.';
   ['titel', 'bontabs', 'druk', 'lkop', 'lijst'].forEach(id => $(id).style.display = 'none');
-  $('vzk').style.display = 'grid'; $('bonnaam').textContent = 'Bestellijstje'; $('bewaar').textContent = '📨 Naar de inkoop sturen'; $('nieuw').textContent = 'Lijstje leegmaken';
+  $('vzk').style.display = 'grid'; $('bonnaam').textContent = 'Jouw bestellijstje'; $('bewaar').textContent = '📨 Naar de inkoop sturen'; $('nieuw').textContent = 'Lijstje leegmaken'; $('zet').textContent = '➕ Zet op het lijstje';
+  $('in').placeholder = 'Wat moet er besteld worden? bv. 50 m kabel 5G6, 10 teco 40A';
+  $('vzk').insertAdjacentHTML('afterbegin', '<p class="stapkop lbl">Voor wie of wat? (mag leeg)</p>'); $('bonknop').before($('vzk'));
+  $('werk').insertAdjacentHTML('afterbegin', '<p class="stapkop" style="margin-top:0">1 · Typ, spreek of scan</p>');
+  $('bewaar').style.cssText = 'width:100%;background:#3f7d1c;color:#fff;min-height:56px;font-size:18px';
   $('recht').textContent = 'Je hebt geen recht "Bestelverzoek". Vraag het aan een beheerder (Beheer → Rechten).';
 }
 const naarHash = () => { const h = location.hash.slice(1); if (h === 'verzoeken' || h === 'mijn') { const el = $(h); if (el && el.style.display !== 'none') setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 300); } };
@@ -434,6 +449,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261202c"></script>
+<script src="nav.js?v=20261202d"></script>
 </body>
 </html>
