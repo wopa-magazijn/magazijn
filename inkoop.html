@@ -54,6 +54,16 @@ h2{font-size:20px;margin:22px 0 8px;display:flex;justify-content:space-between;a
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:90}
 .leeg{color:var(--mute);font-size:15px}
 #print{display:none}
+.vz{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:var(--card)}
+.vz.drg{border-left:6px solid #e8590c}
+.vz .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800}.vz .h small{font-weight:600;color:var(--mute)}
+.vz ul{margin:6px 0;padding-left:0;list-style:none}.vz li{padding:5px 0;border-top:1px dashed var(--line);font-size:15px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vz li b{font-weight:800}.vz .k{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.vz .k button{min-height:44px;border:0;border-radius:10px;padding:0 12px;font-weight:800;cursor:pointer}
+.chip{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px}
+.s-nieuw{background:var(--geelbg);color:var(--geelink)}.s-in_behandeling,.s-deels,.s-besteld{background:var(--blauwbg);color:var(--blauwink)}.s-binnen{background:#e3f3d3;color:#2f6b12}.s-niet,.s-geannuleerd{background:var(--roodbg);color:var(--roodink)}
+#vzk{display:none;gap:8px;grid-template-columns:minmax(0,1fr) auto;align-items:center;margin-top:8px}#vzk #vopm{grid-column:1/-1}
+.drgl{display:flex;gap:8px;align-items:center;font-weight:800;white-space:nowrap;border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px;cursor:pointer}.drgl input{width:22px;height:22px}
+details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0}
 @media print{
   @page{size:A4;margin:12mm}
   body{background:#fff;color:#000;font:11pt/1.35 "Hanken Grotesk",Arial,sans-serif}
@@ -72,7 +82,7 @@ h2{font-size:20px;margin:22px 0 8px;display:flex;justify-content:space-between;a
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261202a"></script>
+<script src="auth.js?v=20261202b"></script>
 </head>
 <body>
 <main>
@@ -80,19 +90,23 @@ h2{font-size:20px;margin:22px 0 8px;display:flex;justify-content:space-between;a
 <p class="sub">Typ, spreek 🎤 of scan ▥ wat er besteld moet worden. Dubbels worden samengeteld. <b>Er wordt niets in Exact geschreven.</b></p>
 <div id="recht" style="display:none;background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600">Je hebt geen recht "Inkoopbon". Vraag het aan een beheerder (Beheer → Rechten).</div>
 
+<section id="verzoeken" style="display:none"><h2>📥 Bestelverzoeken <small id="vtel"></small></h2><div id="vlijst"><p class="leeg">Laden…</p></div>
+<details class="af"><summary>Afgehandeld (laatste 3 weken)</summary><div id="vrecent"></div></details></section>
 <div id="werk">
 <div class="rij"><textarea id="in" placeholder="bv. 3 omvormer 10k"></textarea><button type="button" class="btn" id="mic" aria-label="Inspreken">🎤</button><button type="button" class="btn" id="scan" aria-label="Barcode scannen">▥</button></div>
 <div id="sug" aria-live="polite"></div>
 <div class="knoppen"><button type="button" class="btn blauw" id="zet">➕ Zet op de bon</button><button type="button" class="btn licht" id="nieuw">Nieuwe bon</button></div>
 <div class="status" id="st"></div>
 
-<h2>Bon <small id="tel"></small><span class="tabs"><button type="button" id="t-art" class="aan">Per artikel</button><button type="button" id="t-lev">Per leverancier</button></span></h2>
+<h2><span id="bonnaam">Bon</span> <small id="tel"></small><span class="tabs" id="bontabs"><button type="button" id="t-art" class="aan">Per artikel</button><button type="button" id="t-lev">Per leverancier</button></span></h2>
 <input type="text" id="titel" placeholder="Titel (mag leeg), bv. Bestelling week 49" maxlength="120">
+<div id="vzk"><input type="text" id="nodig" placeholder="Nodig voor: project, werf of &quot;stock&quot; (mag leeg)" maxlength="120"><label class="drgl"><input type="checkbox" id="dringend"> ⚡ Dringend</label><input type="text" id="vopm" placeholder="Opmerking voor de inkoop (mag leeg)" maxlength="500"></div>
 <div id="bon" style="margin-top:10px"></div>
 <div class="knoppen" id="bonknop"><button type="button" class="btn blauw" id="bewaar">💾 Bewaren en afdrukken</button><button type="button" class="btn licht" id="druk">🖨️ Alleen afdrukken</button></div>
 </div>
 
-<h2>Bewaarde inkoopbonnen <small id="ltel"></small></h2>
+<section id="mijn" style="display:none"><h2>📝 Mijn bestelverzoeken</h2><div id="mlijst"><p class="leeg">Laden…</p></div></section>
+<h2 id="lkop">Bewaarde inkoopbonnen <small id="ltel"></small></h2>
 <div id="lijst"><p class="leeg">Laden…</p></div>
 </main>
 <div id="print"></div>
@@ -124,9 +138,10 @@ function ontleed(tekst) {
 }
 
 // ---------- bon (concept blijft bewaard op dit toestel) ----------
-let bon = { titel: '', regels: [] }, lev = {}, zicht = 'art', bezig = false;
+let bon = { titel: '', regels: [] }, lev = {}, zicht = 'art', bezig = false, modus = 'bon';
+const SLEUTEL = () => modus === 'verzoek' ? 'wise_verzoek' : 'wise_inkoop';
 try { const d = JSON.parse(localStorage.getItem('wise_inkoop') || 'null'); if (d && Array.isArray(d.regels)) bon = d; } catch (e) {}
-const bewaar = () => { bon.titel = $('titel').value; const ik = window.WISE && WISE.ik && WISE.ik(); if (ik && ik.id) bon.van = ik.id; try { localStorage.setItem('wise_inkoop', JSON.stringify(bon)); } catch (e) {} };
+const bewaar = () => { bon.titel = $('titel').value; const ik = window.WISE && WISE.ik && WISE.ik(); if (ik && ik.id) bon.van = ik.id; try { localStorage.setItem(SLEUTEL(), JSON.stringify(bon)); } catch (e) {} };
 $('titel').value = bon.titel || '';
 $('titel').addEventListener('input', bewaar);
 const sleutel = r => r.exact_id ? 'e:' + r.exact_id : 'v:' + r.zoek.toLowerCase();
@@ -146,6 +161,7 @@ function voegToe(r) {
   bon.regels.push(r); return true;
 }
 async function haalLev() {
+  if (modus === 'verzoek') { lev = {}; return; }
   const ids = [...new Set(bon.regels.filter(r => r.exact_id).map(r => r.exact_id))];
   if (!ids.length) { lev = {}; return; }
   try { lev = await WISE.rpc('swift_inkoop_leveranciers', { p_ids: ids }) || {}; } catch (e) { toast('Leveranciers ophalen lukte niet: ' + e.message); }
@@ -221,7 +237,7 @@ function andereLev(r, i, l) {
   return '<select data-al="' + i + '" aria-label="Andere leverancier"><option value="">' + (eigen ? '✓ ' + esc(eigen) : '➕ Andere leverancier…') + '</option>' + rest.map(n => '<option' + (n === eigen ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>';
 }
 function levKnoppen(r, i) {
-  if (!r.exact_id) return '';
+  if (modus === 'verzoek' || !r.exact_id) return '';
   const l = lev[r.exact_id] || [];
   if (!l.length) return '<div class="levs"><span class="geen">Nog geen leverancier gekend voor dit artikel.</span>' + andereLev(r, i, l) + '</div>';
   return '<div class="levs">' + (l.length > 1 ? '<span class="geen" style="width:100%">' + l.length + ' leveranciers – tik om te kiezen:</span>' : '') + l.map(x => '<button type="button" data-lev="' + i + '" data-naam="' + esc(x.leverancier) + '" class="' + (r.leverancier === x.leverancier ? 'aan' : '') + '">' +
@@ -293,6 +309,7 @@ $('bewaar').addEventListener('click', async () => {
   if (!bon.regels.length) { toast('De bon is leeg.'); return; }
   const open = bon.regels.filter(r => r.gevonden && r.twijfel && !r.nagekeken).length;
   if (open && !confirm(open + ' regel(s) met twijfel zijn nog niet nagekeken (oranje). Toch bewaren?')) return;
+  if (modus === 'verzoek') { await stuurVerzoek(); return; }
   $('bewaar').disabled = true;
   try {
     const d = await WISE.rpc('swift_inkoopbon_bewaar', { p_titel: $('titel').value, p_opmerking: null, p_regels: bon.regels.map(r => ({ invoer: r.invoer, exact_id: r.exact_id, code: r.code || null, omschrijving: r.omschrijving || null, aantal: Number(r.aantal), gevonden: !!r.gevonden, leverancier: r.leverancier || null, opmerking: r.eenheid || null })) });
@@ -327,10 +344,92 @@ $('mic').addEventListener('click', () => {
 });
 
 teken();
-WISE.klaar().then(ik => { if (bon.van && ik && bon.van !== ik.id) { bon = { titel: '', regels: [] }; $('titel').value = ''; try { localStorage.removeItem('wise_inkoop'); } catch (e) {} } // concept van iemand anders op dit toestel: niet tonen
-  if (!ik.mag_inkoop) { $('recht').style.display = 'block'; $('werk').style.display = 'none'; $('lijst').innerHTML = ''; return; } laadLijst(); WISE.rpc('swift_inkoop_levnamen', {}).then(n => { levNamen = Array.isArray(n) ? n : []; if (bon.regels.length) teken(); }).catch(() => {}); if (bon.regels.length) haalLev().then(teken); else teken(); }).catch(e => toast(e.message));
+// ---------- bestelverzoeken (het digitale "gele briefje") ----------
+const STAT = { nieuw: '🆕 Nieuw – nog niet bekeken', in_behandeling: '👀 Bij de inkoop', deels: '🛒 Deels besteld', besteld: '🛒 Besteld', binnen: '✅ Binnen', niet: '✕ Niet besteld', geannuleerd: 'Geannuleerd' };
+const RST = { besteld: '🛒 besteld', binnen: '✅ binnen', niet: '✕ niet besteld' };
+function vzRegel(r) {
+  const st = r.status ? '<span class="chip s-' + esc(r.status) + '">' + esc(RST[r.status] || r.status) + (r.po_nummer ? ' · order ' + esc(r.po_nummer) + (r.po_leverancier ? ' ' + esc(r.po_leverancier) : '') : '') + (r.status === 'binnen' && r.binnen_op ? ' · ' + esc(r.binnen_op) : '') + '</span>' : '';
+  return '<li><span><b>' + esc(getal(r.aantal)) + '×</b> ' + (r.exact_id ? esc(r.omschrijving || r.code) + ' <span class="cd">' + esc(r.code || '') + '</span>' : '<span class="warn">⚠️ niet in Exact:</span> "' + esc(r.invoer) + '"') + '</span>' + st + '</li>';
+}
+function vzKaart(v, acties) {
+  return '<div class="vz' + (v.dringend ? ' drg' : '') + '" data-v="' + v.nr + '"><div class="h"><span>#' + esc(v.nr) + (v.dringend ? ' ⚡ DRINGEND' : '') + ' · ' + esc(v.door) + '</span><small>' + esc(v.gemaakt) + '</small></div>' +
+    '<div><span class="chip s-' + esc(v.status) + '">' + esc(STAT[v.status] || v.status) + '</span>' + (v.behandeld_door && v.status !== 'nieuw' ? ' <span class="cd">door ' + esc(v.behandeld_door) + (v.behandeld_op ? ' · ' + esc(v.behandeld_op) : '') + '</span>' : '') + '</div>' +
+    (v.nodig_voor ? '<div class="cd">Nodig voor: <b>' + esc(v.nodig_voor) + '</b></div>' : '') + (v.opmerking ? '<div class="cd">💬 ' + esc(v.opmerking) + '</div>' : '') + (v.reden ? '<div class="warn">Reden: ' + esc(v.reden) + '</div>' : '') +
+    '<ul>' + (v.regels || []).map(vzRegel).join('') + '</ul>' + (acties || '') + '</div>';
+}
+let verzoeken = [];
+async function laadVerzoeken() {
+  try { const d = await WISE.rpc('swift_bestelverzoek_lijst'); verzoeken = d.open || [];
+    $('vtel').textContent = verzoeken.length ? verzoeken.length + ' open' : '';
+    $('vlijst').innerHTML = verzoeken.length ? verzoeken.map(v => vzKaart(v, '<div class="k"><button type="button" class="blauw" data-vb="' + v.nr + '">➕ Op mijn inkoopbon</button><button type="button" style="background:var(--ok);color:#fff" data-vs="' + v.nr + '">✓ Besteld</button><button type="button" style="background:var(--roodbg);color:var(--roodink)" data-vn="' + v.nr + '">✕ Niet bestellen</button></div>')).join('') : '<p class="leeg">Geen open bestelverzoeken 🎉</p>';
+    $('vrecent').innerHTML = (d.recent || []).length ? d.recent.map(v => vzKaart(v)).join('') : '<p class="leeg">Niets afgehandeld de laatste 3 weken.</p>';
+  } catch (e) { $('vlijst').innerHTML = '<p class="leeg">' + esc(e.message) + '</p>'; }
+}
+$('verzoeken').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const nr = Number(b.dataset.vb || b.dataset.vs || b.dataset.vn); if (!nr) return; const v = verzoeken.find(x => x.nr === nr); if (!v) return;
+  if (b.dataset.vb) {
+    let n = 0; (v.regels || []).filter(r => !r.status).forEach(r => { voegToe({ invoer: (r.invoer || r.code) + ' (verzoek #' + nr + ' ' + v.door + ')', zoek: r.code || r.invoer, aantal: Number(r.aantal), aantal_gok: false, eenheid: '',
+      gevonden: !!r.exact_id, exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, twijfel: false, nagekeken: true, keuzes: [] }); n++; });
+    await haalLev(); bewaar(); teken();
+    try { await WISE.rpc('swift_bestelverzoek_zet', { p_nr: nr, p_status: 'in_behandeling', p_reden: null, p_regel: null, p_bon: null }); } catch (er) {}
+    toast(n + ' regel(s) van verzoek #' + nr + ' op je inkoopbon gezet.'); laadVerzoeken(); $('werk').scrollIntoView({ behavior: 'smooth' }); return;
+  }
+  let st = 'besteld', reden = null;
+  if (b.dataset.vn) { reden = prompt('Waarom wordt verzoek #' + nr + ' niet besteld? (' + v.door + ' krijgt dit te zien)'); if (reden === null) return; if (!reden.trim()) { toast('Geef een reden.'); return; } st = 'niet'; }
+  else if (!confirm('Verzoek #' + nr + ' van ' + v.door + ' op "besteld" zetten?')) return;
+  b.disabled = true;
+  try { await WISE.rpc('swift_bestelverzoek_zet', { p_nr: nr, p_status: st, p_reden: reden, p_regel: null, p_bon: null }); toast(st === 'niet' ? 'Op "niet bestellen" gezet. ' + v.door + ' krijgt een melding.' : 'Op "besteld" gezet. ' + v.door + ' krijgt een melding.'); laadVerzoeken(); }
+  catch (er) { toast('Lukte niet: ' + er.message); b.disabled = false; }
+});
+async function laadMijn() {
+  try { const l = await WISE.rpc('swift_bestelverzoek_mijn');
+    if (modus === 'bon' && !l.length) { $('mijn').style.display = 'none'; return; }
+    $('mijn').style.display = 'block';
+    $('mlijst').innerHTML = l.length ? l.map(v => vzKaart(v, v.status === 'nieuw' ? '<div class="k"><button type="button" class="licht" data-ann="' + v.nr + '">Annuleren</button></div>' : '')).join('') : '<p class="leeg">Je hebt nog geen bestelverzoeken gemaakt.</p>';
+  } catch (e) { $('mlijst').innerHTML = '<p class="leeg">' + esc(e.message) + '</p>'; }
+}
+$('mijn').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-ann]'); if (!b) return; if (!confirm('Verzoek #' + b.dataset.ann + ' annuleren?')) return;
+  try { const d = await WISE.rpc('swift_bestelverzoek_annuleer', { p_nr: Number(b.dataset.ann) }); toast(d.ok ? 'Geannuleerd.' : 'Kan niet meer: de inkoop is er al mee bezig.'); laadMijn(); } catch (er) { toast(er.message); }
+});
+async function stuurVerzoek() {
+  const open = bon.regels.filter(r => r.gevonden && r.twijfel && !r.nagekeken).length;
+  if (open && !confirm(open + ' regel(s) met twijfel zijn nog niet nagekeken (oranje). Toch versturen?')) return;
+  $('bewaar').disabled = true;
+  try {
+    const d = await WISE.rpc('swift_bestelverzoek_bewaar', { p_opmerking: $('vopm').value, p_dringend: $('dringend').checked, p_nodig_voor: $('nodig').value,
+      p_regels: bon.regels.map(r => ({ invoer: r.invoer, exact_id: r.exact_id, code: r.code || null, omschrijving: r.omschrijving || null, aantal: Number(r.aantal), gevonden: !!r.gevonden, leverancier: null, opmerking: r.eenheid || null })) });
+    if (!d.ok) { toast(d.reden === 'geen_recht' ? 'Je hebt geen recht Bestelverzoek.' : 'Niet verstuurd.'); return; }
+    toast(d.dubbel ? 'Dit lijstje was al verstuurd (#' + d.nr + ').' : '📨 Bestelverzoek #' + d.nr + ' is verstuurd naar de inkoop.');
+    bon = { titel: '', regels: [] }; $('vopm').value = ''; $('nodig').value = ''; $('dringend').checked = false; bewaar(); teken(); laadMijn();
+  } catch (e) { toast('Versturen lukte niet: ' + e.message + '. Het lijstje blijft staan.'); }
+  finally { $('bewaar').disabled = false; }
+}
+function zetModusVerzoek() {
+  modus = 'verzoek'; zicht = 'art';
+  try { const d = JSON.parse(localStorage.getItem('wise_verzoek') || 'null'); bon = d && Array.isArray(d.regels) ? d : { titel: '', regels: [] }; } catch (e) { bon = { titel: '', regels: [] }; }
+  document.title = 'Bestellijstje – WISE by WOPA';
+  document.querySelector('.kop span').textContent = 'BY WOPA · BESTELLIJSTJE VOOR DE INKOOP';
+  document.querySelector('.sub').innerHTML = 'Typ, spreek 🎤 of scan ▥ wat er besteld moet worden – zoals vroeger op een geel briefje. Het lijstje gaat naar de inkoop; hieronder zie je wanneer het <b>besteld</b> en <b>binnen</b> is.';
+  ['titel', 'bontabs', 'druk', 'lkop', 'lijst'].forEach(id => $(id).style.display = 'none');
+  $('vzk').style.display = 'grid'; $('bonnaam').textContent = 'Bestellijstje'; $('bewaar').textContent = '📨 Naar de inkoop sturen'; $('nieuw').textContent = 'Lijstje leegmaken';
+  $('recht').textContent = 'Je hebt geen recht "Bestelverzoek". Vraag het aan een beheerder (Beheer → Rechten).';
+}
+const naarHash = () => { const h = location.hash.slice(1); if (h === 'verzoeken' || h === 'mijn') { const el = $(h); if (el && el.style.display !== 'none') setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 300); } };
+window.addEventListener('hashchange', naarHash);
+
+WISE.klaar().then(ik => {
+  if (!ik.mag_inkoop && ik.mag_verzoek) zetModusVerzoek();
+  if (bon.van && ik && bon.van !== ik.id) { bon = { titel: '', regels: [] }; $('titel').value = ''; try { localStorage.removeItem(SLEUTEL()); } catch (e) {} } // concept van iemand anders op dit toestel: niet tonen
+  if (!ik.mag_inkoop && !ik.mag_verzoek) { $('recht').style.display = 'block'; $('werk').style.display = 'none'; $('lijst').innerHTML = ''; $('lkop').style.display = 'none'; return; }
+  laadMijn();
+  if (modus === 'verzoek') { teken(); setTimeout(naarHash, 400); return; }
+  $('verzoeken').style.display = 'block'; laadVerzoeken().then(naarHash);
+  laadLijst(); WISE.rpc('swift_inkoop_levnamen', {}).then(n => { levNamen = Array.isArray(n) ? n : []; if (bon.regels.length) teken(); }).catch(() => {}); if (bon.regels.length) haalLev().then(teken); else teken();
+}).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261202a"></script>
+<script src="nav.js?v=20261202b"></script>
 </body>
 </html>

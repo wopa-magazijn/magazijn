@@ -51,8 +51,9 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 | `nav.js` | Menubalk bovenaan elke pagina + knop 📲 App (installeren / QR-code) |
 | `bestellen.html` | 📦 Bestellen door techniekers (werf of 🚐 bus, bijbestellen, ontvangen bevestigen) |
 | `aanvragen.html` | 📥 Klaarzetten (team magazijn): opnemen, klaar/deels/niet, nalevering, uitgeven, bon |
-| `teboeken.html` | 📋 Te boeken in Exact: uitgiftes per technieker per dag, telcorrecties, 📍 locaties |
-| `inkoop.html` | 🛍️ Inkoopbon (typen/spreken/scannen → Exact-code + leveranciers, bewaren en afdrukken; niets in Exact) |
+| `teboeken.html` | 📋 Te boeken in Exact: uitgiftes per technieker per dag, telcorrecties, 📦 ontvangsten, 📍 locaties |
+| `ontvangen.html` | 📦 Ontvangen: open inkooporders uit Exact, per regel "binnen" afvinken (ook deels); wat in Exact ontvangen is staat al op ✓ |
+| `inkoop.html` | 🛍️ Inkoopbon (typen/spreken/scannen → Exact-code + leveranciers, bewaren en afdrukken; niets in Exact) + 📥 bestelverzoeken voor de inkoper. Wie enkel het recht 📝 Bestelverzoek heeft, ziet hier het **Bestellijstje** (het digitale gele briefje) |
 | `printstation.html` | 🖨️ Printstation: toestel met de bonprinter drukt bonnen af (browser of RawBT), eigen sleutel, geen login |
 | `documenten.html` | 📄 Facturen/leverbonnen oploaden naar Drive |
 | `manifest.webmanifest`, `sw.js`, iconen | Maken dat WISE als app op het beginscherm kan |
@@ -81,7 +82,7 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - **Adres:** https://wopariemst1.app.n8n.cloud – map met de magazijn-workflows.
 - **Let op de executie-limiet van het n8n-abonnement.** Elke klik in de app die via n8n loopt, telt mee. Op 30/11 waren de executions op (fotoronde ±5 per foto). Daarom verhuizen de app-functies naar Supabase; n8n blijft voor nachtelijke taken.
 - **Belangrijkste workflows:**
-  - Exact artikels: nachtelijke synchronisatie (alleen lezen)
+  - Exact artikels: nachtelijke synchronisatie (alleen lezen) – ook 3× per werkdag (05:02/12:02/18:02) voorraad, locaties én sinds 2/12 **inkooporders, -regels en ontvangsten** (laatste 180 dagen)
   - Database magazijn: dagelijkse back-up naar Drive (02:17) + Magazijn: dagelijkse back-up naar Drive (incl. foto's)
   - Magazijn: hersteltest back-up (maandelijks)
   - Magazijn: handboek publiceren (02:47, alleen bij nieuwe versie)
@@ -134,3 +135,22 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - **Foto's**: in Zoeken (beheerders/inleren) link "🖼️ Foto's wijzigen" naar Artikels beheren; bij de hoofdfoto "🔄 Andere hoofdfoto zoeken" (nieuwe catalogusfoto wordt meteen hoofdfoto).
 - **Inkoopbon leveranciers** (deel P): `wise_inkoop_lev` voegt nu ook de ingeleerde leverancierscodes (`artikel_kennis`, soort leverancierscode) toe; `swift_inkoop_levnamen` geeft alle gekende leveranciers voor "➕ Andere leverancier…". Per regel − / + knoppen (minimum 1).
 - **Anti-speelvogel** (deel R): bon blijft meteen bij binnenkomst, maar met limieten. Deferred constraint triggers `aanvraag_speelvogel` / `regel_speelvogel` → `wise_speelvogel(nr)` bij het afsluiten van de transactie: max per uur/dag, dubbele bestelling (zelfde artikels binnen 2 u), waarde (kostprijs), vrije regels, ongewoon groot aantal (3× historiek of > limiet zonder historiek). Buiten de grenzen → `aanvraag.ter_goedkeuring`, `vrij_vanaf` en de bon naar 2999 (geen melding, geen push, geen bon) tot `swift_aanvraag_goedkeuring`. `aanvraag_blok` (before insert) weigert geblokkeerde personen (`gebruikers.bestellen_geblokkeerd`). `print_rem` (before insert op print_opdracht): printerrem per kwartier + max herdrukken. Beheer: `swift_speelvogel`, `swift_speelvogel_zet`, `swift_bestellen_blokkeer`. Limieten in `wise_instelling` (`limiet_uur` 4, `limiet_dag` 10, `limiet_waarde` 10000, `limiet_vrij` 3, `limiet_aantal_nieuw` 50, `printer_rem` 15, `herdruk_max` 2). `wise_aanvraag_json` kreeg de velden `ter_goedkeuring`, `goedkeuring_reden`, `goedkeuring_door`, `goedkeuring_uitkomst`.
+
+## Wijzigingen 2 december 2026
+
+**Ontvangen – in twee richtingen, Exact alleen lezen**
+- De sync leest uit Exact (alleen lezen): `PurchaseOrders`, `PurchaseOrderLines` en `GoodsReceiptLines` van de laatste 180 dagen → tabellen `exact_inkooporder`, `exact_inkooporder_regel`, `exact_ontvangst_regel`.
+- **In Exact ontvangen** (Stefan, Eddy, …): staat in WISE meteen op ✓ met naam en tijd van wie het in Exact deed.
+- **In WISE afgevinkt** (📦 Ontvangen, ook deels): rij in `wise_ontvangst` (status `open`) → verschijnt op 📋 Te boeken als "Ontvangsten in Exact boeken". Iemand boekt de ontvangst met de hand in Exact; bij de volgende sync zet `wise_ontvangst_match()` de rij op `in_exact` (cumulatief per orderregel, oudste eerst). WISE schrijft **nooit** in Exact.
+- Te veel afvinken dan er nog open staat, kan niet. Ongedaan maken kan zolang Exact het nog niet heeft (door wie afvinkte, een beheerder of wie mag afboeken).
+- Bij een orderregel toont WISE ook: 📍 locatie, 🔁 naleveringen die op dat artikel wachten, 📝 wie het artikel aanvroeg via een bestelverzoek.
+- Recht: 🚚 Ontvangen (`mag_leveringen_goedkeuren`) of beheerder.
+
+**📝 Bestelverzoek – het digitale gele briefje**
+- Nieuw recht `mag_bestelverzoek` (standaard aan voor bureau + magazijnteam; per persoon aan/uit in Beheer).
+- Typen/spreken/scannen zoals bij de inkoopbon, met "nodig voor", ⚡ dringend en een opmerking → `inkoopbon` met `soort = 'verzoek'`. Dubbel verzenden binnen 2 minuten maakt geen tweede verzoek.
+- De **inkoper** (recht Inkoopbon) krijgt een push en ziet de verzoeken bovenaan Inkoop: ➕ op de eigen inkoopbon zetten, ✓ besteld, ✕ niet bestellen (reden verplicht; de aanvrager krijgt een push).
+- **Automatisch:** staat het artikel na het verzoek op een inkooporder in Exact → regel "besteld (order X bij leverancier)" + push; ontvangen in Exact → "binnen" + push.
+- Functies: `swift_bestelverzoek_bewaar/_mijn/_lijst/_zet/_annuleer`, `swift_ontvangen_lijst/_zet/_annuleer`, `swift_ontvangst_te_boeken`, `wise_ontvangst_match`, `wise_verzoek_status`.
+
+**Fixes 2/12:** foto's laden in Koppelen (leesregel via `wise_actief_lid()`), team-code automatisch na login (nieuwe pc), Koppelen: zoeken terwijl je typt + Terug sluit enkel de foto.
