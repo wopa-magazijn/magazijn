@@ -10,7 +10,7 @@
     '#swnav b{font-size:15px;letter-spacing:.5px;margin-right:auto;padding-left:4px;white-space:nowrap;flex:0 0 auto}#swnav b span{color:#93c03f}' +
     '#swnav a{display:flex;flex-direction:column;align-items:center;min-width:58px;padding:4px 6px;white-space:nowrap;flex:0 0 auto;border-radius:10px;color:#fff;text-decoration:none;font-size:11px;font-weight:700;line-height:1.1}' +
     '#swnav a i{font-style:normal;font-size:20px;line-height:1.2}#swnav a.hier{background:rgba(147,192,63,.28)}#swnav a{position:relative}#swnav a .bdg{position:absolute;top:0;right:6px;background:#e8590c;color:#fff;border-radius:99px;font-size:11px;font-style:normal;min-width:18px;height:18px;line-height:18px;padding:0 4px;text-align:center}' +
-    '@media(max-width:620px){#swnav{flex-wrap:wrap;gap:2px;padding:4px}#swnav b{display:none}#swnav{justify-content:flex-start}#swnav a{min-width:0;flex:1 0 15%;padding:3px 2px;font-size:10px;white-space:normal;text-align:center}#swnav a i{font-size:18px}}@media print{#swnav{display:none!important}}';
+    '@media(max-width:620px){#swnav{flex-wrap:wrap;gap:2px;padding:4px}#swnav b{display:none}#swnav{justify-content:flex-start}#swnav a{min-width:0;flex:1 1 auto;overflow:hidden;padding:3px 0;font-size:10px;letter-spacing:-.2px;white-space:nowrap;text-overflow:ellipsis;text-align:center}#swnav a i{font-size:18px}}@media print{#swnav{display:none!important}}';
   document.head.appendChild(st);
   const n = document.createElement('nav'); n.id = 'swnav'; n.setAttribute('aria-label', 'Menu');
   n.innerHTML = '<b><img src="icon-192.png" alt="" style="width:24px;height:24px;vertical-align:-6px;border-radius:6px;margin-right:6px">WISE <span>by WOPA</span></b>' + items.map(([f, i, t]) => '<a data-f="' + f + '"' + (f === 'index.html' || f === hier ? '' : ' style="display:none"') + ' href="' + f + q + '"' + ((hier === f || (hier === '' && f === 'index.html')) ? ' class="hier" aria-current="page"' : '') + '><i>' + i + '</i>' + t + '</a>').join('');
@@ -361,7 +361,7 @@ window.wiseMeldingen = async function (pId, naam) {
   document.head.appendChild(rst);
 
   // 2/12 (rust): maximaal 4 knoppen in de balk (Start + 3 favorieten), de rest onder "☰ Meer". Favorieten vastzetten met ★.
-  const MAX_FAV = 3;
+  const MAX_FAV = 4;
   const standaardFav = ik => {
     if (ik.is_technieker && !ik.mag_uitgeven) return ['bestellen.html'];
     if (ik.is_beheerder) return ['aanvragen.html', 'werklijst.html', 'inkoop.html'];
@@ -395,7 +395,7 @@ window.wiseMeldingen = async function (pId, naam) {
     alle.forEach(a => a.dataset.toegelaten = '1');
     const app = document.getElementById('swapp');
     let meer = document.getElementById('swmeer');
-    if (alle.length + 1 <= 5) { alle.forEach(a => { a.style.display = ''; a.dataset.meer = ''; }); if (app) app.style.display = ''; if (meer) meer.style.display = 'none'; return; }
+    if (alle.length + 1 <= 6) { alle.forEach(a => { a.style.display = ''; a.dataset.meer = ''; }); if (app) app.style.display = ''; if (meer) meer.style.display = 'none'; return; }
     const fav = (leesFav() || standaardFav(ik)).filter(f => alle.some(a => a.dataset.f === f)).slice(0, MAX_FAV);
     alle.forEach(a => { const boven = a.dataset.f === 'index.html' || fav.includes(a.dataset.f) || a.classList.contains('hier'); a.style.display = boven ? '' : 'none'; a.dataset.meer = a.dataset.f === 'index.html' || fav.includes(a.dataset.f) ? '' : '1'; });
     if (app) app.style.display = 'none';
