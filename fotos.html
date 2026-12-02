@@ -71,12 +71,12 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .chip button{border:0;background:transparent;color:var(--mute);font-size:16px;cursor:pointer;padding:0 2px}
 .chip button.ok{color:var(--ok)}
 .rij{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:6px}
-.rij input,.rij select{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
+.rij2{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}@media(max-width:560px){.rij2{grid-template-columns:minmax(0,1fr) auto}.rij2 #levNaam{grid-column:1/-1}}.rij input,.rij select{min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
 .note{margin-top:28px;font-size:13px;color:var(--mute)}
 a{color:inherit}
 </style>
-<script src="auth.js?v=20261202e"></script>
+<script src="auth.js?v=20261202f"></script>
 </head>
 <body>
 <main>
@@ -106,7 +106,7 @@ a{color:inherit}
   <h2>Leverancierscodes</h2>
   <p class="sub" style="margin:0">De code die elke leverancier voor dit artikel gebruikt. Codes uit Exact komen er elke nacht vanzelf bij.</p>
   <div class="chips" id="codes"></div>
-  <div class="rij"><input id="levNaam" list="levLijst" placeholder="Leverancier, bv. Rexel" aria-label="Leverancier"><input id="levCode" placeholder="Hun artikelcode" aria-label="Code van de leverancier"><button type="button" class="btn" id="codeBewaar">Toevoegen</button></div>
+  <div class="rij rij2"><input id="levNaam" list="levLijst" placeholder="Leverancier, bv. Rexel" aria-label="Leverancier"><input id="levCode" placeholder="Hun artikelcode" aria-label="Code van de leverancier"><button type="button" class="btn" id="codeBewaar">Toevoegen</button></div>
   <datalist id="levLijst"><option>CEBEO</option><option>Rexel</option><option>Teconex</option><option>GPC</option><option>Palmaers Vakhandel</option><option>Beijer Ref</option><option>MaxiCool</option><option>Van Oirschot</option><option>SOBE-LOG</option><option>iinno energy</option></datalist>
 
   <h2>Categorieën (wat de techniekers zien)</h2>
@@ -380,6 +380,6 @@ $('cands').addEventListener('click', async e => {
 });
 }
 </script>
-<script src="nav.js?v=20261202e"></script>
+<script src="nav.js?v=20261202f"></script>
 </body>
 </html>
