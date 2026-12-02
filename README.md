@@ -116,6 +116,7 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - **Scannen**: `window.wiseKiesCode` in `nav.js` kiest de code die het dichtst bij het midden van het beeld zit, geeft voorrang aan EAN/UPC en negeert korte lot- en datumcodes. QR en DataMatrix worden ook gelezen.
 - **Wegen (loginversie)**: tabel `artikel_gewicht` met de rpc's `swift_gewicht` en `swift_gewicht_bewaar`.
 - **Rechten**: geen enkele `swift_`- of `wise_`-functie kan door `anon` uitgevoerd worden, behalve (sinds 1/12 avond) `swift_wachtwoord_herstel` (met herstelcode + pogingenrem) en de printstation-functies `swift_ps_ophalen`, `swift_ps_klaar`, `swift_ps_hartslag` (alleen met de printstation-sleutel; in de database staat enkel een sha256-hash).
+- **Foto's lezen (opslag `artikel-fotos`)**: de leesregel op de opslag gebruikt de functie `wise_actief_lid()` (security definer) in plaats van de tabel `gebruikers` rechtstreeks, want ingelogde gebruikers hebben geen tabelrechten. Fix 2/12: "Foto's koppelen" gaf `permission denied for table gebruikers`. Getest: actief lid ziet de foto's, onbekend/anon ziet 0.
 
 
 ## Wijzigingen 1 december 2026 (avond)
