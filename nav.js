@@ -248,33 +248,93 @@ window.wiseSpreek = function (o) {
     if (b && b.dataset.k) { schrijf(b.dataset.k, b.dataset.v); pas(); toon(); return; }
     if (b && b.classList.contains('meld')) { pan.style.display = 'none'; window.wiseMeldingen(); return; }
     if (b && b.classList.contains('push')) { toonPush(false); return; }
-    if (b && b.dataset.p === 'test') { b.disabled = true; window.WISE.rpc('swift_push_test', {}).then(r => { b.disabled = false; b.textContent = r && r.ok ? '✓ Verstuurd – kijk op je gsm' : 'Lukte niet – eerst abonneren'; }).catch(er => { b.disabled = false; alert('Lukte niet: ' + er.message); }); return; }
-    if (b && b.dataset.p === 'kopie') { try { navigator.clipboard.writeText(b.dataset.t); b.textContent = '✓ Gekopieerd'; } catch (er) { prompt('Kopieer deze naam:', b.dataset.t); } return; }
-    if (b && b.dataset.p === 'nieuw') { if (confirm('Een nieuw kanaal maken? Het oude krijgt dan geen meldingen meer; je moet je in de app opnieuw abonneren.')) toonPush(true); return; }
-    if (b && b.dataset.p === 'uit') { if (confirm('Geen meldingen meer op je gsm?')) window.WISE.rpc('swift_push_uit', {}).then(() => { pan.style.display = 'none'; }).catch(er => alert('Lukte niet: ' + er.message)); return; }
+    if (b && b.dataset.p === 'test') { b.disabled = true; window.WISE.rpc('swift_push_test', {}).then(r => { b.disabled = false; b.textContent = r && r.ok ? '✓ Verstuurd – kijk op je gsm' : 'Lukte niet – zet de meldingen eerst aan'; }).catch(er => { b.disabled = false; alert('Lukte niet: ' + er.message); }); return; }
+    if (b && b.dataset.p === 'wpaan') { b.disabled = true; b.textContent = 'Even geduld…'; pushAan().then(r => toonPush(r.ok ? '' : r.reden === 'geweigerd' ? 'Je koos niet voor Toestaan. Zonder toestemming kan WISE geen meldingen tonen.' : 'Aanzetten lukte niet (' + r.reden + ').')).catch(er => toonPush('Aanzetten lukte niet: ' + er.message)); return; }
+    if (b && b.dataset.p === 'wpuit') { if (confirm('Geen meldingen meer op dit toestel?')) pushUit().then(() => toonPush('')).catch(er => alert('Lukte niet: ' + er.message)); return; }
     if (b && b.dataset.p === 'terug') { toon(); return; }
     if (b && b.classList.contains('uit')) { if (confirm('Afmelden op dit toestel?')) { pan.style.display = 'none'; window.WISE.afmelden(); } }
   });
-  // 1/12: pushmeldingen via de gratis app ntfy – komen ook binnen als de gsm op slot staat of WISE dicht is.
-  async function toonPush(nieuw) {
-    let r; try { r = await window.WISE.rpc('swift_push_info', { p_nieuw: !!nieuw }); } catch (e) { alert('Laden lukte niet: ' + e.message); return; }
-    const t = r.topic, ios = /iPhone|iPad|iPod/i.test(navigator.userAgent), andr = /Android/i.test(navigator.userAgent);
+  // 3/12: meldingen via WISE zelf (Web Push) – ook als de gsm op slot staat of WISE dicht is. Geen extra app nodig.
+  // De push zelf is leeg; dit toestel haalt de melding op met een eigen geheim toestelsleutel (IndexedDB, enkel op dit toestel).
+  function kv(modus, sleutel, waarde) {
+    return new Promise((ok, nok) => {
+      const r = indexedDB.open('wise', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onerror = () => nok(r.error);
+      r.onsuccess = () => {
+        const tx = r.result.transaction('kv', modus === 'lees' ? 'readonly' : 'readwrite'), s = tx.objectStore('kv');
+        const q = modus === 'lees' ? s.get(sleutel) : modus === 'weg' ? s.delete(sleutel) : s.put(waarde, sleutel);
+        q.onsuccess = () => ok(q.result); q.onerror = () => nok(q.error);
+      };
+    });
+  }
+  const b64bytes = s => { const b = atob((s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+  const kanPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const toestelNaam = () => { const u = navigator.userAgent; return (/Android/i.test(u) ? 'Android' : /iPhone|iPad|iPod/i.test(u) ? 'iPhone' : /Mac/i.test(u) ? 'Mac' : /Windows/i.test(u) ? 'Windows' : 'Toestel') + ' · ' + (/Edg\//.test(u) ? 'Edge' : /Firefox/.test(u) ? 'Firefox' : /Chrome/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'browser'); };
+  async function mijnAbo() { if (!kanPush()) return null; const reg = await navigator.serviceWorker.ready; return reg.pushManager.getSubscription(); }
+  async function pushAan() {
+    const info = await window.WISE.rpc('swift_webpush_info', {});
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return { ok: false, reden: 'geweigerd' };
+    const reg = await navigator.serviceWorker.ready, k = b64bytes(info.sleutel);
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && sub.options && sub.options.applicationServerKey) {
+      const oud = new Uint8Array(sub.options.applicationServerKey);
+      if (oud.length !== k.length || oud.some((x, i) => x !== k[i])) { await sub.unsubscribe(); sub = null; }
+    }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
+    const r = await window.WISE.rpc('swift_webpush_aan', { p_endpoint: sub.endpoint, p_toestel: toestelNaam() });
+    if (!r || !r.ok) return { ok: false, reden: (r && r.reden) || 'onbekend' };
+    await kv('zet', 'pushsleutel', r.sleutel); await kv('zet', 'vapid', k);
+    return { ok: true };
+  }
+  async function pushUit() {
+    const sub = await mijnAbo();
+    if (sub) { try { await window.WISE.rpc('swift_webpush_uit', { p_endpoint: sub.endpoint }); } catch (e) {} await sub.unsubscribe(); }
+    await kv('weg', 'pushsleutel');
+  }
+  // één keer per dag (stil): adres van dit toestel opnieuw doorgeven, zodat meldingen blijven toekomen
+  setTimeout(async () => {
+    try {
+      if (!kanPush() || Notification.permission !== 'granted') return;
+      if ((localStorage.getItem('wise_push_sync') || '') === new Date().toDateString()) return;
+      const s = await kv('lees', 'pushsleutel'), sub = await mijnAbo();
+      if (!s || !sub) return;
+      const r = await fetch('https://huixfplyxwxwwluxjsdu.supabase.co/rest/v1/rpc/wise_webpush_vervang', { method: 'POST', headers: { apikey: 'sb_publishable_Mjad2893nbrxQ-4mn_UcTw_0ZGILPxC', Authorization: 'Bearer sb_publishable_Mjad2893nbrxQ-4mn_UcTw_0ZGILPxC', 'Content-Type': 'application/json' }, body: JSON.stringify({ p_sleutel: s, p_endpoint: sub.endpoint }) });
+      if (r.ok) localStorage.setItem('wise_push_sync', new Date().toDateString());
+    } catch (e) {}
+  }, 4000);
+
+  async function toonPush(boodschap) {
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
     const ik = window.WISE.ik && window.WISE.ik(), team = ik && (ik.mag_uitgeven || ik.is_beheerder);
-    const a = 'display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;font-weight:700;text-decoration:none;';
-    const knop = (p, tx, st) => '<button type="button" data-p="' + p + '" style="min-height:44px;border:1px solid #d0d5dd;border-radius:12px;background:#fff;color:#14181f;font:inherit;font-weight:700;cursor:pointer;' + (st || '') + '">' + tx + '</button>';
-    pan.firstChild.innerHTML = '<h2>📳 Meldingen op je gsm</h2>' +
-      '<p>Ook als je gsm op slot staat of WISE dicht is. ' + (team ? 'Je krijgt een melding bij een nieuwe bestelling (op je meldingsuren) en bij een printerprobleem.' : 'Je krijgt een melding als je bestelling klaar staat, meegegeven is of geannuleerd werd.') + ' Er staan geen namen in de melding.</p>' +
-      '<div class="l">1. Installeer de gratis app ntfy</div>' +
-      (ios ? '' : '<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener" style="' + a + 'background:#eef0f4;color:#14181f">▶️ ntfy voor Android</a>') +
-      (andr ? '' : '<a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener" style="' + a + 'background:#eef0f4;color:#14181f">🍎 ntfy voor iPhone</a>') +
-      '<div class="l">2. Abonneer je op jouw kanaal</div>' +
-      '<a href="ntfy://ntfy.sh/' + t + '" style="' + a + 'background:#2a347c;color:#fff">🔔 Open in de ntfy-app</a>' +
-      '<p style="font-size:13px">Lukt de knop niet? Tik in ntfy op <b>+</b> en vul deze naam in (server ntfy.sh): <b style="user-select:all;word-break:break-all">' + t + '</b></p>' +
-      knop('kopie', '📋 Naam kopiëren').replace('data-p="kopie"', 'data-p="kopie" data-t="' + t + '"') +
-      '<div class="l">3. Probeer het</div>' + knop('test', '🔔 Stuur een testmelding', 'border-color:#2a347c;color:#2a347c') +
-      '<p style="font-size:13px">Deel je kanaalnaam met niemand: wie ze kent, ziet je meldingen.</p>' +
-      '<div class="r">' + knop('nieuw', '🔄 Nieuw kanaal', 'flex:1;background:#eef0f4') + knop('uit', 'Uitzetten', 'flex:1;background:#fde7d9;color:#7a2e05;border:0') + '</div>' +
-      '<div class="r"><button type="button" data-p="terug" style="background:#eef0f4!important;color:#14181f!important">← Terug</button></div>';
+    const knop = (p, tx, st) => '<button type="button" data-p="' + p + '" style="min-height:46px;border:1px solid #d0d5dd;border-radius:12px;background:#fff;color:#14181f;font:inherit;font-weight:700;cursor:pointer;' + (st || '') + '">' + tx + '</button>';
+    const uitleg = '<p>Ook als je gsm op slot staat of WISE dicht is. Je hebt geen extra app nodig. ' + (team ? 'Je krijgt een melding bij een nieuwe bestelling (op je meldingsuren) en bij een printerprobleem.' : 'Je krijgt een melding als je bestelling klaar staat, meegegeven is of geannuleerd werd.') + ' Er staan geen namen in de melding.</p>';
+    let html = '<h2>📳 Meldingen op dit toestel</h2>' + uitleg, info = null, sub = null, s = null;
+    if (!kanPush()) {
+      html += ios && !navigator.standalone
+        ? '<div class="l">Eerst WISE op je beginscherm zetten</div><p>Op een iPhone kan dit alleen vanuit de app op je beginscherm: tik in Safari onderaan op <b>Deel</b> ⬆️ → <b>Zet op beginscherm</b>. Open WISE daarna via dat icoon en kom hier terug.</p>'
+        : '<p><b>Deze browser kan geen meldingen tonen.</b> Gebruik Chrome (Android) of zet WISE op je beginscherm.</p>';
+    } else {
+      try { info = await window.WISE.rpc('swift_webpush_info', {}); } catch (e) { alert('Laden lukte niet: ' + e.message); return; }
+      try { sub = await mijnAbo(); s = await kv('lees', 'pushsleutel'); } catch (e) {}
+      const aan = Notification.permission === 'granted' && sub && s;
+      if (boodschap) html += '<p style="background:#fde7d9;color:#7a2e05;border-radius:10px;padding:8px 10px;margin:0">' + boodschap + '</p>';
+      if (Notification.permission === 'denied') {
+        html += '<div class="l">Meldingen zijn geblokkeerd</div><p>Je hebt meldingen voor WISE eerder geweigerd. Zet ze terug aan: tik op het slotje 🔒 naast het adres (of in de app: lang drukken op het WISE-icoon → <b>App-info</b>) → <b>Meldingen</b> → toestaan. Kom daarna hier terug.</p>';
+      } else if (aan) {
+        html += '<p style="background:#e3f4e8;color:#14532d;border-radius:10px;padding:8px 10px;margin:0;font-weight:700">✓ Meldingen staan aan op dit toestel</p>' +
+          knop('test', '🔔 Stuur een testmelding', 'border-color:#2a347c;color:#2a347c') +
+          (info.toestellen > 1 ? '<p style="font-size:13px">Je krijgt meldingen op ' + info.toestellen + ' toestellen.</p>' : '');
+      } else {
+        html += knop('wpaan', '📳 Meldingen aanzetten', 'background:#2a347c;color:#fff;border:0') +
+          '<p style="font-size:13px">Je gsm vraagt daarna of WISE meldingen mag sturen: kies <b>Toestaan</b>.</p>';
+      }
+      if (info.ntfy) html += '<p style="font-size:13px">Je gebruikte vroeger de app ntfy. Staan de meldingen hier aan, dan komen ze niet meer via ntfy en mag je die app verwijderen.</p>';
+      if (aan) html += '<div class="r">' + knop('wpuit', 'Uitzetten op dit toestel', 'flex:1;background:#fde7d9;color:#7a2e05;border:0') + '</div>';
+    }
+    html += '<div class="r"><button type="button" data-p="terug" style="background:#eef0f4!important;color:#14181f!important">← Terug</button></div>';
+    pan.firstChild.innerHTML = html;
     pan.style.display = 'flex';
   }
   window.wisePush = toonPush;
