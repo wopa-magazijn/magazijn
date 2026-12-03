@@ -40,6 +40,8 @@
   body.bon-ticket #bon .a4{display:none!important}
 }`;
   document.head.appendChild(css);
+  // logo vooraf laden zodat het meteen op de bon staat
+  ['wopa-logo-zw.png'].forEach(src => { const i = new Image(); i.src = src; });
   let pageCss = null;
 
   function keuze() {
@@ -65,7 +67,12 @@
       pageCss = document.createElement('style');
       pageCss.textContent = f === 'a4' ? '@media print{@page{size:A4;margin:14mm 12mm}}' : '@media print{@page{size:80mm auto;margin:3mm}}';
       document.head.appendChild(pageCss);
-      window.print();
+      // 3/12: wacht tot het WOPA-logo (en andere beelden op de bon) geladen is, anders print de browser een lege plek
+      const imgs = [...document.querySelectorAll('#bon img, #print img')].filter(i => !i.complete || !i.naturalWidth);
+      if (!imgs.length) { window.print(); return; }
+      let klaar = false; const go = () => { if (klaar) return; klaar = true; window.print(); };
+      let n = imgs.length; imgs.forEach(i => { const f = () => { if (--n <= 0) go(); }; i.addEventListener('load', f, { once: true }); i.addEventListener('error', f, { once: true }); });
+      setTimeout(go, 2500);
     }
   };
 })();
