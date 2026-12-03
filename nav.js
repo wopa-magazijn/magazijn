@@ -4,7 +4,7 @@
   try { k = new URLSearchParams(location.search).get('k') || localStorage.getItem('wopa_k') || ''; } catch (e) {}
   const q = k ? '?k=' + encodeURIComponent(k) : '';
   const hier = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const items = [['index.html', '🏠', 'Start'], ['bestellen.html', '🛒', 'Bestellen'], ['aanvragen.html', '📥', 'Klaarzetten'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['koppelen.html', '🔗', 'Koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['exact.html', '🛠️', 'Exact'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['ontvangen.html', '📦', 'Ontvangen'], ['inkoop.html', '🛍️', 'Inkoop'], ['beheer.html', '👥', 'Beheer']];
+  const items = [['index.html', '🏠', 'Start'], ['bestellen.html', '🛒', 'Bestellen'], ['aanvragen.html', '📥', 'Klaarzetten'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['koppelen.html', '🔗', 'Foto koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['exact.html', '🛠️', 'Exact'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['ontvangen.html', '📦', 'Ontvangen'], ['inkoop.html', '🛍️', 'Inkoop'], ['beheer.html', '👥', 'Beheer']];
   const st = document.createElement('style');
   st.textContent = '#swnav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;padding:6px 8px;background:#2a347c;color:#fff;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
     '#swnav b{font-size:15px;letter-spacing:.5px;margin-right:auto;padding-left:4px;white-space:nowrap;flex:0 0 auto}#swnav b span{color:#93c03f}' +
@@ -417,7 +417,7 @@ window.wiseMeldingen = async function (pId, naam) {
     ['Inkoop & Exact', ['inkoop.html', 'teboeken.html', 'exact.html', 'documenten.html']],
     ['Opvolging, beheer & app', ['werklijst.html', 'beheer.html']]
   ];
-  const MEER_UITLEG = { 'bestellen.html': 'materiaal vragen', 'aanvragen.html': 'bestellingen klaarleggen', 'uitgifte.html': 'bon aan de toog', 'ontvangen.html': 'levering binnen', 'telling.html': 'voorraad tellen', 'scanronde.html': 'barcodes scannen', 'ronde.html': "foto's nemen", 'koppelen.html': 'barcode ↔ artikel', 'inkoop.html': 'bijbestellen', 'teboeken.html': 'nog in Exact zetten', 'exact.html': 'gegevens uit Exact', 'documenten.html': 'facturen & lijsten', 'werklijst.html': 'taken & goedkeuren', 'beheer.html': 'mensen & rechten' };
+  const MEER_UITLEG = { 'bestellen.html': 'materiaal vragen', 'aanvragen.html': 'bestellingen klaarleggen', 'uitgifte.html': 'bon aan de toog', 'ontvangen.html': 'levering binnen', 'telling.html': 'voorraad tellen', 'scanronde.html': 'barcodes scannen', 'ronde.html': "foto's nemen", 'koppelen.html': 'fotoronde → artikel', 'inkoop.html': 'bijbestellen', 'teboeken.html': 'nog in Exact zetten', 'exact.html': 'gegevens uit Exact', 'documenten.html': 'facturen & lijsten', 'werklijst.html': 'taken & goedkeuren', 'beheer.html': 'mensen & rechten' };
   function toonMeer() {
     const fav = (leesFav() || standaardFav(ikC || {}));
     const lijst = [...n_.querySelectorAll('a[data-f]')].filter(a => a.dataset.toegelaten === '1' && a.dataset.f !== 'index.html');
