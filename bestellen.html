@@ -78,7 +78,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk b{font-size:18px}.qrb{display:flex;justify-content:center}.qrb svg{width:min(78vw,300px);height:min(78vw,300px)}.qrvk p{margin:0;font-size:15px;color:#5b6472}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 </style>
-<script src="auth.js?v=20261203n"></script>
+<script src="auth.js?v=20261203o"></script>
 </head>
 <body>
 <main>
@@ -180,7 +180,7 @@ function toon() {
   if (!laatste.length) { $('st').textContent = buiten.length ? 'Niets in jouw monteurprofiel voor "' + vraag + '".' : 'Niets gevonden voor "' + vraag + '". Probeer een ander woord, het merk of de code – of zet het er toch op, dan zoekt het magazijn het op.'; $('res').innerHTML = slot + toch; return; }
   const n = toonAlles ? laatste.length : Math.min(10, laatste.length);
   $('st').textContent = laatste.length + ' gevonden voor "' + vraag + '"' + (laatste.length > 10 ? ' – tip: zeg er het merk of vermogen bij' : '');
-  $('res').innerHTML = laatste.slice(0, n).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</div></div><button class="plus" data-i="' + i + '">+ Toevoegen</button></div>').join('') +
+  $('res').innerHTML = laatste.slice(0, n).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</div>' + (r.vz && window.wiseVz ? '<div>' + wiseVz(r.vz) + '</div>' : '') + '</div><button class="plus" data-i="' + i + '">+ Toevoegen</button></div>').join('') +
     (n < laatste.length ? '<button class="btn" id="meer" style="width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line)">Toon alle ' + laatste.length + '</button>' : '') + slot + toch;
 }
 let zoekNr = 0;
@@ -381,6 +381,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261203n"></script>
+<script src="nav.js?v=20261203o"></script>
 </body>
 </html>

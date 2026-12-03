@@ -32,6 +32,7 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .kop2{font-size:13px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
 .toggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 @media(max-width:480px){.toggles{grid-template-columns:minmax(0,1fr)}}
+.vzh{border:1px solid var(--line);border-radius:10px;margin:0 0 6px;padding:6px 8px}.vzh>summary{cursor:pointer;font-weight:700;padding:4px 0}.vzr{margin:6px 0}.vzs{margin-left:14px}.vzg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 0}.vzg label{font-size:13px;display:flex;flex-direction:column;gap:2px}.vzg input{max-width:110px}.vzvolg{margin-top:4px;font-size:13px}
 .tg{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:15px;min-height:44px}
 .tg input{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:44px;height:26px;border-radius:99px;background:#c8cdd4;position:relative;cursor:pointer;transition:background .15s;margin:0}
 .tg input::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
@@ -97,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261203n"></script>
+<script src="auth.js?v=20261203o"></script>
 </head>
 <body>
 <main>
@@ -125,6 +126,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <details class="groep" id="mrgroep"><summary>📊 Maandrapport per technieker<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><label class="keuze"><span>Maand</span><select id="mr-m"></select></label><div id="mr"><p class="sub">Laden…</p></div></div></details>
 <h2 class="vak" id="v-magazijn">📦 Magazijn</h2>
 <details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="vzgroep"><summary>👀 Voorraadkleur voor techniekers<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="vz"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="sgroep"><summary>🛡️ Anti-speelvogel<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sv"><p class="sub">Laden…</p></div></details>
 <h2 class="vak" id="v-toestellen">📺 Toestellen en geluid</h2>
 <details class="groep" id="tgroep"><summary>📺 Toestellen (tv-schermen)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="tst"><p class="sub">Laden…</p></div></details>
@@ -521,6 +523,50 @@ $('mp').addEventListener('submit', async e => {
     const d = document.querySelector('.mpp[data-mpid="' + r.id + '"]'); if (d) d.open = true; }
   catch (er) { toast('Lukte niet: ' + er.message); }
 });
+// ===== 3/12 laat: voorraadkleur voor techniekers, per categorie (geen aantallen, geen prijzen) =====
+let VZ = null;
+function vzTekst(g) { return '🔴 bijna op ≤ ' + g.bijna_op + ' · 🟠 beperkt ≤ ' + g.beperkt + ' · 🟢 ruim daarboven · ⚪ 0 = niet op voorraad'; }
+function vzRij(c, sub) {
+  const g = c.geldt, eigen = c.eigen, aan = !!(g && g.aan), erft = g && g.categorie_id !== c.id;
+  const st = !g ? '<span class="sub">uit</span>' : !g.aan ? '<span class="sub">uit' + (eigen ? '' : ' (volgt hoofdgroep)') + '</span>' : '<span class="sub">' + (erft ? 'volgt hoofdgroep: ' : '') + '≤ ' + g.bijna_op + ' rood · ≤ ' + g.beperkt + ' oranje</span>';
+  return '<div class="vzr' + (sub ? ' vzs' : '') + '"><label class="tg"><span><b>' + esc(c.naam) + '</b> <span class="sub">(' + c.artikels + ')</span><br>' + st + '</span><input type="checkbox" data-vzaan="' + c.id + '"' + (aan ? ' checked' : '') + '></label>' +
+    (aan && !erft ? '<div class="vzg"><label>🔴 bijna op tot en met <input type="number" min="0" inputmode="numeric" data-vzb="' + c.id + '" value="' + g.bijna_op + '"></label><label>🟠 beperkt tot en met <input type="number" min="0" inputmode="numeric" data-vzp="' + c.id + '" value="' + g.beperkt + '"></label></div>' : '') +
+    (eigen && sub ? '<button type="button" class="knop2 vzvolg" data-vzweg="' + c.id + '">↩︎ Volg de hoofdgroep</button>' : '') + '</div>';
+}
+function tekenVz() {
+  const cs = VZ.categorieen, hoofd = cs.filter(c => !c.ouder_id), q = ($('vz-q') && $('vz-q').value || '').toLowerCase();
+  const kind = id => cs.filter(c => c.ouder_id === id);
+  const past = c => !q || c.naam.toLowerCase().includes(q) || kind(c.id).some(k => k.naam.toLowerCase().includes(q));
+  const aanN = cs.filter(c => c.geldt && c.geldt.aan).length;
+  $('vz').innerHTML = '<p class="sub" style="margin:0 0 6px">Techniekers zien nooit aantallen of prijzen. Zet je een categorie aan, dan zien ze bij Bestellen enkel een kleur: <b>🟢 ruim</b>, <b>🟠 beperkt</b>, <b>🔴 bijna op</b> of <b>⚪ niet op voorraad</b>. De grenzen zijn aantallen per categorie. WISE trekt af wat al besteld of meegegeven is maar nog niet in Exact afgeboekt. Een hoofdgroep aan = alles eronder, tenzij je een subgroep apart instelt.</p>' +
+    '<p class="sub" style="margin:0 0 6px">Nu aan: <b>' + aanN + '</b> categorieën.</p><input id="vz-q" placeholder="🔎 Zoek een categorie…" value="' + esc(q) + '" style="width:100%;margin-bottom:8px">' +
+    hoofd.filter(past).map(h => { const k = kind(h.id); return '<details class="vzh"' + (q || k.some(x => x.eigen) || h.eigen ? ' open' : '') + '><summary>' + esc(h.naam) + (h.geldt && h.geldt.aan ? ' 🟢' : k.some(x => x.geldt && x.geldt.aan) ? ' ◐' : '') + '</summary>' + vzRij(h, false) + k.filter(x => !q || x.naam.toLowerCase().includes(q) || h.naam.toLowerCase().includes(q)).map(x => vzRij(x, true)).join('') + '</details>'; }).join('');
+  const i = $('vz-q'); if (i && q) { i.focus(); i.setSelectionRange(q.length, q.length); }
+}
+async function laadVz() {
+  try { const r = await WISE.rpc('swift_cat_voorraad'); if (!r.ok) throw new Error(r.reden); VZ = r; tekenVz(); }
+  catch (e) { $('vz').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+async function zetVz(id, o) {
+  try { const r = await WISE.rpc('swift_cat_voorraad_zet', Object.assign({ p_cat: id, p_aan: true, p_bijna: 5, p_beperkt: 15, p_weg: false }, o));
+    if (!r.ok) throw new Error(r.reden === 'grenzen' ? '"bijna op" moet kleiner of gelijk zijn aan "beperkt"' : r.reden); toast('Bewaard.'); }
+  catch (er) { toast('Lukte niet: ' + er.message); }
+  laadVz();
+}
+$('vzgroep').addEventListener('toggle', () => { if ($('vzgroep').open) laadVz(); });
+$('vz').addEventListener('input', e => { if (e.target.id === 'vz-q') tekenVz(); });
+$('vz').addEventListener('change', e => {
+  const t = e.target, c = VZ && VZ.categorieen.find(x => x.id === +(t.dataset.vzaan || t.dataset.vzb || t.dataset.vzp)); if (!c) return;
+  const g = c.geldt || { bijna_op: 5, beperkt: 15 };
+  if (t.dataset.vzaan) {
+    if (t.checked) return zetVz(c.id, { p_aan: true, p_bijna: g.bijna_op, p_beperkt: g.beperkt });
+    const ouder = c.ouder_id && VZ.categorieen.find(x => x.id === c.ouder_id), ouderAan = !!(ouder && ouder.geldt && ouder.geldt.aan);
+    return ouderAan ? zetVz(c.id, { p_aan: false, p_bijna: g.bijna_op, p_beperkt: g.beperkt }) : zetVz(c.id, { p_weg: true });
+  }
+  const box = t.closest('.vzr'), b = +box.querySelector('[data-vzb]').value, p = +box.querySelector('[data-vzp]').value;
+  zetVz(c.id, { p_aan: true, p_bijna: b, p_beperkt: p });
+});
+$('vz').addEventListener('click', e => { const b = e.target.closest('[data-vzweg]'); if (b) zetVz(+b.dataset.vzweg, { p_weg: true }); });
 // ===== 3/12: springknoppen onder de WISE-balk laten kleven =====
 function springTop() { const n = document.getElementById('swnav'), h = n ? n.offsetHeight : 0, sp = document.querySelector('nav.spring'); if (sp) sp.style.top = h + 'px'; document.querySelectorAll('h2.vak').forEach(x => x.style.scrollMarginTop = (h + 64) + 'px'); }
 window.addEventListener('load', springTop); window.addEventListener('resize', springTop); setTimeout(springTop, 800);
@@ -644,6 +690,6 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261203n"></script>
+<script src="nav.js?v=20261203o"></script>
 </body>
 </html>

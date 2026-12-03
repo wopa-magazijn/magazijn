@@ -897,3 +897,10 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
 })();
 // 3/12: in donkere modus waren de titels (donkerblauw) bijna onleesbaar → lichtblauw in het donker, gewoon blauw in het licht
 (function () { const s = document.createElement('style'); s.textContent = 'main h1,main .kop>b{color:light-dark(#2a347c,#c9d0ff)!important}'; document.head.appendChild(s); })();
+
+// 3/12 laat: voorraadkleur voor techniekers (enkel de stand, nooit een aantal)
+window.wiseVz = function (vz) {
+  const T = { ruim: ['🟢', 'Ruim op voorraad', '#1b7f3b'], beperkt: ['🟠', 'Beperkt', '#b45309'], bijna_op: ['🔴', 'Bijna op', '#b91c1c'], geen: ['⚪', 'Niet op voorraad', '#6b7280'] };
+  const t = T[vz]; if (!t) return '';
+  return '<span class="wvz" style="display:inline-block;font-size:12px;font-weight:700;color:' + t[2] + ';white-space:nowrap">' + t[0] + ' ' + t[1] + '</span>';
+};
