@@ -7,7 +7,7 @@
 #   3. Scherm 2 (HDMI 1): monitoring / ander scherm        (optioneel, een webadres naar keuze)
 #
 # Gebruik (op de Pi, in een terminal):
-#   curl -fsSL https://wopa-magazijn.github.io/magazijn/pi/install.sh -o install.sh
+#   curl -fsSL https://wopa-magazijn.github.io/magazijn/kastje/install-pi.sh -o install.sh
 #   sudo bash install.sh
 #
 # Het script vraagt de sleutels; ze komen NIET in dit script of op GitHub, enkel in /etc/wise (alleen root).
@@ -58,7 +58,7 @@ if [ -n "$PSLEUTEL" ]; then
   echo "→ Printstation installeren…"
   id wise >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin wise
   mkdir -p /opt/wise /etc/wise
-  curl -fsSL "$BASIS/pi/wise_printer.py" -o /opt/wise/wise_printer.py
+  curl -fsSL "$BASIS/kastje/wise_printer.py" -o /opt/wise/wise_printer.py
   curl -fsSL "$BASIS/wopa-logo-zw.png" -o /opt/wise/wopa-logo-zw.png
   chmod 755 /opt/wise/wise_printer.py
   umask 077

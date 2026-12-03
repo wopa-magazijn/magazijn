@@ -244,8 +244,12 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - `wise_tv_stand(code)` (anon, enkel met geldige code): open bestellingen + 2 min na meenemen; voornaam + initiaal, aantal artikels, uren, wie klaarzet; geen projecten, geen prijzen. Vandaag: aantal klaargezet en gemiddelde klaarzettijd.
 - `tv.html`: 4 kolommen met vloeiende overgangen (FLIP), oranje/rode rand bij > 30/60 min wachten, ververst elke 5 s, herlaadt 's nachts, toont "📡 geen verbinding" zonder de laatste stand te wissen. `tv.html#demo` = verzonnen gegevens.
 
-**Raspberry Pi (`pi/`)**
-- `pi/install.sh` (sudo bash install.sh): vraagt printstation-link, IP van de printer, rolbreedte, tv-schermcode, webadres 2de scherm. Installeert: dienst `wise-printer` (eigen systeemgebruiker, systemd-sandbox), kiosk-Chromium op HDMI 0 (tv) en HDMI 1 (2de scherm), firewall (niets binnen, SSH enkel lokaal netwerk), automatische beveiligingsupdates, tv's aan/uit via HDMI-CEC op werkdagen (06:00/19:00), nachtelijke herstart 03:30. Tip: daarna Overlay File System aanzetten.
-- `pi/wise_printer.py`: haalt bonnen op met `swift_ps_ophalen` (printstation-sleutel uit /etc/wise/printstation.conf, 640 root:wise) en drukt rechtstreeks af via ESC/POS op poort 9100 (tekentabel PC858, WOPA-logo, gedeeltelijk afsnijden). Printer onbereikbaar → hartslag "printer uit / geen verbinding" (team krijgt melding). `python3 wise_printer.py test` = testbon.
+**Kastjes achter de tv (`kastje/`)** – gekozen: 2 Odroid N2+ met DietPi (1 = WISE-tv + bonprinter, 2 = dashboard monitoring)
+- `kastje/install.sh` (als root op DietPi): vraagt de rol, de schermlink of het monitoring-webadres, de printstation-link en USB/netwerk. Installeert Chromium-kiosk (DietPi autostart 11, URL in /boot/dietpi.txt, 600), firewall, automatische updates, HDMI-CEC aan/uit, nachtelijke herstart, en bij de WISE-rol de dienst `wise-printer` (USB via /dev/usb/lp0 of netwerk-poort 9100).
+- `kastje/install-pi.sh` = alternatief voor één Raspberry Pi 5 met 2 schermen.
+
+**Raspberry Pi (alternatief)**
+- `kastje/install-pi.sh` (sudo bash install-pi.sh): vraagt printstation-link, IP van de printer, rolbreedte, tv-schermcode, webadres 2de scherm. Installeert: dienst `wise-printer` (eigen systeemgebruiker, systemd-sandbox), kiosk-Chromium op HDMI 0 (tv) en HDMI 1 (2de scherm), firewall (niets binnen, SSH enkel lokaal netwerk), automatische beveiligingsupdates, tv's aan/uit via HDMI-CEC op werkdagen (06:00/19:00), nachtelijke herstart 03:30. Tip: daarna Overlay File System aanzetten.
+- `kastje/wise_printer.py` (USB of netwerk): haalt bonnen op met `swift_ps_ophalen` (printstation-sleutel uit /etc/wise/printstation.conf, 640 root:wise) en drukt rechtstreeks af via ESC/POS op poort 9100 (tekentabel PC858, WOPA-logo, gedeeltelijk afsnijden). Printer onbereikbaar → hartslag "printer uit / geen verbinding" (team krijgt melding). `python3 wise_printer.py test` = testbon.
 - Geen geheimen in de repo: sleutels en codes worden bij de installatie gevraagd.
 - SQL: `toestel_AD`, `bonprint_AE` (privé map).

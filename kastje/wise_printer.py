@@ -2,7 +2,7 @@
 """WISE printstation voor de Raspberry Pi (3/12).
 
 Haalt bonnen op uit de WISE-wachtrij (dezelfde wachtrij als printstation.html) en drukt ze rechtstreeks af
-op een ESC/POS-bonprinter in het netwerk (poort 9100), bv. de Unykach POS5.
+op een ESC/POS-bonprinter, bv. de Unykach POS5: via USB (printer=usb → /dev/usb/lp0) of via het netwerk (printer=<ip>, poort 9100).
 
 Veiligheid
 - Enkel uitgaande verbindingen: naar Supabase (https) en naar de printer in het lokale netwerk. Geen open poorten.
@@ -204,12 +204,23 @@ def bon_los(o, w, logo):
     return b + LINKS + b'\n\n' + SNIJ
 
 
+def usb_pad(c):
+    return c.get('usb_pad') or '/dev/usb/lp0'
+
+
 def stuur(c, data):
+    if c['printer'] == 'usb':
+        with open(usb_pad(c), 'wb', buffering=0) as f:
+            for i in range(0, len(data), 4096):
+                f.write(data[i:i + 4096])
+        return
     with socket.create_connection((c['printer'], int(c['poort'])), timeout=8) as s:
         s.sendall(data)
 
 
 def printer_bereikbaar(c):
+    if c['printer'] == 'usb':
+        return os.path.exists(usb_pad(c)) and os.access(usb_pad(c), os.W_OK)
     try:
         with socket.create_connection((c['printer'], int(c['poort'])), timeout=4):
             return True
