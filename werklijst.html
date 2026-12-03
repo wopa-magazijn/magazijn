@@ -52,7 +52,7 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;backgrou
 .leeg{color:var(--mute);font-size:15px}
 a{color:inherit}
 .nieuwrij{display:flex;flex-wrap:wrap;gap:8px;width:100%}.nieuwrij .btn{flex:1 1 260px}.of{width:100%;font-size:13px;color:var(--mute)}</style>
-<script src="auth.js?v=20261203e"></script>
+<script src="auth.js?v=20261203f"></script>
 </head>
 <body>
 <main>
@@ -97,6 +97,8 @@ try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } c
 $('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} laad(); });
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3500); }
 async function post(path, body) {
+  if (!window.wiseDirect && document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
+  { const d = window.wiseDirect && window.wiseDirect(path, body); if (d) return d; }
   const r = await fetch(N8N + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K, naam: $('who').value }, body)) });
   if (!r.ok) throw new Error('fout ' + r.status);
   return r.json();
@@ -354,12 +356,11 @@ document.addEventListener('keydown', e => {
   else if (e.key === '-') $('zmin').click();
 });
 async function laad() {
-  if (!K) { $('st').textContent = 'Open de Werklijst één keer via de link met je toegangscode (daarna onthoudt dit toestel ze).'; return; }
   try { data = await post('magazijn-werklijst', {}); teken(); if (!laad.stockGeladen) { laad.stockGeladen = 1; laadStock(); } }
-  catch (e) { $('st').textContent = K ? 'Laden lukte niet: ' + e.message : 'Open de app één keer via de link met je toegangscode.'; }
+  catch (e) { $('st').textContent = 'Laden lukte niet: ' + e.message; }
 }
 laad();
 </script>
-<script src="nav.js?v=20261203e"></script>
+<script src="nav.js?v=20261203f"></script>
 </body>
 </html>

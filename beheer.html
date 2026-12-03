@@ -97,7 +97,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261203e"></script>
+<script src="auth.js?v=20261203f"></script>
 </head>
 <body>
 <main>
@@ -565,14 +565,23 @@ $('uit').addEventListener('click', async e => {
 });
 
 // ===== 3/12: 🔔 Belletjes op de tv (alleen tv, niet op gsm; hier voorluisteren) =====
-const DEUNTJES = [['belletje', '🔔 Belletje'], ['dingdong', '🛎️ Ding-dong'], ['drie_tonen', '🎵 Drie tonen'], ['xylofoon', '🎼 Xylofoon'], ['fanfare', '🎺 Fanfare'], ['kassa', '💰 Kassa'],
-  ['ole', '🎉 Olé olé (kermis)'], ['winnaar', '🏆 Alweer een winnaar (kermis)'], ['oelalala', '💃 Oelalala (kermis)'], ['einde_rit', '🎠 Einde van de rit (kermis)']];
+// ingebouwde belletjes staan in geluid/*.mp3; de eigen geluidjes (🎡) staan afgeschermd in de databank
+const INGEBOUWD = ['belletje', 'dingdong', 'drie_tonen', 'xylofoon', 'fanfare', 'kassa'];
+let DEUNTJES = INGEBOUWD.map(x => [x, x]);
+const geluidUrl = {};
+async function geluidBron(x) {
+  if (INGEBOUWD.includes(x)) return 'geluid/' + x + '.mp3';
+  if (geluidUrl[x]) return geluidUrl[x];
+  const b64 = await WISE.rpc('swift_geluid_bestand', { p_naam: x }); if (!b64) throw new Error('geluid niet gevonden');
+  const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+  return (geluidUrl[x] = URL.createObjectURL(new Blob([a], { type: 'audio/mpeg' })));
+}
 const MOMENTEN = [['binnen', '📥 Nieuwe bestelling binnen'], ['klaarzetten', '🧺 Schuift naar klaarzetten'], ['klaargezet', '✅ Klaargezet'], ['vertrokken', '🚐 Vertrokken (meegegeven)']];
 let gelConf = null, speler = null;
-function luister(x) { try { if (speler) speler.pause(); speler = new Audio('geluid/' + x + '.mp3'); speler.volume = Math.max(.1, Math.min(1, (+$('g-vol').value || 80) / 100)); speler.play().catch(() => toast('Afspelen lukte niet op dit toestel.')); } catch (e) {} }
+async function luister(x) { try { if (speler) speler.pause(); speler = new Audio(await geluidBron(x)); speler.volume = Math.max(.1, Math.min(1, (+$('g-vol').value || 80) / 100)); speler.play().catch(() => toast('Afspelen lukte niet op dit toestel.')); } catch (e) { toast('Afspelen lukte niet: ' + e.message); } }
 async function laadGel() {
   try {
-    const r = await WISE.rpc('swift_tv_geluid'); if (!r.ok) throw new Error(r.reden || 'geen recht'); gelConf = r.conf || {};
+    const r = await WISE.rpc('swift_tv_geluid'); if (!r.ok) throw new Error(r.reden || 'geen recht'); gelConf = r.conf || {}; if (r.deuntjes && r.deuntjes.length) DEUNTJES = r.deuntjes.map(d => [d.naam, d.titel]);
     const c = gelConf;
     $('gel').innerHTML = '<p class="sub" style="margin:0">Deze belletjes spelen <b>alleen op de tv-schermen</b> in het magazijn, niet op gsm\'s. Met ▶️ luister je hier op jouw toestel voor.</p>' +
       '<label class="tg"><span>🔔 Belletjes op de tv aan</span><input type="checkbox" id="g-aan"' + (c.aan !== false ? ' checked' : '') + '></label>' +
@@ -629,6 +638,6 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261203e"></script>
+<script src="nav.js?v=20261203f"></script>
 </body>
 </html>

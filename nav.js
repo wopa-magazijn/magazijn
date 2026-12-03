@@ -694,3 +694,48 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
   const zet = () => { document.body.appendChild(b); document.body.appendChild(pan); plaats(); setTimeout(plaats, 300); setTimeout(plaats, 1500); addEventListener('resize', plaats); };
   if (document.body) zet(); else document.addEventListener('DOMContentLoaded', zet);
 })();
+// 3/12: de oude n8n-adressen die gewoon databankwerk zijn, gaan nu rechtstreeks naar WISE (met de eigen login).
+// Alleen AI-werk (Gemini: zoeken, etiket lezen, kader, online zoeken, tellen, spraak-reserve) en Drive-uploads blijven via n8n.
+(function () {
+  if (!window.WISE) return;
+  const FOTOS = 'artikel-fotos';
+  const naarBlob = b64 => { const s = atob(String(b64).replace(/^data:[^,]*,/, '')); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); };
+  async function teken(paden) {
+    const p = [...new Set(paden.filter(Boolean))]; if (!p.length) return {};
+    await WISE.klaar(); const { data, error } = await WISE.client().storage.from(FOTOS).createSignedUrls(p, 3600);
+    if (error) return {}; const m = {}; (data || []).forEach(x => { if (x.signedUrl) m[x.path] = x.signedUrl; }); return m;
+  }
+  async function oplaad(pad, b64) {
+    await WISE.klaar(); const { error } = await WISE.client().storage.from(FOTOS).upload(pad, naarBlob(b64), { contentType: 'image/jpeg', upsert: false });
+    if (error) throw new Error('foto opladen lukte niet: ' + error.message);
+  }
+  const rnd = () => Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+  const R = (fn, a) => WISE.rpc(fn, a);
+  const DIRECT = {
+    'magazijn-werklijst': () => R('swift_werklijst'),
+    'magazijn-werklijst-actie': b => R('swift_werklijst_actie', { p_actie: b.actie, p_ids: (b.ids || []).map(Number), p_categorie_id: b.categorie_id ? Number(b.categorie_id) : null, p_nieuwe_naam: b.nieuwe_naam || null, p_ouder_id: b.ouder_id ? Number(b.ouder_id) : null }),
+    'magazijn-categorie-inhoud': b => R('swift_categorie_inhoud', { p_actie: b.actie || 'lijst', p_categorie_id: Number(b.categorie_id), p_exact_ids: b.exact_ids || null, p_naar_id: b.naar_id ? Number(b.naar_id) : null, p_nieuwe_naam: b.nieuwe_naam || null, p_ouder_id: b.ouder_id ? Number(b.ouder_id) : null }),
+    'magazijn-stockfoto-lijst': async () => { const d = await R('swift_stockfoto_lijst'); const u = await teken((d.items || []).map(i => i.pad)); d.items = (d.items || []).map(i => Object.assign({}, i, { url: u[i.pad] || null })); return d; },
+    'magazijn-stockfoto-actie': b => R('swift_stockfoto_actie', { p_id: Number(b.id), p_status: b.status }),
+    'magazijn-fotos-lijst': async b => { const d = await R('swift_fotos_lijst', { p_exact_id: b.exact_id }); const u = await teken((d.fotos || []).map(f => f.pad)); d.fotos = (d.fotos || []).map(f => { const x = Object.assign({}, f, { url: u[f.pad] || null }); delete x.pad; return x; }); return d; },
+    'magazijn-foto-actie': async b => { const d = await R('swift_foto_actie', { p_id: Number(b.id), p_actie: b.actie }); if (d.ok && d.pad) { try { await WISE.client().storage.from(FOTOS).remove([d.pad]); } catch (e) {} } return d; },
+    'magazijn-foto-toevoegen': async b => {
+      const soort = b.soort === 'catalogus' ? 'catalogus' : 'etiket', pad = b.exact_id + '/' + soort + '-' + rnd() + '.jpg';
+      if (String(b.foto || '').length < 1000) throw new Error('geen foto');
+      await oplaad(pad, b.foto);
+      return R('swift_foto_inschrijven', { p_exact_id: b.exact_id, p_pad: pad, p_soort: soort, p_voorstel_id: b.voorstel_id ? Number(b.voorstel_id) : null });
+    },
+    'magazijn-artikel-info': b => R('swift_artikel_info', { p_exact_id: b.exact_id }),
+    'magazijn-kennis-actie': b => R('swift_kennis_actie', { p_actie: b.actie, p_exact_id: b.exact_id || null, p_id: b.id ? Number(b.id) : null, p_soort: b.soort || null, p_waarde: b.waarde || null, p_leverancier: b.leverancier || null }),
+    'magazijn-categorie-actie': b => R('swift_categorie_actie', { p_actie: b.actie, p_exact_id: b.exact_id || null, p_categorie_id: b.categorie_id != null ? Number(b.categorie_id) : null, p_naam_categorie: b.naam_categorie || null, p_ouder_id: b.ouder_id ? Number(b.ouder_id) : null }),
+    'magazijn-bevestig': async b => {
+      let pad = null;
+      if (b.exact_id && String(b.foto || '').length > 1000) { pad = b.exact_id + '/' + rnd() + '.jpg'; try { await oplaad(pad, b.foto); } catch (e) { pad = null; } }
+      return R('swift_bevestig', { p_q: b.q || '', p_zoek_id: Number.isFinite(Number(b.zoek_id)) && b.zoek_id != null ? Number(b.zoek_id) : null, p_exact_id: b.exact_id || null, p_leren: b.leren !== false, p_pad: pad, p_gelezen: b.gelezen || null, p_soort: b.soort || null });
+    },
+    'magazijn-ean-reeks': b => R('swift_ean_reeks', { p_items: b.items || [] })
+  };
+  window.wiseDirect = (path, body) => DIRECT[path] ? DIRECT[path](body || {}) : null;
+})();
+// 3/12: in donkere modus waren de titels (donkerblauw) bijna onleesbaar → lichtblauw in het donker, gewoon blauw in het licht
+(function () { const s = document.createElement('style'); s.textContent = 'main h1,main .kop>b{color:light-dark(#2a347c,#c9d0ff)!important}'; document.head.appendChild(s); })();

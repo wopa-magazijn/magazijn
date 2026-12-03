@@ -54,7 +54,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 #scanbox p{color:#fff;margin:0;text-align:center;font-size:16px}
 #scanbox button{min-height:52px;border:0;border-radius:12px;padding:0 24px;font-weight:700;font-size:17px}
 </style>
-<script src="auth.js?v=20261203e"></script>
+<script src="auth.js?v=20261203f"></script>
 </head>
 <body>
 <main>
@@ -90,6 +90,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
 async function post(path, body) {
+  if (!window.wiseDirect && document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
+  { const d = window.wiseDirect && window.wiseDirect(path, body); if (d) return d; }
   if (!K) throw new Error('toegangscode ontbreekt op dit toestel: open WISE eerst via je eigen link');
   const r = await fetch('https://wopariemst1.app.n8n.cloud/webhook/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K }, body)) });
   if (!r.ok) throw new Error('server gaf fout ' + r.status);
@@ -219,6 +221,6 @@ $('scan').addEventListener('click', async () => {
 tekenRij();
 }
 </script>
-<script src="nav.js?v=20261203e"></script>
+<script src="nav.js?v=20261203f"></script>
 </body>
 </html>

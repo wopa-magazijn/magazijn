@@ -76,7 +76,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .note{margin-top:28px;font-size:13px;color:var(--mute)}
 a{color:inherit}
 </style>
-<script src="auth.js?v=20261203e"></script>
+<script src="auth.js?v=20261203f"></script>
 </head>
 <body>
 <main>
@@ -156,6 +156,8 @@ try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } c
 $('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500); }
 async function post(path, body) {
+  if (!window.wiseDirect && document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
+  { const d = window.wiseDirect && window.wiseDirect(path, body); if (d) return d; }
   const r = await fetch(N8N + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ k: K, naam: $('who').value }, body)) });
   if (!r.ok) throw new Error('server gaf fout ' + r.status);
   return r.json();
@@ -168,6 +170,8 @@ function mime() { for (const m of ['audio/mp4', 'audio/ogg;codecs=opus', 'audio/
 let opname = null;
 async function neemOp(knop, klaar) {
   if (opname) { opname.stop(); return; }
+  // 3/12: eerst de spraakherkenning van de gsm zelf (geen n8n); alleen als dat niet kan de oude opname via n8n
+  if (window.wiseSpreek && window.wiseSpreek({ knop, klaar: t => klaar(t), niets: m => toast(m) })) return;
   if (!navigator.mediaDevices || !window.MediaRecorder) { toast('Opnemen werkt niet in deze browser.'); return; }
   let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { toast('Geen toegang tot de microfoon. Sta de microfoon toe voor deze site.'); return; }
   const mt = mime(); let mr; try { mr = mt ? new MediaRecorder(stream, { mimeType: mt }) : new MediaRecorder(stream); } catch (e) { mr = new MediaRecorder(stream); }
@@ -380,6 +384,6 @@ $('cands').addEventListener('click', async e => {
 });
 }
 </script>
-<script src="nav.js?v=20261203e"></script>
+<script src="nav.js?v=20261203f"></script>
 </body>
 </html>
