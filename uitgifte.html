@@ -97,7 +97,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261202o"></script>
+<script src="auth.js?v=20261202p"></script>
+<script src="bon.js?v=20261202p"></script>
 </head>
 <body>
 <main>
@@ -312,7 +313,7 @@ async function laadBonnen() {
 $('laad').addEventListener('click', laadBonnen);
 $('rlijst').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.r != null) { maakBon(bonnen[+b.dataset.r]); window.print(); return; }
+  if (b.dataset.r != null) { maakBon(bonnen[+b.dataset.r]); WISEBON.druk(); return; }
   if (b.dataset.g != null) {
     const bon = bonnen[+b.dataset.g]; const aan = !bon.geboekt_exact;
     let code = '';
@@ -343,7 +344,7 @@ $('druk').addEventListener('click', async () => {
     const d = await WISE.rpc('swift_uitgifte_bewaar', { p_soort: 'uitgifte', p_technieker: $('tech').value, p_project: $('proj').value, p_regels: regels });
     if (!d || !d.ok) throw new Error('niet bewaard');
     maakBon({ nr: d.nr, tijd: d.tijd, technieker: $('tech').value, project: $('proj').value, door: d.door, regels: regels.slice() });
-    window.print();
+    WISEBON.druk();
     regels = []; $('proj').value = ''; bewaar(); tekenLijst();
     toast('Bon #' + d.nr + ' bewaard. Boek hem nu in Exact.');
     if (bonnen.length) laadBonnen();
@@ -428,6 +429,6 @@ $('res').addEventListener('click', e => {
 
 }
 </script>
-<script src="nav.js?v=20261202o"></script>
+<script src="nav.js?v=20261202p"></script>
 </body>
 </html>

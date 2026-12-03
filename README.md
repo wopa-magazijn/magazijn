@@ -214,3 +214,10 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - **Eigen bestelling**: niemand zet zijn eigen bestelling klaar, geeft ze zelf mee of keurt ze zelf goed – ook beheerders. Annuleren mag wel. Aan de toonbank materiaal voor jezelf meegeven kan ook niet: dat doet een collega. Afgedwongen in de databank (triggers `aanvraag_eigen`, `uitgifte_eigen`), in Aanvragen staat "🔒 Eigen bestelling".
 - **📊 Maandrapport per technieker** (Beheer, alleen beheerders): waarde (Exact-kostprijs), busvoorraad, werven, nieuwe werven (met namen), artikelgroepen, t.o.v. het gemiddelde (oranje vanaf 1,5×), en een lijst "🌙 meegegeven buiten de magazijnuren" met wie meegaf en of die op wachtdienst stond. Geen beschuldigingen, alleen afwijkingen.
 - SQL: `controle_AA.sql` (privé map).
+
+## Bonnen afdrukken: ticket én A4 (3/12)
+- Elke bon heeft dezelfde WOPA-opmaak: logo, titel (UITGIFTEBON / BESTELLING / TELBON / Inkoopbon), nummer en datum, gegevens, artikelregels, vak "geboekt/gecorrigeerd in Exact" met handtekening, voet "WOPA · Biesenakkers 15 · 3770 Riemst · Gemaakt met WISE by WOPA".
+- `bon.js` (gedeeld): bovenaan Uitgifte, Aanvragen en Telling staat "🖨️ Afdrukken op: 🧾 Ticket | 📄 A4". De keuze wordt per scherm op dat toestel onthouden. Pagina's roepen `WISEBON.druk()` op in plaats van `window.print()`.
+- Standaard: Telling → A4, Uitgifte en Aanvragen → ticket (80 mm). Inkoop is altijd A4 (lijst per leverancier, geen keuze).
+- Telbon: kolommen Artikel · Exact · Geteld · Verschil (verschil grijs gemarkeerd), samenvatting "N artikels · X met verschil". Op ticket staat "Exact: x" onder het artikel.
+- In het afdrukvenster van de browser: kies de juiste printer (ticketprinter of A4-printer). Marges/kop- en voettekst van de browser uitzetten geeft het mooiste resultaat.

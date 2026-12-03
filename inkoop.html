@@ -87,7 +87,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261202o"></script>
+<script src="auth.js?v=20261202p"></script>
+<script src="bon.js?v=20261202p"></script>
 </head>
 <body>
 <main>
@@ -320,8 +321,8 @@ function drukAf(b, levs, nr, wanneer, door) {
     gr.map(g => '<div class="gr' + (g.niet ? ' niet' : '') + '"><h3>' + esc(g.naam) + ' (' + g.regels.length + ')</h3><table><tr><th style="text-align:right">Aantal</th><th>Exact-code</th><th>Omschrijving</th><th>Lev.code</th><th style="text-align:right">Prijs</th></tr>' +
       g.regels.map(r => { const x = ((levs || {})[r.exact_id] || []).find(y => y.leverancier === r.leverancier) || {};
         return '<tr><td class="a">' + esc(getal(r.aantal)) + '</td><td>' + (r.gevonden ? '<b>' + esc(r.code) + '</b>' : '—') + '</td><td>' + (r.gevonden ? esc(r.omschrijving) : '<b>NIET GEVONDEN IN EXACT</b> – ingegeven: "' + esc(r.invoer) + '"') + (r.eenheid ? ' (' + esc(r.eenheid) + ')' : '') + (r.exact_id && r.leverancier && !((levs || {})[r.exact_id] || []).some(y => y.leverancier === r.leverancier) ? ' <b>– NIEUWE LEVERANCIER: code/prijs navragen</b>' : '') + '</td><td>' + esc(x.code && x.code !== r.code ? x.code : '') + '</td><td style="text-align:right">' + (x.laatste_prijs != null ? euro(x.laatste_prijs) : x.exact_prijs != null ? euro(x.exact_prijs) : '') + '</td></tr>'; }).join('') +
-      '</table></div>').join('') + '<div class="voet">Gemaakt met WISE by WOPA. Er is niets in Exact geschreven: maak per leverancier de inkooporder in Exact. Prijzen = laatst gekende (factuur/lijst) of uit Exact, ter info.</div>';
-  window.print();
+      '</table></div>').join('') + '<div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst · Gemaakt met WISE by WOPA. Er is niets in Exact geschreven: maak per leverancier de inkooporder in Exact. Prijzen = laatst gekende (factuur/lijst) of uit Exact, ter info.</div>';
+  WISEBON.druk();
 }
 $('druk').addEventListener('click', () => { if (!bon.regels.length) { toast('De bon is leeg.'); return; } drukAf(bon, lev); });
 $('bewaar').addEventListener('click', async () => {
@@ -456,6 +457,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261202o"></script>
+<script src="nav.js?v=20261202p"></script>
 </body>
 </html>
