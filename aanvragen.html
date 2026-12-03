@@ -93,8 +93,8 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261203i"></script>
-<script src="bon.js?v=20261203i"></script>
+<script src="auth.js?v=20261203j"></script>
+<script src="bon.js?v=20261203j"></script>
 </head>
 <body>
 <main>
@@ -263,11 +263,13 @@ function toonDienst(m) {
   d.className = 'band ' + (m.ik_ontvanger ? 'groen' : 'blauw');
   const wie = (m.op_dienst || []).length ? 'Nu op dienst: ' + m.op_dienst.map(esc).join(', ') + '.' : 'Nu staat niemand op dienst.';
   const volg = m.mijn_volgende ? new Date(m.mijn_volgende).toLocaleString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
-  const ikzin = m.ik_ontvanger ? (m.reden && m.reden.startsWith('vangnet') ? '🚨 Jij krijgt nu meldingen omdat niemand op dienst staat.' : '🔔 Jij staat op dienst en krijgt meldingen.')
+  const ikzin = m.ik_ontvanger ? (m.reden && m.reden.startsWith('vangnet') ? '🚨 Jij krijgt nu meldingen omdat niemand op dienst staat.' : m.reden && m.reden.startsWith('overname') ? '🙋 Jij neemt over en krijgt de meldingen: de uitgevers zijn even weg.' : '🔔 Jij staat op dienst en krijgt meldingen.')
+    : m.mijn_weg_tot ? ''
     : !m.mijn_aan ? '🔕 Je meldingen staan uit.'
     : m.mijn_afwezig_vandaag ? '🏖️ Je bent vandaag met verlof: geen meldingen.' + (volg ? ' Weer vanaf ' + esc(volg) + '.' : '')
     : '🔕 Je meldingen staan aan, maar je uren zijn nu niet bezig.' + (volg ? ' Volgende keer: ' + esc(volg) + '.' : '');
   d.innerHTML = ikzin + ' ' + wie + (m.magazijn_open === false ? ' Het magazijn is nu dicht.' : '') +
+    (window.wiseWeg ? '<br>' + window.wiseWeg.html(Object.assign({}, m, { overname: false })) : '') +
     '<br><button type="button" id="mijnuren">🔔 Mijn meldingsuren</button>' + ('Notification' in window && Notification.permission === 'default' ? ' <button type="button" id="melding_toestel">📳 Meldingen op dit toestel toestaan</button>' : '');
 }
 let printerActief = false;
@@ -411,6 +413,7 @@ document.addEventListener('click', async e => {
   if (e.target.id === 'melding_toestel') { try { await Notification.requestPermission(); } catch (x) {} laad(); }
 });
 document.addEventListener('wise-meldingen-bewaard', () => laad());
+if (window.wiseWeg) window.wiseWeg.koppel($('dienst'), () => laad()); else document.addEventListener('DOMContentLoaded', () => window.wiseWeg && window.wiseWeg.koppel($('dienst'), () => laad()));
 $('ververs').addEventListener('click', () => laad(true));
 $('alles').addEventListener('click', () => { alles = !alles; $('alles').textContent = alles ? 'Verberg afgewerkt' : 'Toon ook afgewerkt'; laad(true); });
 
@@ -452,6 +455,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261203i"></script>
+<script src="nav.js?v=20261203j"></script>
 </body>
 </html>

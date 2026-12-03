@@ -550,6 +550,66 @@ window.wiseMeldingen = async function (pId, naam) {
   window.WISE.klaar().then(start).catch(() => {});
 })();
 
+// 3/12: "Even weg" – een uitgever klokt zich overdag even uit met een terug-uur (swift_weg / swift_terug, 0 n8n).
+// Staat er dan geen uitgever meer op dienst, dan nemen de vervangers meteen over (push "Jij neemt over").
+window.wiseWeg = (function () {
+  const UUR = t => new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+  const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function kies() {
+    return new Promise(ok => {
+      const o = document.createElement('div');
+      o.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+      const nu = new Date(Math.ceil((Date.now() + 60 * 60000) / 900000) * 900000), std = String(nu.getHours()).padStart(2, '0') + ':' + String(nu.getMinutes()).padStart(2, '0');
+      o.innerHTML = '<div style="background:light-dark(#fff,#1d2140);color:inherit;border-radius:18px;padding:18px;max-width:360px;width:100%;font:16px \'Hanken Grotesk\',system-ui,sans-serif">' +
+        '<h3 style="margin:0 0 4px">⏸️ Even weg</h3><p style="margin:0 0 12px;opacity:.8">Tot wanneer ben je weg? Daarna sta je vanzelf terug op dienst.</p>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+        [[30, '30 minuten'], [60, '1 uur'], [120, '2 uur'], ['dag', 'Rest van de dag']].map(k => '<button type="button" data-w="' + k[0] + '" style="padding:14px 8px;border-radius:12px;border:0;background:#2a347c;color:#fff;font:700 16px inherit">' + k[1] + '</button>').join('') +
+        '</div><div style="display:flex;gap:8px;align-items:center;margin-top:10px"><span>Tot</span><input type="time" value="' + std + '" style="flex:1;padding:10px;border-radius:10px;font:16px inherit">' +
+        '<button type="button" data-w="uur" style="padding:12px;border-radius:12px;border:0;background:#2a347c;color:#fff;font:700 16px inherit">OK</button></div>' +
+        '<button type="button" data-w="" style="margin-top:12px;width:100%;padding:12px;border-radius:12px;border:1px solid #888;background:none;color:inherit;font:16px inherit">Annuleren</button></div>';
+      document.body.appendChild(o);
+      o.addEventListener('click', ev => {
+        const b = ev.target.closest('button[data-w]'); if (!b && ev.target !== o) return;
+        const w = b ? b.dataset.w : ''; o.remove();
+        if (!w) return ok(null);
+        if (w === 'dag') return ok({ p_tot: 'dag' });
+        if (w === 'uur') { const v = o.querySelector('input').value; return ok(v ? { p_tot: v } : null); }
+        ok({ p_minuten: +w });
+      });
+    });
+  }
+  async function weg() {
+    const k = await kies(); if (!k) return null;
+    const r = await window.WISE.rpc('swift_weg', k);
+    if (!r || !r.ok) { alert(r && r.reden === 'voorbij' ? 'Dat uur is al voorbij. Kies een later uur.' : 'Uitklokken lukte niet.'); return null; }
+    alert('⏸️ Je bent even weg tot ' + UUR(r.tot) + '. ' + (r.overname ? 'De vervangers nemen over en krijgen nu de meldingen.' : (r.op_dienst || []).length ? 'Op dienst: ' + r.op_dienst.join(', ') + '.' : 'Niemand anders staat nu op dienst.'));
+    return r;
+  }
+  async function terug() { const r = await window.WISE.rpc('swift_terug', {}); return r; }
+  // korte tekst + knoppen voor in een band (Klaarzetten / startscherm)
+  function html(m) {
+    if (!m || !m.team) return '';
+    let t = '';
+    if (m.mijn_weg_tot) t += '⏸️ <b>Je bent even weg tot ' + UUR(m.mijn_weg_tot) + '.</b> <button type="button" data-weg="terug">▶️ Ik ben terug</button> <button type="button" data-weg="weg">⏱️ Ander uur</button>';
+    else if (m.mijn_in_uren) t += '<button type="button" data-weg="weg">⏸️ Even weg</button>';
+    const a = (m.weg || []).map(x => e(x.naam) + ' tot ' + UUR(x.tot));
+    if (a.length) t += (t ? '<br>' : '') + '⏸️ Even weg: ' + a.join(', ') + '.';
+    if (m.overname && m.ik_ontvanger) t += (t ? '<br>' : '') + '🙋 <b>Jij neemt over</b>: de uitgevers zijn even weg.';
+    return t;
+  }
+  // klikken in een container afhandelen; na afloop herlaad()
+  function koppel(el, herlaad) {
+    if (!el || el._weg) return; el._weg = true;
+    el.addEventListener('click', async ev => {
+      const b = ev.target.closest('button[data-weg]'); if (!b) return;
+      b.disabled = true;
+      try { if (b.dataset.weg === 'terug') await terug(); else await weg(); } catch (x) { alert('Niet gelukt: ' + x.message); }
+      b.disabled = false; if (herlaad) herlaad();
+    });
+  }
+  return { kies, weg, terug, html, koppel };
+})();
+
 // 1/12: locatie ingeven voor een artikel zonder locatie in Exact. Komt meteen in WISE en op de lijst "Te boeken" → "Locaties in Exact zetten".
 // Kardex = K + lade (2 cijfers) + rij (2 cijfers), rek = letter + 3 cijfers (bv. A211). Geeft {locatie, tekst} terug of null.
 window.wiseLocatie = function (art) {
@@ -653,7 +713,7 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
   const HULP = {
     'index.html': ['🔍 Zoeken in de voorraad', 'Typ een stukje van de naam, de code of scan een barcode met 📷.', 'Je ziet hoeveel er in het magazijn ligt en waar het ligt.', 'Bovenaan in de balk vind je de schermen die jij gebruikt. ☰ Meer toont de rest.'],
     'bestellen.html': ['🧰 Materiaal bestellen', 'Kies de werf en zoek het materiaal (typ of scan met 📷). Tik + om het in je mandje te leggen.', 'Tik Bestellen. Het magazijn zet het klaar en je krijgt een melding als het klaar is.', 'Staat je bestelling op "Klaar"? Tik 📱 Toon ophaal-QR en laat het magazijn scannen. Zonder QR kan ook: zeg gewoon je naam.', 'Onder "Mijn bestellingen" volg je alles op en bevestig je dat je het ontvangen hebt.'],
-    'aanvragen.html': ['📦 Bestellingen klaarzetten', 'Tik een bestelling open en tik ▶ Ik zet deze klaar, zodat de collega\'s weten dat jij ermee bezig bent.', 'Duid per artikel aan wat er klaarligt (of niet, of deels). Tik daarna ✅ Staat klaar: de technieker krijgt een melding.', 'Komt hij het halen? Scan zijn ophaal-QR met 📷 Scan ophaal-QR, of tik 📦 Meegeven. De bon komt dan op Te boeken.'],
+    'aanvragen.html': ['📦 Bestellingen klaarzetten', 'Tik een bestelling open en tik ▶ Ik zet deze klaar, zodat de collega\'s weten dat jij ermee bezig bent.', 'Duid per artikel aan wat er klaarligt (of niet, of deels). Tik daarna ✅ Staat klaar: de technieker krijgt een melding.', 'Komt hij het halen? Scan zijn ophaal-QR met 📷 Scan ophaal-QR, of tik 📦 Meegeven. De bon komt dan op Te boeken.', 'Moet je overdag even weg? Tik ⏸️ Even weg en kies tot wanneer. Is er dan geen andere uitgever, dan nemen de vervangers meteen over. Op je terug-uur sta je vanzelf terug op dienst.'],
     'uitgifte.html': ['🧾 Uitgifte aan de toog', 'Voor materiaal dat iemand meeneemt zonder bestelling. Kies wie het meeneemt, scan of zoek de artikels en tik Bewaar.', 'Brengt iemand iets terug? Kies bovenaan ↩️ Retour. Het komt dan bij Te boeken om terug op voorraad te zetten in Exact.', 'Elke bon kan je afdrukken (ticket of A4).'],
     'ontvangen.html': ['🚚 Levering binnen', 'Zoek de leverancier of scan een artikel van de levering.', 'Vink af wat er binnen is en tik Bewaar. Het komt bij Te boeken zodat het in Exact ingeboekt wordt.'],
     'telling.html': ['🔢 Voorraad tellen', 'Scan of zoek een artikel en typ hoeveel er echt ligt.', 'Verschillen met Exact zie je meteen. De telbon komt bij Te boeken.', 'Een verschil kan ook komen door iets dat sinds de telling uitgeboekt werd in Exact.'],
