@@ -226,3 +226,7 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - `swift_uitgifte_bewaar(..., p_toch boolean default false)`: bewaart dezelfde persoon binnen 60 minuten een telling of uitgifte met exact dezelfde artikels en aantallen (en dezelfde technieker), dan komt `{ok:false, reden:'dubbel', nr}` terug.
 - Telling en Uitgifte vragen dan: "al bewaard als bon #X – toch nog eens bewaren?". Ja = nieuwe bon (`p_toch: true`, staat in het logboek), Annuleren = niets bewaard, bon #X opnieuw afdrukken kan onderaan.
 - 3/12: telbon 7 was een kopie van 6 en is verwijderd (logboek); de nummering loopt verder vanaf 7.
+
+## Menu "☰ Meer" vernieuwd (3/12)
+- Compact rooster (4 per rij) in groepen: Bestellingen & uitgifte · Voorraad · Inkoop & Exact · Opvolging, beheer & app. Elke knop heeft een korte uitleg ("voorraad tellen", "nog in Exact zetten", …).
+- Alles past op één gsm-scherm (getest op 360 px breed), met een ✕ om te sluiten. ☆ in de hoek van een knop = vastzetten in de balk (max 4).
