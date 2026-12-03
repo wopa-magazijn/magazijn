@@ -373,17 +373,18 @@ window.wiseMeldingen = async function (pId, naam) {
   const st3 = document.createElement('style');
   // 3/12: "Meer" als compact rooster met groepen en een korte uitleg per knop (alles in één scherm, ook op een kleine gsm)
   st3.textContent = '#swmeer-pan{position:fixed;inset:0;z-index:72;display:none;background:rgba(0,0,0,.4);font-family:"Hanken Grotesk",system-ui,sans-serif}' +
-    '#swmeer-pan>div{position:absolute;left:50%;transform:translateX(-50%);top:54px;width:min(440px,calc(100vw - 12px));max-height:calc(100dvh - 64px);overflow:auto;background:#fff;color:#14181f;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.3);padding:6px 8px 10px;overscroll-behavior:contain}' +
-    '#swmeer-pan .kop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 2px}#swmeer-pan .kop b{font-size:15px}#swmeer-pan .dicht{border:0;background:#eef0f3;color:#14181f;border-radius:10px;min-width:40px;min-height:36px;font-size:18px;cursor:pointer}' +
-    '#swmeer-pan h4{margin:8px 4px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#5b6472}' +
-    '#swmeer-pan .rooster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}' +
-    '#swmeer-pan .t{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:72px;padding:7px 3px 5px;border:1px solid #e3e6ea;border-radius:12px;background:#f7f8fa;color:#14181f;text-decoration:none;text-align:center}' +
+    '#swmeer-pan>div{position:absolute;left:50%;transform:translateX(-50%);top:50px;width:min(440px,calc(100vw - 12px));max-height:calc(100dvh - 56px);overflow:auto;background:#fff;color:#14181f;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.3);padding:6px 8px 10px;overscroll-behavior:contain}' +
+    '#swmeer-pan .kop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 0 4px}#swmeer-pan .kop b{font-size:15px}#swmeer-pan .kop small{display:block;font-weight:400;font-size:11px;color:#5b6472}#swmeer-pan .dicht{border:0;background:#eef0f3;color:#14181f;border-radius:10px;min-width:40px;min-height:36px;font-size:18px;cursor:pointer}' +
+    '#swmeer-pan h4{margin:6px 4px 3px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#5b6472}' +
+    '#swmeer-pan .rooster{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:5px}' +
+    '#swmeer-pan .t{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);grid-template-rows:auto auto;column-gap:7px;align-items:center;min-height:44px;padding:4px 20px 4px 6px;border:1px solid #e3e6ea;border-radius:12px;background:#f7f8fa;color:#14181f;text-decoration:none;text-align:left}' +
     '#swmeer-pan .t:active{transform:scale(.97)}#swmeer-pan .t.hier{background:rgba(147,192,63,.22);border-color:#93c03f}' +
-    '#swmeer-pan .t i.ic{font-style:normal;font-size:21px;line-height:1.1}#swmeer-pan .t .nm{font-weight:800;font-size:11.5px;letter-spacing:-.3px;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '#swmeer-pan .t .ui{font-size:10px;line-height:1.15;color:#5b6472;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}' +
-    '#swmeer-pan .t .bdg{position:absolute;top:3px;left:4px;margin:0}' +
-    '#swmeer-pan .pin{position:absolute;top:0;right:0;border:0;background:none;font-size:15px;line-height:1;cursor:pointer;color:#c4c9d2;width:30px;height:30px;padding:0}#swmeer-pan .pin.aan{color:#e8590c}' +
+    '#swmeer-pan .t i.ic{font-style:normal;font-size:21px;line-height:1;grid-row:1 / span 2;text-align:center}#swmeer-pan .t .nm{font-weight:800;font-size:13.5px;line-height:1.15;min-width:0;overflow-wrap:normal;hyphens:auto;-webkit-hyphens:auto}' +
+    '#swmeer-pan .t .ui{font-size:11px;line-height:1.2;color:#5b6472;min-width:0;overflow-wrap:break-word}' +
+    '#swmeer-pan .t .bdg{position:absolute;top:-5px;left:-4px;margin:0}' +
+    '#swmeer-pan .pin{position:absolute;top:0;right:0;bottom:0;border:0;background:none;font-size:16px;line-height:1;cursor:pointer;color:#c4c9d2;width:22px;padding:0}#swmeer-pan .pin.aan{color:#e8590c}' +
     '#swmeer-pan .tip{font-size:11.5px;color:#5b6472;padding:8px 4px 0}' +
+    '@media (max-height:690px){#swmeer-pan .t{min-height:38px;padding:3px 22px 3px 5px}#swmeer-pan .t .nm{font-size:12.5px}#swmeer-pan .t .ui{font-size:10px}#swmeer-pan h4{margin:4px 4px 2px}#swmeer-pan .rooster{gap:4px}}' +
     '@media (prefers-color-scheme: dark){#swmeer-pan>div{background:#1a1e26;color:#eef1f5}#swmeer-pan .t{background:#232833;border-color:#2f3642;color:#eef1f5}#swmeer-pan .t .ui,#swmeer-pan h4,#swmeer-pan .tip{color:#a3acb9}#swmeer-pan .dicht{background:#2a303a;color:#eef1f5}}';
   document.head.appendChild(st3);
   const meerPan = document.createElement('div'); meerPan.id = 'swmeer-pan'; meerPan.innerHTML = '<div role="dialog" aria-label="Meer"></div>'; document.body.appendChild(meerPan);
@@ -428,7 +429,7 @@ window.wiseMeldingen = async function (pId, naam) {
         '<button type="button" class="pin' + (aan ? ' aan' : '') + '" data-pin="' + f + '" aria-label="' + (aan ? 'Losmaken uit de balk' : 'Vastzetten in de balk') + '">' + (aan ? '★' : '☆') + '</button></a>';
     };
     const gebruikt = {};
-    let html = '<div class="kop"><b>Alle schermen</b><button type="button" class="dicht" data-dicht="1" aria-label="Sluiten">✕</button></div>';
+    let html = '<div class="kop"><b>Alle schermen<small>☆ = vastzetten in de balk (max ' + MAX_FAV + ')</small></b><button type="button" class="dicht" data-dicht="1" aria-label="Sluiten">✕</button></div>';
     MEER_GROEP.forEach(([titel, files]) => {
       const t = files.filter(f => per[f]).map(f => { gebruikt[f] = 1; return tegel(per[f]); });
       if (t.length) html += '<h4>' + titel + '</h4><div class="rooster">' + t.join('') + '</div>';
@@ -437,7 +438,6 @@ window.wiseMeldingen = async function (pId, naam) {
     const appT = '<a class="t" href="#" data-app="1"><i class="ic">📲</i><span class="nm">App</span><span class="ui">op je gsm zetten</span></a>';
     if (rest.length) html += '<h4>Overig</h4><div class="rooster">' + rest.join('') + appT + '</div>';
     else html = html.replace(/(<\/div>)$/, appT + '$1');
-    html += '<div class="tip">☆ tikken = knop bovenaan vastzetten (max ' + MAX_FAV + ').</div>';
     const box = meerPan.firstChild; box.innerHTML = html;
     meerPan.style.display = 'block';
   }

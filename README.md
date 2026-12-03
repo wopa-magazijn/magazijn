@@ -228,5 +228,5 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - 3/12: telbon 7 was een kopie van 6 en is verwijderd (logboek); de nummering loopt verder vanaf 7.
 
 ## Menu "☰ Meer" vernieuwd (3/12)
-- Compact rooster (4 per rij) in groepen: Bestellingen & uitgifte · Voorraad · Inkoop & Exact · Opvolging, beheer & app. Elke knop heeft een korte uitleg ("voorraad tellen", "nog in Exact zetten", …).
+- Compact rooster (2 per rij: icoon links, naam + uitleg rechts; namen worden nooit afgekapt) in groepen: Bestellingen & uitgifte · Voorraad · Inkoop & Exact · Opvolging, beheer & app. Elke knop heeft een korte uitleg ("voorraad tellen", "nog in Exact zetten", …).
 - Alles past op één gsm-scherm (getest op 360 px breed), met een ✕ om te sluiten. ☆ in de hoek van een knop = vastzetten in de balk (max 4).
