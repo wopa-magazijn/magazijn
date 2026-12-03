@@ -268,3 +268,12 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - Opslag: `wise_instelling.printer_conf` (JSON). `wise_printer_zet` (beheerders) aanvaardt enkel IP-adressen uit het eigen netwerk (10.x, 172.16–31.x, 192.168.x). `wise_printer_test` zet een testbon in de wachtrij.
 - `swift_ps_ophalen` en `swift_ps_hartslag` geven de instellingen mee (`printer`); `kastje/wise_printer.py` past ze meteen toe. Op het kastje staat enkel de printstation-sleutel. Andere printer = enkel in WISE aanpassen.
 - `kastje/install-pi.sh`: Raspberry Pi (3B+/4/5, Pi OS Bookworm met bureaublad) als kastje: WISE-tv + printerdienst; Bluetooth uit; strengere systemd-sandbox. SQL: `printer_AF`.
+
+### Monteurprofielen: wat mag een technieker bestellen (3 december 2026)
+- Beheer → 🧰 **Monteurprofielen**. Een profiel (bv. Zonnepanelen monteur) = een lijst **WISE-categorieën** (`app_categorieen`); een hoofdgroep aanvinken = alles eronder. Een technieker krijgt één of meer profielen; hij mag bestellen wat in **minstens één** van zijn profielen zit (alles samen). Een categorie (bv. Zekeringen) mag in meerdere profielen staan: dat is één vinkje per profiel, niets dubbel.
+- **Standaard uit:** zonder profiel = niets vrij bestellen. Profiel met "Alles" = alles, ook categorieën die later bijkomen.
+- Magazijn (klaarleggen/uitboeken) en beheerders zijn nooit beperkt (`wise_beperkt`).
+- Start: alle bestaande techniekers kregen **Alles monteur**, zodat er niets verandert tot een beheerder het per persoon aanpast. Voorbeeldprofielen: Zonnepanelen (Zonnepanelen & montage, Omvormers), Batterij (Batterijen), Airco, Sanitair, Laadpaal; elk + Elektrisch, Bevestiging, Gereedschap & kledij. Vrij aan te passen.
+- Bestellen: `swift_zoek` geeft wat buiten het profiel valt apart terug (`buiten_profiel`), met slotje. Vraagt de technieker het toch aan (met reden, komt in de opmerking), dan zet de anti-speelvogel (`wise_speelvogel`) de bestelling **ter goedkeuring** met reden "buiten monteurprofiel: CODE". Dat geldt ook als iemand het via een andere weg probeert: de databank controleert elke regel (`wise_mag_artikel`).
+- Tabellen (bestonden al, nu in gebruik): `profielen` (+ `alles`, `volgorde`), `profiel_categorie`, `gebruiker_profiel`, `gebruiker_uitzondering` (per persoon een artikel of categorie extra toelaten of verbieden; nog geen scherm).
+- Rpc's: `swift_monteur_lees`, `swift_monteur_profiel_zet`, `swift_monteur_profiel_weg`, `swift_monteur_koppel`, `swift_monteur_mijn`. SQL: `monteur_AH` + `monteur_AH_start`. Alles in het logboek.

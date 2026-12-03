@@ -74,7 +74,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 #bijbalk{display:none;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--geelbg);color:var(--geelink);font-weight:700;font-size:15px}
 #bijbalk button{margin-left:8px;min-height:36px;border:0;border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer}
 </style>
-<script src="auth.js?v=20261203a"></script>
+<script src="auth.js?v=20261203b"></script>
 </head>
 <body>
 <main>
@@ -136,7 +136,7 @@ function tekenLijst() {
   const n = mand.regels.length;
   $('tel').textContent = n + (n === 1 ? ' artikel' : ' artikels');
   if (!n) { $('lijst').innerHTML = '<p class="leeg">Nog niets gekozen. Zoek een artikel en tik op <b>+ Toevoegen</b>.</p>'; return; }
-  $('lijst').innerHTML = mand.regels.map((r, i) => '<div class="lijn"><div><div class="naam">' + esc(r.omschrijving) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + '</div><div class="code">' + (r.vrij ? 'het magazijn zoekt het op' : esc(r.code)) + (r.bus ? ' · 🚐 voor de bus' : '') + '</div></div><div class="stap"><button type="button" class="busk' + (r.bus ? ' aan' : '') + '" data-bus="' + i + '" aria-label="Voor de bus" title="Voor de bus (niet voor de werf)">🚐</button><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('') +
+  $('lijst').innerHTML = mand.regels.map((r, i) => '<div class="lijn"><div><div class="naam">' + esc(r.omschrijving) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (r.slot ? '<span class="vrijk">🔒 goedkeuring</span>' : '') + '</div><div class="code">' + (r.vrij ? 'het magazijn zoekt het op' : esc(r.code)) + (r.bus ? ' · 🚐 voor de bus' : '') + '</div></div><div class="stap"><button type="button" class="busk' + (r.bus ? ' aan' : '') + '" data-bus="' + i + '" aria-label="Voor de bus" title="Voor de bus (niet voor de werf)">🚐</button><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('') +
     (mand.regels.length && $('proj').value.trim().toLowerCase() !== 'stock bus' ? '<p class="note" style="margin-top:6px">🚐 = dit artikel is voor de bus, de rest voor de werf. Zelfde bestelling, één bon.</p>' : '');
 }
 $('lijst').addEventListener('click', e => {
@@ -166,26 +166,43 @@ function tekenChips() {
 $('chips').addEventListener('click', e => { const b = e.target.closest('button[data-proj]'); if (!b) return; $('proj').value = b.dataset.proj; bewaar(); tekenChips(); });
 
 // ---- zoeken (rechtstreeks in de database) ----
-let laatste = [], toonAlles = false, vraag = '';
+let laatste = [], toonAlles = false, vraag = '', buiten = [], toonBuiten = false;
 function toon() {
   const toch = '<button type="button" class="toch" id="toch">➕ Niet gevonden? Zet "' + esc(vraag) + '" er toch op</button>';
-  if (!laatste.length) { $('st').textContent = 'Niets gevonden voor "' + vraag + '". Probeer een ander woord, het merk of de code – of zet het er toch op, dan zoekt het magazijn het op.'; $('res').innerHTML = toch; return; }
+  // 3/12: artikels buiten je monteurprofiel staan apart, met slotje (enkel met goedkeuring)
+  const slot = !buiten.length ? '' : (toonBuiten
+    ? '<p class="sub" style="margin:10px 0 4px">🔒 <b>Buiten je monteurprofiel</b> – enkel met goedkeuring van een beheerder:</p>' + buiten.slice(0, 20).map((r, i) => '<div class="kaart" style="opacity:.75">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">🔒 ' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + '</div></div><button class="plus" data-b="' + i + '" style="background:#eef0f4;color:#14181f">Vragen</button></div>').join('')
+    : '<button type="button" class="btn" id="buitenk" style="width:100%;background:var(--card);color:var(--ink);border:1px dashed var(--line);margin-top:6px">🔒 ' + buiten.length + ' buiten je monteurprofiel tonen</button>');
+  if (!laatste.length) { $('st').textContent = buiten.length ? 'Niets in jouw monteurprofiel voor "' + vraag + '".' : 'Niets gevonden voor "' + vraag + '". Probeer een ander woord, het merk of de code – of zet het er toch op, dan zoekt het magazijn het op.'; $('res').innerHTML = slot + toch; return; }
   const n = toonAlles ? laatste.length : Math.min(10, laatste.length);
   $('st').textContent = laatste.length + ' gevonden voor "' + vraag + '"' + (laatste.length > 10 ? ' – tip: zeg er het merk of vermogen bij' : '');
   $('res').innerHTML = laatste.slice(0, n).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</div></div><button class="plus" data-i="' + i + '">+ Toevoegen</button></div>').join('') +
-    (n < laatste.length ? '<button class="btn" id="meer" style="width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line)">Toon alle ' + laatste.length + '</button>' : '') + toch;
+    (n < laatste.length ? '<button class="btn" id="meer" style="width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line)">Toon alle ' + laatste.length + '</button>' : '') + slot + toch;
 }
 let zoekNr = 0;
 async function zoek(q) {
   q = (q || '').trim(); if (q.length < 2) return;
   const mijnNr = ++zoekNr; vraag = q;
   $('st').textContent = 'Zoeken…'; $('res').innerHTML = '';
-  try { const d = await WISE.rpc('swift_zoek', { p_q: q }); if (mijnNr !== zoekNr) return; laatste = (d && d.resultaten) || []; toonAlles = false; toon(); }
+  try { const d = await WISE.rpc('swift_zoek', { p_q: q }); if (mijnNr !== zoekNr) return; laatste = (d && d.resultaten) || []; buiten = (d && d.buiten_profiel) || []; toonAlles = false; toonBuiten = false; toon(); }
   catch (e) { if (mijnNr === zoekNr) $('st').textContent = 'Zoeken lukte niet: ' + e.message; }
 }
 $('f').addEventListener('submit', e => { e.preventDefault(); $('q').blur(); zoek($('q').value); });
 $('res').addEventListener('click', e => {
   if (e.target.id === 'meer') { toonAlles = true; toon(); return; }
+  if (e.target.id === 'buitenk') { toonBuiten = true; toon(); return; }
+  const bb = e.target.closest('button[data-b]');
+  if (bb) {
+    const r = buiten[+bb.dataset.b]; if (!r) return;
+    const reden = prompt('"' + r.code + '" zit niet in jouw monteurprofiel. Je bestelling gaat dan eerst langs goedkeuring bij een beheerder.\n\nWaarom heb je dit nodig?');
+    if (reden == null) return;
+    if (reden.trim().length < 3) { toast('Geef een korte reden, dan kan de beheerder beslissen.'); return; }
+    const al = mand.regels.find(x => !x.vrij && x.code === r.code);
+    if (al) al.aantal = Math.min(10000, Number(al.aantal) + 1); else mand.regels.push({ exact_id: r.exact_id || null, code: r.code, omschrijving: r.omschrijving, aantal: 1, slot: true });
+    $('opm').value = ($('opm').value ? $('opm').value + '\n' : '') + 'Buiten profiel ' + r.code + ': ' + reden.trim();
+    bewaar(); tekenLijst(); toast('Toegevoegd – deze bestelling gaat eerst langs goedkeuring.');
+    $('res').innerHTML = ''; $('st').textContent = ''; $('q').value = ''; return;
+  }
   if (e.target.id === 'toch') {
     const t = vraag.trim(); if (t.length < 2) return;
     const al = mand.regels.find(x => x.vrij && x.omschrijving.toLowerCase() === t.toLowerCase());
@@ -235,6 +252,14 @@ function tekenVenster() {
 async function laadInfo() {
   try { info = await WISE.rpc('swift_bestel_info'); projecten = info.projecten || []; tekenChips(); tekenVenster(); }
   catch (e) { $('venster').className = 'band dicht'; $('venster').textContent = 'Kon niet nagaan of bestellen open is: ' + e.message; }
+  // 3/12: monteurprofiel – zonder profiel staat alles op slot (enkel met goedkeuring)
+  WISE.rpc('swift_monteur_mijn').then(m => {
+    if (!m || !m.beperkt || (m.profielen || []).length) return;
+    const p = document.createElement('p'); p.id = 'geenprof'; p.className = 'sub';
+    p.style.cssText = 'background:#fde7d9;color:#7a2e05;border-radius:10px;padding:8px 10px;margin:0 0 8px';
+    p.textContent = '🔒 Je hebt nog geen monteurprofiel. Alles wat je bestelt gaat eerst langs goedkeuring. Vraag een beheerder om je profiel in te stellen.';
+    $('f').parentNode.insertBefore(p, $('f'));
+  }).catch(() => {});
 }
 
 // ---- versturen ----
@@ -339,6 +364,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261203a"></script>
+<script src="nav.js?v=20261203b"></script>
 </body>
 </html>

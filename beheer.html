@@ -55,6 +55,12 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .keuze span{font-size:13px;color:var(--mute);font-weight:700}
 .keuze select,.prtf .keuze input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:42px;width:100%}
 .prtf{display:grid;gap:8px}
+.mpp{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:0 0 6px;background:var(--bg)}.mpp>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mpin{display:flex;flex-direction:column;gap:8px;padding:6px 0}.mpnaam{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:42px}
+.mpc{display:flex;align-items:center;gap:8px;font-size:15px;min-height:34px}.mpc input{width:20px;height:20px}.mph{border-top:1px solid var(--line);padding:4px 0}.mps{margin-left:28px}.mps summary{font-size:13px;color:var(--sub,#5b6472);cursor:pointer}
+.r2{display:flex;gap:8px;flex-wrap:wrap}.l2{font-weight:800;margin:12px 0 6px}.mpt{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 6px;background:var(--bg)}
+.mpchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mpchips button{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:var(--card);color:var(--ink);cursor:pointer;min-height:34px}
+.mpchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}.mpwarn{color:#b45309;font-size:13px;font-weight:700}
 .knop2{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:42px;cursor:pointer;padding:0 12px}
 .inst{padding:8px 4px 4px;display:grid;gap:8px}
 .sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);font-size:15px}
@@ -69,7 +75,7 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .svr{width:100%;border-collapse:collapse;font-size:14px}.svr th,.svr td{padding:5px 6px;border-bottom:1px solid var(--line,#e3e6ea);text-align:right}.svr th:first-child,.svr td:first-child{text-align:left}
 .mrk{border:1px solid var(--line,#e3e6ec);border-radius:12px;padding:10px 12px;margin:8px 0}.mrk.hoog{border-color:#e8590c;background:rgba(232,89,12,.06)}.mrk h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.mrk .f{font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bg,#f3f4f7)}.mrk.hoog .f{background:#e8590c;color:#fff}.mrg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:4px 12px;font-size:14px}.mrg b{display:block;font-size:17px}.mrk .tp{font-size:13px;margin-top:6px;color:var(--mute,#5b6472)}.mrw{font-size:13px;margin-top:4px}.mrb{font-size:14px;border-bottom:1px solid var(--line,#e3e6ec);padding:6px 0}
 </style>
-<script src="auth.js?v=20261203a"></script>
+<script src="auth.js?v=20261203b"></script>
 </head>
 <body>
 <main>
@@ -81,6 +87,7 @@ Aanmelden kan pas als de persoon in Supabase als gebruiker bestaat, met hetzelfd
 <div id="afwijk"></div>
 <div id="groepen"></div>
 <details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="mpgroep"><summary>🧰 Monteurprofielen (wat mag besteld worden)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="mp"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="tgroep"><summary>📺 Toestellen (tv-schermen)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="tst"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="pgroep"><summary>🖨️ Bonprinter<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="prt"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="sgroep"><summary>🛡️ Anti-speelvogel<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sv"><p class="sub">Laden…</p></div></details>
@@ -401,8 +408,74 @@ $('sv').addEventListener('click', async e => {
   }
 });
 laad();
+// ---- 3/12: monteurprofielen – wat mag een technieker bestellen ----
+let MP = null;
+function mpBoom(cats, gekozen, pid) {
+  const kind = {}; cats.forEach(c => { (kind[c.ouder || 0] = kind[c.ouder || 0] || []).push(c); });
+  const ch = (c, dis) => '<label class="mpc"><input type="checkbox" data-mpcat="' + c.id + '" data-mpp="' + pid + '"' + (gekozen.has(c.id) && !dis ? ' checked' : '') + (dis ? ' disabled' : '') + '> ' + esc(c.naam) + '</label>';
+  return (kind[0] || []).map(h => {
+    const subs = kind[h.id] || [], nsub = subs.filter(s => gekozen.has(s.id)).length;
+    return '<div class="mph">' + ch(h, false) + (subs.length ? '<details class="mps"><summary>' + (gekozen.has(h.id) ? 'hele groep' : nsub ? nsub + ' van ' + subs.length + ' subgroepen' : subs.length + ' subgroepen') + '</summary>' + subs.map(x => ch(x, gekozen.has(h.id))).join('') + '</details>' : '') + '</div>';
+  }).join('');
+}
+function tekenMp() {
+  const d = MP, pn = {}; d.profielen.forEach(p => pn[p.id] = p);
+  $('mp').innerHTML = '<p class="sub" style="margin:0 0 8px">Een technieker mag bestellen wat in minstens één van zijn monteurprofielen zit. Zonder profiel mag hij niets (alleen met goedkeuring). Een groep aanvinken = alles eronder. Magazijn en beheerders zijn nooit beperkt.</p>' +
+    '<div class="l2">Profielen</div>' +
+    d.profielen.map(p => '<details class="mpp" data-mpid="' + p.id + '"><summary><b>' + esc(p.naam) + '</b> <span class="sub">· ' + (p.alles ? 'alles' : p.cats.length + ' groep' + (p.cats.length === 1 ? '' : 'en')) + ' · ' + p.aantal + ' pers.</span></summary>' +
+      '<div class="mpin"><input class="mpnaam" value="' + esc(p.naam) + '" maxlength="40">' +
+      '<label class="mpc"><input type="checkbox" class="mpalles"' + (p.alles ? ' checked' : '') + '> <b>Alles</b> (ook groepen die later bijkomen)</label>' +
+      '<div class="mpboom"' + (p.alles ? ' style="display:none"' : '') + '>' + mpBoom(d.categorieen, new Set(p.cats), p.id) + '</div>' +
+      '<div class="r2"><button type="button" class="knop2" data-mpbewaar="' + p.id + '" style="background:#2a347c;color:#fff;border:0">Bewaren</button><button type="button" class="knop2" data-mpweg="' + p.id + '">Verwijderen</button></div></div></details>').join('') +
+    '<form class="slnieuw" id="mp-nieuw" style="grid-template-columns:1fr auto"><input name="n" placeholder="Nieuw profiel, bv. Warmtepomp monteur" required maxlength="40"><button class="knop2">➕ Profiel</button></form>' +
+    '<div class="l2">Techniekers</div>' +
+    d.techniekers.map(t => '<div class="mpt"><div><b>' + esc(t.naam) + '</b>' + (!t.beperkt ? ' <span class="sub">· magazijn/beheer: niet beperkt</span>' : !t.profielen.length ? ' <span class="mpwarn">· geen profiel = alles op goedkeuring</span>' : '') + '</div><div class="mpchips">' +
+      d.profielen.map(p => '<button type="button" data-mpt="' + t.id + '" data-mpk="' + p.id + '" class="' + (t.profielen.includes(p.id) ? 'aan' : '') + '">' + esc(p.naam) + '</button>').join('') + '</div></div>').join('');
+}
+async function laadMp() {
+  try { const r = await WISE.rpc('swift_monteur_lees'); if (!r.ok) throw new Error(r.reden); MP = r; tekenMp(); }
+  catch (e) { $('mp').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('mpgroep').addEventListener('toggle', () => { if ($('mpgroep').open) laadMp(); });
+$('mp').addEventListener('change', e => {
+  const t = e.target;
+  if (t.classList.contains('mpalles')) { t.closest('.mpin').querySelector('.mpboom').style.display = t.checked ? 'none' : ''; return; }
+  if (t.dataset.mpcat) {
+    // hoofdgroep aan = subgroepen overbodig (vallen eronder); visueel mee aan/uit
+    const h = t.closest('.mph'); if (h && h.firstChild.contains(t)) h.querySelectorAll('.mps input').forEach(s => { s.checked = false; s.disabled = t.checked; });
+  }
+});
+$('mp').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    if (b.dataset.mpbewaar) {
+      const box = b.closest('.mpin'), id = +b.dataset.mpbewaar;
+      const cats = [...box.querySelectorAll('input[data-mpcat]:checked:not(:disabled)')].map(x => +x.dataset.mpcat);
+      const r = await WISE.rpc('swift_monteur_profiel_zet', { p_id: id, p_naam: box.querySelector('.mpnaam').value, p_alles: box.querySelector('.mpalles').checked, p_cats: cats });
+      if (!r.ok) throw new Error(r.reden); toast('Bewaard.'); laadMp(); return;
+    }
+    if (b.dataset.mpweg) {
+      if (!confirm('Dit profiel verwijderen? Wie het had, verliest wat het toeliet.')) return;
+      const r = await WISE.rpc('swift_monteur_profiel_weg', { p_id: +b.dataset.mpweg }); if (!r.ok) throw new Error(r.reden); toast('Verwijderd.'); laadMp(); return;
+    }
+    if (b.dataset.mpt) {
+      const aan = !b.classList.contains('aan'); b.disabled = true;
+      const r = await WISE.rpc('swift_monteur_koppel', { p_gebruiker: b.dataset.mpt, p_profiel: +b.dataset.mpk, p_aan: aan }); if (!r.ok) throw new Error(r.reden);
+      const t = MP.techniekers.find(x => x.id === b.dataset.mpt), k = +b.dataset.mpk;
+      t.profielen = aan ? t.profielen.concat(k) : t.profielen.filter(x => x !== k);
+      const p = MP.profielen.find(x => x.id === k); if (p) p.aantal += aan ? 1 : -1;
+      tekenMp(); toast(aan ? 'Profiel gegeven.' : 'Profiel weggenomen.');
+    }
+  } catch (er) { b.disabled = false; toast('Lukte niet: ' + er.message); }
+});
+$('mp').addEventListener('submit', async e => {
+  if (e.target.id !== 'mp-nieuw') return; e.preventDefault();
+  try { const r = await WISE.rpc('swift_monteur_profiel_zet', { p_id: null, p_naam: e.target.n.value, p_alles: false, p_cats: [] }); if (!r.ok) throw new Error(r.reden); toast('Profiel gemaakt – vink nu de groepen aan.'); await laadMp();
+    const d = document.querySelector('.mpp[data-mpid="' + r.id + '"]'); if (d) d.open = true; }
+  catch (er) { toast('Lukte niet: ' + er.message); }
+});
 }
 </script>
-<script src="nav.js?v=20261203a"></script>
+<script src="nav.js?v=20261203b"></script>
 </body>
 </html>
