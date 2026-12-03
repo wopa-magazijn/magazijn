@@ -97,7 +97,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261203h"></script>
+<script src="auth.js?v=20261203i"></script>
 </head>
 <body>
 <main>
@@ -259,8 +259,12 @@ async function laadInst() {
       (i.printer_actief ? '<p class="sub" style="margin:4px 0 6px">' + (i.printer_probleem ? '⚠️ <b>' + esc(i.printer_probleem) + '</b>' : '✅ Geen problemen') + (i.printer_gezien ? ' · laatst gezien ' + esc(new Date(i.printer_gezien).toLocaleString('nl-BE')) : '') + '</p>' : '') +
       '<div class="slnieuw" style="grid-template-columns:1fr"><button type="button" class="knop2" id="i-ps">🖨️ Printstation koppelen (toestel waar de bonprinter aan hangt)</button></div>' +
       '<label class="keuze"><span>Aantal bonnetjes</span><select id="i-kop">' + [1, 2, 3].map(n => '<option' + (i.bon_kopieen === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
-      '<label class="keuze"><span>Bestellingen ten vroegste klaar om (wat de technieker te zien krijgt)</span><select id="i-vroeg">' + ['07:00', '07:30', '08:00', '08:30', '09:00', '09:30', '10:00'].map(u => '<option' + ((i.vroegst_klaar || '08:00') === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></label>' +
-      '<p class="sub" style="margin:6px 0 0">Bestellen kan altijd. Bestellingen en bonnetjes komen binnen op werkdagen ' + esc(i.magazijn_venster) + '; daarbuiten de volgende werkdag om ' + esc(String(i.magazijn_venster).split('-')[0]) + '. Wat vóór ' + esc(i.vroegst_klaar || '08:00') + ' binnenkomt, ligt voor de technieker "ten vroegste klaar om ' + esc(i.vroegst_klaar || '08:00') + '". Zet het magazijn het vroeger klaar, dan krijgt hij een melding "vroeger klaar dan voorzien".</p>' +
+      '<div class="kop2">⏰ Ten vroegste klaar (wat de technieker te zien krijgt)</div>' +
+      '<label class="keuze"><span>Start van de dag</span><select id="i-vroeg">' + ['07:00', '07:30', '08:00', '08:30', '09:00', '09:30', '10:00'].map(u => '<option' + ((i.vroegst_klaar || '08:00') === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></label>' +
+      '<label class="keuze"><span>Klaarzettijd overdag</span><select id="i-door">' + [15, 30, 45, 60, 75, 90, 120, 150, 180].map(m => '<option value="' + m + '"' + ((i.doorloop_min || 60) === m ? ' selected' : '') + '>' + (m < 60 ? m + ' minuten' : m % 60 ? Math.floor(m / 60) + ' u ' + (m % 60) : (m / 60) + ' uur') + '</option>').join('') + '</select></label>' +
+      '<label class="keuze"><span>Middagpauze</span><select id="i-pauze">' + ['geen', '11:30-12:00', '11:30-12:30', '12:00-12:30', '12:00-13:00', '12:30-13:00', '12:30-13:30', '13:00-14:00'].map(u => '<option value="' + u + '"' + ((i.middagpauze || '12:00-13:00') === u ? ' selected' : '') + '>' + (u === 'geen' ? 'geen pauze' : u.replace('-', ' tot ')) + '</option>').join('') + '</select></label>' +
+      '<label class="keuze"><span>Laatste uitgifte</span><select id="i-laatst">' + ['12:00', '13:00', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00'].map(u => '<option' + ((i.laatste_uitgifte || '15:00') === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></label>' +
+      '<p class="sub" style="margin:6px 0 0">Bestellen kan altijd. Bestellingen en bonnetjes komen binnen op werkdagen ' + esc(i.magazijn_venster) + '. Wat vóór ' + esc(i.vroegst_klaar || '08:00') + ' binnenkomt, is ten vroegste klaar om ' + esc(i.vroegst_klaar || '08:00') + '. Overdag: binnenkomst + de klaarzettijd, zonder de middagpauze mee te tellen. Lukt dat niet meer vóór de laatste uitgifte, dan is het de volgende werkdag bij de start. Zet het magazijn het vroeger klaar, dan krijgt de technieker de melding "vroeger klaar dan voorzien". Het uur staat ook op de bestelbon.</p>' +
       '<label class="tg"><span>📉 Lage voorraad maakt zelf een bestelverzoek voor inkoop (pas aanzetten als de minimums in Exact ingesteld zijn)</span><input type="checkbox" id="i-lv"' + (i.lage_voorraad ? ' checked' : '') + '></label>' +
       '<div id="i-kdx"></div>' +
       '<div class="kop2">Sluitingsdagen (geen werkdag)</div>' +
@@ -291,6 +295,8 @@ $('inst').addEventListener('change', async e => {
   if (e.target.id === 'i-prn') { const aan = e.target.checked; if (!confirm(aan ? 'Bonprinter aangesloten? Vanaf nu krijgt het team een melding als de printer niet bereikbaar is of een fout geeft.' : 'Bonprinter als NIET aangesloten zetten? Er komen dan geen printermeldingen meer.')) { e.target.checked = !aan; return; }
     try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'printer_actief', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'Bonprinter staat op aangesloten.' : 'Bonprinter staat op niet aangesloten.'); laadInst(); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
   if (e.target.id === 'i-vroeg') { try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'vroegst_klaar', p_waarde: e.target.value }); toast('Ten vroegste klaar om ' + e.target.value + '.'); laadInst(); } catch (er) { toast('Lukte niet: ' + er.message); laadInst(); } }
+  const ZET = { 'i-door': ['doorloop_min', v => 'Klaarzettijd overdag: ' + v + ' minuten.'], 'i-pauze': ['middagpauze', v => v === 'geen' ? 'Geen middagpauze.' : 'Middagpauze ' + v.replace('-', ' tot ') + '.'], 'i-laatst': ['laatste_uitgifte', v => 'Laatste uitgifte om ' + v + '.'] };
+  if (ZET[e.target.id]) { const [k, t] = ZET[e.target.id]; try { await WISE.rpc('swift_instelling_zet', { p_sleutel: k, p_waarde: e.target.value }); toast(t(e.target.value)); laadInst(); } catch (er) { toast('Lukte niet: ' + er.message); laadInst(); } }
   if (e.target.id === 'i-kop') { try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'bon_kopieen', p_waarde: e.target.value }); toast('Aantal bonnetjes: ' + e.target.value + '.'); } catch (er) { toast('Lukte niet: ' + er.message); laadInst(); } }
 });
 $('inst').addEventListener('click', async e => {
@@ -638,6 +644,6 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261203h"></script>
+<script src="nav.js?v=20261203i"></script>
 </body>
 </html>
