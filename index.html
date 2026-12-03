@@ -86,7 +86,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px}
 @media (prefers-color-scheme: dark){.alrust{background:#1f2c14;color:#9ad46a}}
 .zkop{font-size:18px;margin:4px 0 8px;color:var(--mute,#5b6472)}
 </style>
-<script src="auth.js?v=20261203f"></script>
+<script src="auth.js?v=20261203g"></script>
 </head>
 <body>
 <main>
@@ -184,7 +184,7 @@ async function kiesKlik(e) {
   b.disabled = true;
   try {
     const d = await post('magazijn-bevestig', { q: last.q, zoek_id: last.zoek_id, exact_id: keuze ? keuze.exact_id : null, naam: $('who').value, foto: keuze && lastFoto ? lastFoto : undefined, gelezen: lastGel, leren: !breed });
-    toast(!keuze ? 'Genoteerd: geen van deze. Dat helpt om het te verbeteren.' : breed ? 'Gekozen: ' + keuze.code + '. Niet ingeleerd, want de vraag was algemeen.' : (d && d.inleren ? 'Onthouden: "' + last.q + '" = ' + keuze.code + (d.foto ? ' (met foto)' : '') : 'Voorstel genoteerd' + (d && d.foto ? ', met foto' : '') + '. Frederik of Walter keurt het nog goed.'));
+    toast(!keuze ? 'Genoteerd: geen van deze. Dat helpt om het te verbeteren.' : breed ? 'Gekozen: ' + keuze.code + '. Niet ingeleerd, want de vraag was algemeen.' : (d && d.inleren ? 'Onthouden: "' + last.q + '" = ' + keuze.code + (d.foto ? ' (met foto)' : '') : 'Voorstel genoteerd' + (d && d.foto ? ', met foto' : '') + '. Een beheerder keurt het nog goed.'));
     if (breed && keuze) { b.textContent = '✓ Gekozen'; b.classList.add('ok'); return; }
     lastFoto = null; $('gel').textContent = '';
     $('res').innerHTML = ''; $('alle').innerHTML = ''; $('st').textContent = ''; $('q').value = ''; $('q').focus();
@@ -329,6 +329,6 @@ $('foto').addEventListener('change', async () => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
 })();
 </script>
-<script src="nav.js?v=20261203f"></script>
+<script src="nav.js?v=20261203g"></script>
 </body>
 </html>

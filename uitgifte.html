@@ -98,8 +98,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261203f"></script>
-<script src="bon.js?v=20261203f"></script>
+<script src="auth.js?v=20261203g"></script>
+<script src="bon.js?v=20261203g"></script>
 </head>
 <body>
 <main>
@@ -114,7 +114,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <datalist id="techs"></datalist>
 <div class="veld"><label id="doorlab">Uitgegeven door (aangemelde gebruiker)</label>
 <input id="who" type="hidden"><div data-swift-naam style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:50px;display:flex;align-items:center;font-weight:700;user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</div></div>
-<div id="recht" style="display:none;background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:0 0 10px;font-size:15px;font-weight:600">Je hebt (nog) geen recht om materiaal uit te geven. Vraag het aan Frederik.</div>
+<div id="recht" style="display:none;background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:0 0 10px;font-size:15px;font-weight:600">Je hebt (nog) geen recht om materiaal uit te geven. Vraag het aan een beheerder.</div>
 
 <form id="f" autocomplete="off">
 <input id="q" placeholder="Zoek artikel: typ, spreek in of foto" aria-label="Artikel zoeken">
@@ -136,7 +136,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 </div>
 <div class="recent"><h2>Recente bonnen <small id="rtel"></small></h2><button class="btn" id="laad" style="width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line)">Toon recente bonnen</button><div id="rlijst"></div></div>
 <p class="note">Exact wordt niet aangeraakt. De bon wordt bewaard in de eigen database (voor later: nacalculatie per werf en controle "geboekt in Exact"). <a id="terug" href="index.html">← Zoeken</a></p>
-<p class="note"><button class="btn" id="codeknop" style="min-height:44px;background:var(--card);color:var(--ink);border:1px solid var(--line)">🔒 Mijn ontgrendelcode instellen of wijzigen</button> Een doorgestuurde bon kan niet meer gewijzigd worden. "Geboekt in Exact" terugzetten kan alleen wie mag afboeken (Frederik, Walter, Wim), met de eigen code.</p>
+<p class="note"><button class="btn" id="codeknop" style="min-height:44px;background:var(--card);color:var(--ink);border:1px solid var(--line)">🔒 Mijn ontgrendelcode instellen of wijzigen</button> Een doorgestuurde bon kan niet meer gewijzigd worden. "Geboekt in Exact" terugzetten kan alleen wie mag afboeken, met de eigen code.</p>
 <p class="note"><button class="btn" id="qrknop" style="min-height:44px;background:var(--card);color:var(--ink);border:1px solid var(--line)">📱 Deze pagina openen op een andere gsm (QR-code)</button></p>
 <div id="qrvak" style="display:none;margin-top:10px;text-align:center"><div id="qr" style="display:inline-block;background:#fff;padding:12px;border-radius:12px"></div><p class="note">Scan deze code met de camera van de andere gsm. Daarna kent die gsm de toegang. Toon deze code alleen aan WOPA-collega's.</p></div>
 </main>
@@ -334,14 +334,14 @@ $('rlijst').addEventListener('click', async e => {
     let code = '';
     if (!aan) { if (!confirm('Bon #' + bon.nr + ' staat op geboekt in Exact. Terugzetten kan alleen met de ontgrendelcode. Verder?')) return; code = await window.wiseVraagCode('Ontgrendelcode van ' + 'jou', 'Bon #' + bon.nr + ' terugzetten op "niet geboekt".'); if (!code) return; }
     b.disabled = true;
-    try { const d = await (aan ? WISE.rpc('swift_uitgifte_geboekt', { p_nr: bon.nr, p_geboekt: true }) : WISE.rpc('wise_uitgifte_terugzetten', { p_nr: bon.nr, p_code: code })); if (!d.ok) { toast(d.reden === 'code_fout' ? 'Verkeerde code. De bon blijft op geboekt.' : d.reden === 'geen_recht' ? 'Alleen wie mag afboeken in Exact (Frederik, Walter, Wim) kan ontgrendelen.' : d.reden === 'geen_code' ? 'Je hebt nog geen persoonlijke ontgrendelcode (knop 🔒 onderaan Uitgifte).' : 'Niet gelukt' + (d.reden ? ': ' + d.reden : '') + '.'); b.disabled = false; return; } toast(aan ? 'Bon #' + bon.nr + ' staat op geboekt.' : 'Bon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
+    try { const d = await (aan ? WISE.rpc('swift_uitgifte_geboekt', { p_nr: bon.nr, p_geboekt: true }) : WISE.rpc('wise_uitgifte_terugzetten', { p_nr: bon.nr, p_code: code })); if (!d.ok) { toast(d.reden === 'code_fout' ? 'Verkeerde code. De bon blijft op geboekt.' : d.reden === 'geen_recht' ? 'Alleen wie mag afboeken in Exact kan ontgrendelen.' : d.reden === 'geen_code' ? 'Je hebt nog geen persoonlijke ontgrendelcode (knop 🔒 onderaan Uitgifte).' : 'Niet gelukt' + (d.reden ? ': ' + d.reden : '') + '.'); b.disabled = false; return; } toast(aan ? 'Bon #' + bon.nr + ' staat op geboekt.' : 'Bon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
     catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
   }
 });
 $('codeknop').addEventListener('click', async () => {
   try {
     const st = await WISE.rpc('wise_code_status', {});
-    if (!st.mag) { toast('Alleen wie mag afboeken in Exact (Frederik, Walter, Wim) heeft een ontgrendelcode.'); return; }
+    if (!st.mag) { toast('Alleen wie mag afboeken in Exact heeft een ontgrendelcode.'); return; }
     let oud = '';
     if (st.bestaat) { oud = await window.wiseVraagCode('Huidige code van ' + 'jou', 'Nodig om de code te wijzigen.'); if (!oud) return; }
     const n1 = await window.wiseVraagCode('Nieuwe code voor ' + 'jou', 'Minstens 6 tekens. Persoonlijk: deel ze met niemand.'); if (!n1) return;
@@ -378,7 +378,7 @@ const RECHT = 'mag_uitgeven';
 const KLANT = {};
 const klantVan = t => KLANT[String(t || '').trim().toLowerCase()];
 // ---- WISE-login (rechtstreeks via de database) ----
-document.addEventListener('swift-ik', e => { const ik = e.detail; if (!ik) return; $('who').value = ik.naam; const w = $('recht'); if (w) { if (RET) w.textContent = 'Je hebt (nog) geen recht om retours in te boeken. Vraag het aan Frederik.'; w.style.display = ik[RECHT] ? 'none' : 'block'; } });
+document.addEventListener('swift-ik', e => { const ik = e.detail; if (!ik) return; $('who').value = ik.naam; const w = $('recht'); if (w) { if (RET) w.textContent = 'Je hebt (nog) geen recht om retours in te boeken. Vraag het aan een beheerder.'; w.style.display = ik[RECHT] ? 'none' : 'block'; } });
 WISE.klaar().then(async () => { try { const n = await WISE.rpc('swift_ontvangers'); const dl = $('techs'); if (Array.isArray(n)) { n.forEach(x => KLANT[x.naam.toLowerCase()] = x.exact_klant || ''); if (dl) dl.innerHTML = n.map(x => '<option>' + esc(x.naam) + '</option>').join(''); } } catch (e) {} }).catch(e => toast(e.message));
 if (!K) $('qrknop').style.display = 'none';
 $('qrknop').addEventListener('click', () => {
@@ -450,6 +450,6 @@ $('res').addEventListener('click', e => {
 
 }
 </script>
-<script src="nav.js?v=20261203f"></script>
+<script src="nav.js?v=20261203g"></script>
 </body>
 </html>

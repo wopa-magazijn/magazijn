@@ -93,13 +93,13 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261203f"></script>
-<script src="bon.js?v=20261203f"></script>
+<script src="auth.js?v=20261203g"></script>
+<script src="bon.js?v=20261203g"></script>
 </head>
 <body>
 <main>
 <div class="kop"><b>WISE</b><span>BY WOPA · KLAARZETTEN</span></div>
-<div id="recht" class="band rood" style="display:none">Dit scherm is voor het team magazijn (recht Uitgeven). Vraag het aan Frederik.</div>
+<div id="recht" class="band rood" style="display:none">Dit scherm is voor het team magazijn (recht Uitgeven). Vraag het aan een beheerder.</div>
 <div id="niemand" class="band rood" style="display:none"></div>
 <div id="dienst" class="band blauw" style="display:none"></div>
 <div class="balk">
@@ -220,7 +220,7 @@ function kaart(a) {
       else h += '<button type="button" class="b-klaar" data-act="klaar">✅ Staat klaar – technieker verwittigen</button>';
     }
     h += '</div><div class="klein"><button type="button" class="knop" data-act="print">🖨️ Bon afdrukken</button><button type="button" class="knop" data-act="annuleer">✕ Annuleren</button></div>';
-    if (a.exact_klant_ok === false) h += '<div class="opm">⚠️ ' + esc(a.technieker) + ' heeft nog geen klant in Exact. Meegeven kan, maar afboeken wordt moeilijk – vraag Frederik om de Exact-klant in te vullen bij Beheer.</div>';
+    if (a.exact_klant_ok === false) h += '<div class="opm">⚠️ ' + esc(a.technieker) + ' heeft nog geen klant in Exact. Meegeven kan, maar afboeken wordt moeilijk – vraag een beheerder om de Exact-klant in te vullen bij Beheer.</div>';
   } else {
     h += '<div class="klein"><button type="button" class="knop" data-act="print">🖨️ Bon afdrukken</button></div>';
   }
@@ -355,7 +355,7 @@ $('lijst').addEventListener('click', async e => {
       b.disabled = true;
       let d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: false, p_opgehaald_door: wie });
       if (!d.ok && d.reden === 'geen_exact_klant') {
-        const toch = await vraag('Geen Exact-klant', d.technieker + ' heeft nog geen klant in Exact. Toch meegeven? (afboeken kan pas als Frederik de klant invult)', '', 'geen');
+        const toch = await vraag('Geen Exact-klant', d.technieker + ' heeft nog geen klant in Exact. Toch meegeven? (afboeken kan pas als een beheerder de klant invult)', '', 'geen');
         if (!toch) { b.disabled = false; return; }
         d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: true, p_opgehaald_door: wie });
       }
@@ -439,7 +439,7 @@ $('scanqr').addEventListener('click', async () => {
   const ja = await vraag('Meegeven?', '#' + nr + ' · ' + a.technieker + (a.project ? ' · ' + a.project : '') + '. De ophaal-QR klopt. Meegeven aan ' + a.technieker + '?', '', 'geen'); if (!ja) { await toon(); return; }
   let d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: false, p_opgehaald_door: a.technieker });
   if (!d.ok && d.reden === 'geen_exact_klant') {
-    const toch = await vraag('Geen Exact-klant', d.technieker + ' heeft nog geen klant in Exact. Toch meegeven? (afboeken kan pas als Frederik de klant invult)', '', 'geen');
+    const toch = await vraag('Geen Exact-klant', d.technieker + ' heeft nog geen klant in Exact. Toch meegeven? (afboeken kan pas als een beheerder de klant invult)', '', 'geen');
     if (!toch) return;
     d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: true, p_opgehaald_door: a.technieker });
   }
@@ -452,6 +452,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261203f"></script>
+<script src="nav.js?v=20261203g"></script>
 </body>
 </html>

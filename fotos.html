@@ -76,12 +76,12 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .note{margin-top:28px;font-size:13px;color:var(--mute)}
 a{color:inherit}
 </style>
-<script src="auth.js?v=20261203f"></script>
+<script src="auth.js?v=20261203g"></script>
 </head>
 <body>
 <main>
 <h1>Artikels beheren</h1>
-<p class="sub">Kies een artikel (typ of spreek in) en beheer foto's, namen, leverancierscodes en categorieën. Alleen Frederik en Walter kunnen foto's goedkeuren of verwijderen. <a href="./" id="terug">Naar zoeken</a> · <a href="werklijst.html" id="wl">Werklijst</a></p>
+<p class="sub">Kies een artikel (typ of spreek in) en beheer foto's, namen, leverancierscodes en categorieën. Alleen beheerders en wie mag inleren kunnen foto's goedkeuren of verwijderen. <a href="./" id="terug">Naar zoeken</a> · <a href="werklijst.html" id="wl">Werklijst</a></p>
 <div class="who"><label>Aangemeld als</label> <input id="who" type="hidden"><b data-swift-naam style="color:var(--ink);user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</b></div>
 <form id="f" autocomplete="off" style="grid-template-columns:minmax(0,1fr) 56px auto">
 <input id="q" placeholder="Artikel zoeken, bv. teconex 16A of solis 8 kw" aria-label="Artikel zoeken">
@@ -222,30 +222,30 @@ async function laadInfo() {
 const kennisKlik = async e => {
   const b = e.target.closest('button[data-k]'); if (!b) return;
   if (b.dataset.k === 'verwijderen' && !confirm('Deze naam verwijderen?')) return;
-  try { const d = await post('magazijn-kennis-actie', { actie: b.dataset.k, id: Number(b.dataset.id) }); toast(d.ok ? 'Gedaan.' : 'Alleen Frederik of Walter mag dit doen.'); laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
+  try { const d = await post('magazijn-kennis-actie', { actie: b.dataset.k, id: Number(b.dataset.id) }); toast(d.ok ? 'Gedaan.' : 'Alleen een beheerder of wie mag inleren kan dit.'); laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
 };
 $('namen').addEventListener('click', kennisKlik); $('codes').addEventListener('click', kennisKlik);
 $('codeBewaar').addEventListener('click', async () => {
   const lev = $('levNaam').value.trim(), code = $('levCode').value.trim(); if (lev.length < 2 || code.length < 2) { toast('Vul leverancier en code in.'); return; }
-  try { const d = await post('magazijn-kennis-actie', { actie: 'toevoegen', soort: 'leverancierscode', exact_id: gekozen.exact_id, waarde: code, leverancier: lev }); toast(d.ok ? 'Code bewaard.' : 'Voorstel genoteerd. Frederik of Walter keurt het nog goed.'); $('levCode').value = ''; laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
+  try { const d = await post('magazijn-kennis-actie', { actie: 'toevoegen', soort: 'leverancierscode', exact_id: gekozen.exact_id, waarde: code, leverancier: lev }); toast(d.ok ? 'Code bewaard.' : 'Voorstel genoteerd. Een beheerder keurt het nog goed.'); $('levCode').value = ''; laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
 });
 $('naamBewaar').addEventListener('click', async () => {
   const w = $('nieuweNaam').value.trim(); if (w.length < 2) return;
-  try { const d = await post('magazijn-kennis-actie', { actie: 'toevoegen', exact_id: gekozen.exact_id, waarde: w }); toast(d.ok ? 'Naam ingeleerd.' : 'Voorstel genoteerd. Frederik of Walter keurt het nog goed.'); $('nieuweNaam').value = ''; laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
+  try { const d = await post('magazijn-kennis-actie', { actie: 'toevoegen', exact_id: gekozen.exact_id, waarde: w }); toast(d.ok ? 'Naam ingeleerd.' : 'Voorstel genoteerd. Een beheerder keurt het nog goed.'); $('nieuweNaam').value = ''; laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
 });
 $('cats').addEventListener('click', async e => {
   const b = e.target.closest('button[data-c]'); if (!b) return;
-  try { const d = await post('magazijn-categorie-actie', { actie: 'ontkoppelen', exact_id: gekozen.exact_id, categorie_id: Number(b.dataset.c) }); toast(d.ok ? 'Categorie weggehaald.' : 'Alleen Frederik of Walter mag dit doen.'); laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
+  try { const d = await post('magazijn-categorie-actie', { actie: 'ontkoppelen', exact_id: gekozen.exact_id, categorie_id: Number(b.dataset.c) }); toast(d.ok ? 'Categorie weggehaald.' : 'Alleen een beheerder of wie mag inleren kan dit.'); laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
 });
 $('catBewaar').addEventListener('click', async () => {
   const c = Number($('catKies').value); if (!c) return;
-  try { const d = await post('magazijn-categorie-actie', { actie: 'koppelen', exact_id: gekozen.exact_id, categorie_id: c }); toast(d.ok ? 'Categorie toegevoegd.' : 'Alleen Frederik of Walter mag dit doen.'); laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
+  try { const d = await post('magazijn-categorie-actie', { actie: 'koppelen', exact_id: gekozen.exact_id, categorie_id: c }); toast(d.ok ? 'Categorie toegevoegd.' : 'Alleen een beheerder of wie mag inleren kan dit.'); laadInfo(); } catch (err) { toast('Lukte niet: ' + err.message); }
 });
 $('catNieuw').addEventListener('click', async () => {
   const n = $('catNaam').value.trim(); if (n.length < 2) return;
   try {
     const d = await post('magazijn-categorie-actie', { actie: 'nieuw', naam_categorie: n, ouder_id: Number($('catOuder').value) || null });
-    if (!d.ok) { toast('Alleen Frederik of Walter mag dit doen.'); return; }
+    if (!d.ok) { toast('Alleen een beheerder of wie mag inleren kan dit.'); return; }
     if (d.id) await post('magazijn-categorie-actie', { actie: 'koppelen', exact_id: gekozen.exact_id, categorie_id: Number(d.id) });
     $('catNaam').value = ''; toast('Categorie gemaakt en gekoppeld.'); laadInfo();
   } catch (err) { toast('Lukte niet: ' + err.message); }
@@ -299,7 +299,7 @@ $('fotos').addEventListener('click', async e => {
   b.disabled = true;
   try {
     const d = await post('magazijn-foto-actie', { id: Number(b.dataset.id), actie: b.dataset.a });
-    if (!d.ok) toast('Alleen Frederik of Walter mag dit doen.'); else toast('Gedaan.');
+    if (!d.ok) toast('Alleen een beheerder of wie mag inleren kan dit.'); else toast('Gedaan.');
     laadFotos();
   } catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
 });
@@ -353,7 +353,7 @@ $('bewaar').addEventListener('click', async () => {
     const foto = $('cv').toDataURL('image/jpeg', 0.9).split(',')[1];
     const d = await post('magazijn-foto-toevoegen', { exact_id: gekozen.exact_id, soort: soort(), foto });
     if (!d.ok) throw new Error('opslaan mislukt');
-    toast(d.goedgekeurd ? 'Foto opgeslagen en goedgekeurd.' : 'Foto opgeslagen. Frederik of Walter keurt ze nog goed.');
+    toast(d.goedgekeurd ? 'Foto opgeslagen en goedgekeurd.' : 'Foto opgeslagen. Een beheerder keurt ze nog goed.');
     sluitPreview(); $('ost').textContent = ''; laadFotos();
   } catch (e) { $('ost').textContent = 'Opslaan lukte niet: ' + e.message; }
   $('bewaar').disabled = false;
@@ -378,12 +378,12 @@ $('cands').addEventListener('click', async e => {
   try {
     const d = await post('magazijn-foto-van-url', { exact_id: gekozen.exact_id, soort: soort(), url: b.dataset.u });
     if (!d.ok) throw new Error('kon de foto niet ophalen');
-    toast(d.goedgekeurd ? 'Foto opgeslagen en goedgekeurd.' : 'Foto opgeslagen. Frederik of Walter keurt ze nog goed.');
+    toast(d.goedgekeurd ? 'Foto opgeslagen en goedgekeurd.' : 'Foto opgeslagen. Een beheerder keurt ze nog goed.');
     $('cands').innerHTML = ''; $('ost').textContent = ''; laadFotos();
   } catch (err) { b.disabled = false; b.textContent = 'Deze gebruiken'; toast('Lukte niet: ' + err.message); }
 });
 }
 </script>
-<script src="nav.js?v=20261203f"></script>
+<script src="nav.js?v=20261203g"></script>
 </body>
 </html>

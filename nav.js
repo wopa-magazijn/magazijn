@@ -57,8 +57,6 @@
   document.getElementById('swapp').addEventListener('click', e => { e.preventDefault(); toon(); });
 })();
 
-// 1/12: Walter heet nu 'Walter Opsteegh' (zelfde naam als in Beheer)
-try { if (localStorage.getItem('wopa_who') === 'Walter') { localStorage.setItem('wopa_who', 'Walter Opsteegh'); const w = document.getElementById('who'); if (w) w.value = 'Walter Opsteegh'; } } catch (e) {}
 
 // 1/12: ontgrendelcode vragen (verborgen invoer). Gebruikt bij "geboekt in Exact" terugzetten.
 window.wiseVraagCode = function (titel, uitleg) {

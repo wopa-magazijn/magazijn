@@ -52,7 +52,7 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;backgrou
 .leeg{color:var(--mute);font-size:15px}
 a{color:inherit}
 .nieuwrij{display:flex;flex-wrap:wrap;gap:8px;width:100%}.nieuwrij .btn{flex:1 1 260px}.of{width:100%;font-size:13px;color:var(--mute)}</style>
-<script src="auth.js?v=20261203f"></script>
+<script src="auth.js?v=20261203g"></script>
 </head>
 <body>
 <main>
@@ -110,7 +110,7 @@ function teken() {
   $('tiles').innerHTML = [
     [totaal, 'categorie-voorstellen'], [d.fotos.length, "foto's te keuren"], [d.todo, 'TODO-artikels'], [d.zonder_prijs, 'zonder kostprijs in Exact']
   ].map(([n, t]) => '<div class="tile"><b>' + esc(n) + '</b><span>' + esc(t) + '</span></div>').join('');
-  $('st').textContent = d.mag ? '' : 'Je kan kijken, maar alleen Frederik en Walter kunnen goedkeuren.';
+  $('st').textContent = d.mag ? '' : 'Je kan kijken, maar alleen beheerders en wie mag inleren kunnen goedkeuren.';
   const opts = d.alle.map(c => '<option value="' + c.id + '">' + esc(c.pad) + '</option>').join('');
   const hoofden = d.alle.filter(c => !c.pad.includes('›')).map(c => '<option value="' + c.id + '">Onder ' + esc(c.pad) + '</option>').join('');
   $('cats').innerHTML = d.categorie.length ? d.categorie.map((g, gi) => {
@@ -361,6 +361,6 @@ async function laad() {
 }
 laad();
 </script>
-<script src="nav.js?v=20261203f"></script>
+<script src="nav.js?v=20261203g"></script>
 </body>
 </html>

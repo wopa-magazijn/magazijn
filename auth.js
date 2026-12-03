@@ -44,7 +44,7 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
       '<input type="password" name="p" autocomplete="current-password" placeholder="Wachtwoord" required>' +
       '<button>Aanmelden</button><div class="f"></div><a data-h="1">Wachtwoord vergeten?</a></form>' +
       // wachtwoord vergeten ZONDER mail: een beheerder geeft je een herstelcode van 6 cijfers (30 min geldig)
-      '<form class="herstel"><h2>🔑 Nieuw wachtwoord</h2><p class="hu">Vraag een beheerder (Frederik, Walter of An) om een <b>herstelcode</b>. Die maken ze in Beheer → Gebruikers. De code is 30 minuten geldig.</p>' +
+      '<form class="herstel"><h2>🔑 Nieuw wachtwoord</h2><p class="hu">Vraag een beheerder om een <b>herstelcode</b>. Die maken ze in Beheer → Gebruikers. De code is 30 minuten geldig.</p>' +
       '<input type="text" name="m" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Gebruikersnaam of e-mailadres" required>' +
       '<input type="text" name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="Herstelcode (6 cijfers)" required>' +
       '<input type="password" name="n" autocomplete="new-password" placeholder="Nieuw wachtwoord (min. 10 tekens)" required>' +

@@ -227,14 +227,14 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
     let nr = 140; const items = [];
     const maak = (st, minGeleden, x) => { nr++; const t = nu() - minGeleden * 60; items.push(Object.assign({ nr, wie: namen[nr % namen.length], status: st, regels: 2 + (nr * 7) % 9, binnen: hm(t), binnen_ts: t, vroegst: '08:00', vroegst_later: false, door: '', klaar_om: '' }, x || {})); };
     maak('klaar', 70, { klaar_om: hm(nu() - 1800) }); maak('klaar', 50, { klaar_om: hm(nu() - 900), levering: true });
-    maak('bezig', 35, { door: 'Stefan' }); maak('nieuw', 47); maak('nieuw', 33); maak('nieuw', 6); maak('nieuw', 2, { vroegst_later: true, vroegst: '10:30' });
-    maak('bezig', 18, { door: 'Eddy' });
+    maak('bezig', 35, { door: 'Kris' }); maak('nieuw', 47); maak('nieuw', 33); maak('nieuw', 6); maak('nieuw', 2, { vroegst_later: true, vroegst: '10:30' });
+    maak('bezig', 18, { door: 'Luc' });
     let stap = 0;
     const tick = () => {
       stap++;
       const f = stap % 4;
       if (f === 1) { const b = items.find(i => i.status === 'bezig'); if (b) { b.status = 'klaar'; b.klaar_om = hm(nu()); } }
-      else if (f === 2) { const n = items.find(i => i.status === 'nieuw' && !i.vroegst_later); if (n) { n.status = 'bezig'; n.door = ['Stefan', 'Eddy'][stap % 2]; } }
+      else if (f === 2) { const n = items.find(i => i.status === 'nieuw' && !i.vroegst_later); if (n) { n.status = 'bezig'; n.door = ['Kris', 'Luc'][stap % 2]; } }
       else if (f === 3) { const k = items.find(i => i.status === 'klaar'); if (k) { k.status = 'mee'; k.mee_t = nu(); } }
       else maak('nieuw', 0);
       for (let i = items.length - 1; i >= 0; i--) if (items[i].status === 'mee' && nu() - items[i].mee_t > 30) items.splice(i, 1);

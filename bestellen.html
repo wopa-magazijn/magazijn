@@ -78,13 +78,13 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk b{font-size:18px}.qrb{display:flex;justify-content:center}.qrb svg{width:min(78vw,300px);height:min(78vw,300px)}.qrvk p{margin:0;font-size:15px;color:#5b6472}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 </style>
-<script src="auth.js?v=20261203f"></script>
+<script src="auth.js?v=20261203g"></script>
 </head>
 <body>
 <main>
 <div class="kop"><b>WISE</b><span>BY WOPA · BESTELLEN</span></div>
 <div id="venster" class="band later">Even kijken of het magazijn bestellingen aanneemt…</div>
-<div id="recht" class="band dicht" style="display:none">Je hebt (nog) geen recht om materiaal te bestellen. Vraag het aan Frederik.</div>
+<div id="recht" class="band dicht" style="display:none">Je hebt (nog) geen recht om materiaal te bestellen. Vraag het aan een beheerder.</div>
 
 <div id="bijbalk"></div>
 <div class="veld"><label for="proj">Werf / project *</label><input id="proj" list="projs" placeholder="bv. Peeters, Riemst" autocomplete="off" maxlength="120"></div>
@@ -381,6 +381,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261203f"></script>
+<script src="nav.js?v=20261203g"></script>
 </body>
 </html>

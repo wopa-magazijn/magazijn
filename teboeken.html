@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261203f"></script>
+<script src="auth.js?v=20261203g"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -132,7 +132,7 @@ let magAfboeken = true;
 function verberg() {
   if (magAfboeken) return;
   document.querySelectorAll('#lijst button[data-g], #lijst button[data-t], #lijst button[data-l], #lijst button[data-la]').forEach(b => b.remove());
-  if (!document.getElementById('geenrecht')) $('lijst').insertAdjacentHTML('afterbegin', '<p class="note" id="geenrecht" style="background:#fde7d9;color:#7a2e05;padding:10px 12px;border-radius:12px">Alleen wie mag afboeken in Exact (Frederik, Walter, Wim) kan bonnen op "geboekt" zetten. Jij ziet de lijst ter info.</p>');
+  if (!document.getElementById('geenrecht')) $('lijst').insertAdjacentHTML('afterbegin', '<p class="note" id="geenrecht" style="background:#fde7d9;color:#7a2e05;padding:10px 12px;border-radius:12px">Alleen wie mag afboeken in Exact kan bonnen op "geboekt" zetten. Jij ziet de lijst ter info.</p>');
 }
 const boekAf = nrs => WISE.rpc('swift_alles_geboekt', { p_nrs: nrs });
 async function laad() {
@@ -210,6 +210,6 @@ $('lijst').addEventListener('click', async e => {
 teken(); $('lijst').innerHTML = '<p class="leeg">Tik op <b>Lijst laden</b>.</p>';
 }
 </script>
-<script src="nav.js?v=20261203f"></script>
+<script src="nav.js?v=20261203g"></script>
 </body>
 </html>
