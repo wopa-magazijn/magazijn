@@ -643,3 +643,61 @@ window.wiseLocatie = function (art) {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', doe); else doe();
 })();
+// 3/12: QR-code als SVG (ophaal-QR op bestellen, bonnen, ...). Laadt de kleine QR-bibliotheek pas als het nodig is.
+window.wiseQrSvg = function (tekst, cel) {
+  const maak = () => { const q = qrcode(0, 'M'); q.addData(String(tekst)); q.make(); return q.createSvgTag({ cellSize: cel || 6, margin: 2, scalable: true }); };
+  if (window.qrcode) return Promise.resolve(maak());
+  return new Promise((ok, nok) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; s.onload = () => ok(maak()); s.onerror = () => nok(new Error('QR-code kon niet laden (internet?)')); document.head.appendChild(s); });
+};
+window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + a.ophaalcode : '';
+// 3/12: ❓ Hulp per scherm – rond knopje linksonder, kort uitleg in gewone taal (3 à 5 lijnen per scherm).
+(function () {
+  const HULP = {
+    'index.html': ['🔍 Zoeken in de voorraad', 'Typ een stukje van de naam, de code of scan een barcode met 📷.', 'Je ziet hoeveel er in het magazijn ligt en waar het ligt.', 'Bovenaan in de balk vind je de schermen die jij gebruikt. ☰ Meer toont de rest.'],
+    'bestellen.html': ['🧰 Materiaal bestellen', 'Kies de werf en zoek het materiaal (typ of scan met 📷). Tik + om het in je mandje te leggen.', 'Tik Bestellen. Het magazijn zet het klaar en je krijgt een melding als het klaar is.', 'Staat je bestelling op "Klaar"? Tik 📱 Toon ophaal-QR en laat het magazijn scannen. Zonder QR kan ook: zeg gewoon je naam.', 'Onder "Mijn bestellingen" volg je alles op en bevestig je dat je het ontvangen hebt.'],
+    'aanvragen.html': ['📦 Bestellingen klaarzetten', 'Tik een bestelling open en tik ▶ Ik zet deze klaar, zodat de collega\'s weten dat jij ermee bezig bent.', 'Duid per artikel aan wat er klaarligt (of niet, of deels). Tik daarna ✅ Staat klaar: de technieker krijgt een melding.', 'Komt hij het halen? Scan zijn ophaal-QR met 📷 Scan ophaal-QR, of tik 📦 Meegeven. De bon komt dan op Te boeken.'],
+    'uitgifte.html': ['🧾 Uitgifte aan de toog', 'Voor materiaal dat iemand meeneemt zonder bestelling. Kies wie het meeneemt, scan of zoek de artikels en tik Bewaar.', 'Brengt iemand iets terug? Kies bovenaan ↩️ Retour. Het komt dan bij Te boeken om terug op voorraad te zetten in Exact.', 'Elke bon kan je afdrukken (ticket of A4).'],
+    'ontvangen.html': ['🚚 Levering binnen', 'Zoek de leverancier of scan een artikel van de levering.', 'Vink af wat er binnen is en tik Bewaar. Het komt bij Te boeken zodat het in Exact ingeboekt wordt.'],
+    'telling.html': ['🔢 Voorraad tellen', 'Scan of zoek een artikel en typ hoeveel er echt ligt.', 'Verschillen met Exact zie je meteen. De telbon komt bij Te boeken.', 'Een verschil kan ook komen door iets dat sinds de telling uitgeboekt werd in Exact.'],
+    'teboeken.html': ['📋 Te boeken in Exact', 'Hier staat alles wat nog in Exact Online moet: uitgiftes, retours, tellingen en ontvangsten.', 'Tik 📋 Kopieer, boek het in Exact en tik daarna ✓ zodat de bonnen op slot gaan.', 'WISE past Exact zelf nooit aan: dat doe jij.'],
+    'inkoop.html': ['🛒 Inkoop', 'Bestelverzoeken van collega\'s en wat er onder het minimum zit, per leverancier.', 'Maak een inkoopbon, druk hem af of kopieer hem naar Exact.'],
+    'exact.html': ['🔗 Exact verbeteren', 'Alles wat WISE beter weet dan Exact, als takenlijst (bv. een betere omschrijving of locatie).', 'Pas het zelf aan in Exact en vink het af. WISE schrijft zelf niets in Exact.'],
+    'documenten.html': ['📄 Documenten', 'Factuur, leverbon of artikellijst van een leverancier? Laad ze op of trek een foto.', 'Ze komen in de juiste map en WISE leest ze \'s nachts in om artikels beter te herkennen.'],
+    'werklijst.html': ['📝 Werklijst', 'Wat nog nagekeken moet worden: categorieën, productfoto\'s en andere voorstellen.', 'Open een groep, haal het vinkje weg bij wat niet klopt en bevestig. In Exact verandert niets.'],
+    'ronde.html': ['🧠 Fotoronde', 'Loop door het magazijn en trek foto\'s van etiketten, zoveel je wil (ook zonder netwerk).', 'Daarna tik je per foto het juiste artikel aan.'],
+    'scanronde.html': ['📷 Barcodes scannen', 'Scan de barcode op een artikel en koppel ze aan het juiste artikel. Daarna vindt iedereen het met de camera.'],
+    'koppelen.html': ['🔗 Koppelen', 'Foto\'s van de fotoronde aan het juiste artikel koppelen.', 'Ze dienen alleen om artikels te leren herkennen.'],
+    'fotos.html': ['📸 Foto\'s', 'Neem een foto van een artikel zodat techniekers zien wat ze bestellen.'],
+    'beheer.html': ['⚙️ Beheer', 'Vier vakken: 👥 Mensen, 📦 Magazijn, 📺 Toestellen en 🧹 Systeem. Tik bovenaan op een vak om ernaartoe te springen.', 'Nieuwe mensen: 🚀 Uitrol en uitnodigen → 📨 Uitnodigen → laat de QR scannen.', 'Belletjes op de tv kies je bij 📺 Toestellen. Met ▶️ luister je voor.', 'Voor de echte start: 🧹 Schone start zet alle testbestellingen en bonnen terug op 0.']
+  };
+  const p = (location.pathname.split('/').pop() || 'index.html');
+  const h = HULP[p]; if (!h) return;
+  const st = document.createElement('style');
+  st.textContent = '#swhulp{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:45;width:40px;height:40px;border-radius:50%;border:1px solid rgba(42,52,124,.25);background:#fff;color:#2a347c;font:800 19px/1 "Hanken Grotesk",system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer;opacity:.85;padding:0}' +
+    '#swhulp:hover{opacity:1}@media print{#swhulp,#swhulp-pan{display:none!important}}' +
+    '#swhulp-pan{position:fixed;inset:0;z-index:74;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;padding:12px;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
+    '#swhulp-pan>div{background:#fff;color:#14181f;border-radius:16px;max-width:460px;width:100%;padding:16px 16px 12px;box-sizing:border-box;max-height:85vh;overflow:auto}' +
+    '#swhulp-pan h3{margin:0 0 8px;color:#2a347c;font-size:19px}#swhulp-pan ul{margin:0;padding-left:20px;font-size:15.5px;line-height:1.45}#swhulp-pan li{margin:0 0 6px}' +
+    '#swhulp-pan button{margin-top:8px;width:100%;min-height:46px;border:0;border-radius:12px;background:#2a347c;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}' +
+    '@media (prefers-color-scheme: dark){#swhulp{background:#1a1e26;color:#c9d0ff;border-color:#2f3642}#swhulp-pan>div{background:#1a1e26;color:#eef1f5}#swhulp-pan h3{color:#c9d0ff}}' +
+    'body{padding-bottom:max(56px,env(safe-area-inset-bottom,0px))}';
+  document.head.appendChild(st);
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'swhulp'; b.textContent = '?'; b.title = 'Hulp bij dit scherm'; b.setAttribute('aria-label', 'Hulp bij dit scherm');
+  const pan = document.createElement('div'); pan.id = 'swhulp-pan';
+  pan.innerHTML = '<div role="dialog" aria-label="Hulp"><h3>' + h[0] + '</h3><ul>' + h.slice(1).map(t => '<li>' + t.replace(/[<>&]/g, '') + '</li>').join('') + '</ul><button type="button">Begrepen</button></div>';
+  pan.addEventListener('click', e => { if (e.target === pan || e.target.tagName === 'BUTTON') pan.style.display = 'none'; });
+  b.addEventListener('click', () => { pan.style.display = 'flex'; });
+  // staat er onderaan een vaste knoppenbalk (bv. Bewaren op Uitgifte)? Dan het ❓-knopje er net boven zetten.
+  const plaats = () => {
+    let h = 0;
+    document.querySelectorAll('body *').forEach(el => {
+      if (el === b || el.id === 'swhulp-pan' || el.closest('#swhulp-pan')) return;
+      const cs = getComputedStyle(el); if ((cs.position !== 'fixed' && cs.position !== 'sticky') || cs.display === 'none' || cs.visibility === 'hidden') return;
+      const r = el.getBoundingClientRect(); if (!r.height || r.height > innerHeight * .4 || r.left > 70) return;
+      if (innerHeight - r.bottom < 24 && r.top > innerHeight * .5 && r.width > 120) h = Math.max(h, innerHeight - r.top);
+    });
+    b.style.bottom = h ? (h + 8) + 'px' : '';
+  };
+  const zet = () => { document.body.appendChild(b); document.body.appendChild(pan); setTimeout(plaats, 300); setTimeout(plaats, 1500); addEventListener('resize', plaats); };
+  if (document.body) zet(); else document.addEventListener('DOMContentLoaded', zet);
+})();

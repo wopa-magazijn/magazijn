@@ -9,7 +9,8 @@
   const STANDAARD = { telling: 'a4' };            // tellingen standaard op A4, de rest op de ticketprinter
   const ALLEEN_A4 = { inkoop: 1 };                // inkoopbon is een lijst per leverancier: altijd A4
   const sleutel = 'wise_bon_' + pagina;
-  const lees = () => { if (ALLEEN_A4[pagina]) return 'a4'; try { return localStorage.getItem(sleutel) || STANDAARD[pagina] || 'ticket'; } catch (e) { return STANDAARD[pagina] || 'ticket'; } };
+  // 3/12: standaard naar de bonprinter in het magazijn (is die offline, dan drukt dit toestel zelf af)
+  const lees = () => { if (ALLEEN_A4[pagina]) return 'a4'; try { return localStorage.getItem(sleutel) || STANDAARD[pagina] || 'magazijn'; } catch (e) { return STANDAARD[pagina] || 'magazijn'; } };
   const zet = v => { try { localStorage.setItem(sleutel, v); } catch (e) {} };
 
   // A4-opmaak bovenop de ticket-opmaak van elke pagina
@@ -62,15 +63,16 @@
     if (document.getElementById('bonkeuze')) return;
     const main = document.querySelector('main'); if (!main) return;
     const d = document.createElement('div'); d.id = 'bonkeuze';
-    d.innerHTML = '🖨️ Afdrukken op: <span class="sg" role="group" aria-label="Formaat van de bon"><button type="button" data-f="ticket">🧾 Ticket</button><button type="button" data-f="a4">📄 A4</button><button type="button" data-f="magazijn" title="Naar de bonprinter in het magazijn (printstation)">🏭 Magazijnprinter</button></span>' +
+    d.innerHTML = 'Afdrukken op: <span class="sg" role="group" aria-label="Waar afdrukken"><button type="button" data-f="magazijn" title="Naar de bonprinter in het magazijn">🖨️ Bonprinter magazijn</button><button type="button" data-f="a4">📄 A4</button><button type="button" data-f="ticket" class="tk" title="Bonprinter die aan dit toestel hangt">🧾 Ticket hier</button></span>' +
       '<button type="button" class="tw" data-inst="1" aria-label="Ticketinstellingen" title="Ticketinstellingen">⚙️</button>' +
       '<div id="boninst" role="group" aria-label="Ticketinstellingen"><div class="r"><b>Papierrol</b><select data-k="rol"><option value="80">80 mm (standaard)</option><option value="58">58 mm (smalle rol)</option></select></div>' +
       '<div class="r"><b>Witrand</b><select data-k="marge"><option value="0">geen</option><option value="1">1 mm</option><option value="2">2 mm</option><option value="3">3 mm (standaard)</option><option value="4">4 mm</option><option value="6">6 mm</option></select></div>' +
       '<div class="r"><b>Letters</b><select data-k="groot"><option value="nee">normaal</option><option value="ja">groter</option></select></div>' +
+      '<div class="r"><b>Bonprinter aan dit toestel?</b><button type="button" class="tw" data-f="ticket">🧾 Ja, druk hier af (ticket)</button></div>' +
       '<div class="r"><button type="button" class="tw" data-test="1">🧪 Testbon afdrukken</button></div>' +
-      '<div class="uitleg">Geldt voor 🧾 Ticket op dit toestel. Zet in het afdrukvenster van de browser "kop- en voetteksten" uit en marges op "geen". De rol in de printer (bv. 80 × 60 mm) maakt niets uit: enkel de breedte telt.</div></div>';
+      '<div class="uitleg">Alleen nodig als er een bonprinter rechtstreeks aan dit toestel (bv. een pc) hangt. Normaal kies je 🖨️ Bonprinter magazijn. Geldt voor 🧾 Ticket op dit toestel. Zet in het afdrukvenster van de browser "kop- en voetteksten" uit en marges op "geen". De rol in de printer (bv. 80 × 60 mm) maakt niets uit: enkel de breedte telt.</div></div>';
     const kop = main.querySelector('.kop'); (kop && kop.nextSibling) ? main.insertBefore(d, kop.nextSibling) : main.prepend(d);
-    const toon = () => d.querySelectorAll('[data-f]').forEach(b => { const aan = b.dataset.f === lees(); b.classList.toggle('aan', aan); b.setAttribute('aria-pressed', aan); });
+    const toon = () => { d.querySelectorAll('.sg [data-f]').forEach(b => { const aan = b.dataset.f === lees(); b.classList.toggle('aan', aan); b.setAttribute('aria-pressed', aan); }); const tk = d.querySelector('.sg .tk'); if (tk) tk.style.display = lees() === 'ticket' ? '' : 'none'; };
     const vul = () => { const o = inst(); d.querySelectorAll('#boninst select').forEach(x => { x.value = o[x.dataset.k]; }); };
     d.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -110,7 +112,8 @@
       totaal: qa('.tot span').map(tekst),
       vakken: qa('#bon > .exact').map(tekst),
       handtekening: qa('#bon > .lijn').map(x => tekst(x)),
-      voet: tekst(q('.voet'))
+      voet: tekst(q('.voet')),
+      qr: (q('.qr[data-qr]') && q('.qr[data-qr]').dataset.qr) || ''
     };
   }
   function toast(t) {
@@ -120,26 +123,26 @@
   }
   async function naarMagazijn() {
     const j = bonJson();
-    if (!j || !window.WISE || !window.WISE.rpc) { toast('Magazijnprinter niet beschikbaar op deze pagina – gewoon afgedrukt.'); return druk('ticket'); }
+    if (!j || !window.WISE || !window.WISE.rpc) { toast('Bonprinter magazijn niet beschikbaar op deze pagina – gewoon afgedrukt.'); return druk('ticket'); }
     try {
       const nr = parseInt(String(j.nr).replace(/\D/g, ''), 10) || null;
       const d = await window.WISE.rpc('wise_bon_naar_printer', { p_inhoud: j, p_soort: pagina, p_nr: nr });
       if (!d || !d.ok) {
         const r = d && d.reden;
-        toast(r === 'printer_offline' ? '🏭 De magazijnprinter is nu niet bereikbaar – de bon wordt via dit toestel afgedrukt.' : r === 'geen_recht' ? 'Je mag niet naar de magazijnprinter sturen – afgedrukt via dit toestel.' : r === 'te_veel' ? 'Te veel bonnen na elkaar. Even wachten.' : 'Naar de magazijnprinter lukte niet – afgedrukt via dit toestel.');
+        toast(r === 'printer_offline' ? '🖨️ De bonprinter in het magazijn is nu niet bereikbaar – de bon wordt via dit toestel afgedrukt.' : r === 'geen_recht' ? 'Je mag niet naar de bonprinter in het magazijn sturen – afgedrukt via dit toestel.' : r === 'te_veel' ? 'Te veel bonnen na elkaar. Even wachten.' : 'Naar de bonprinter in het magazijn lukte niet – afgedrukt via dit toestel.');
         if (r !== 'te_veel') druk('ticket');
         return;
       }
-      toast('🏭 Bon naar de magazijnprinter gestuurd…');
+      toast('🖨️ Bon naar de bonprinter in het magazijn gestuurd…');
       // even opvolgen: afgedrukt of niet?
       for (let i = 0; i < 12; i++) {
         await new Promise(ok => setTimeout(ok, 2500));
         const s = await window.WISE.rpc('wise_bon_print_status', { p_id: d.id }).catch(() => null);
-        if (s && s.status === 'geprint') { toast('🏭 ✓ Afgedrukt op de magazijnprinter.'); return; }
-        if (s && s.status === 'fout') { toast('🏭 Fout op de magazijnprinter (' + (s.fout || 'onbekend') + ') – kijk de printer na.'); return; }
+        if (s && s.status === 'geprint') { toast('🖨️ ✓ Afgedrukt in het magazijn.'); return; }
+        if (s && s.status === 'fout') { toast('🖨️ Fout op de bonprinter (' + (s.fout || 'onbekend') + ') – kijk de printer na.'); return; }
       }
-      toast('🏭 De bon staat nog in de wachtrij. Kijk of de magazijnprinter aan staat en papier heeft.');
-    } catch (e) { toast('Naar de magazijnprinter lukte niet (' + e.message + ') – afgedrukt via dit toestel.'); druk('ticket'); }
+      toast('🖨️ De bon staat nog in de wachtrij. Kijk of de bonprinter in het magazijn aan staat en papier heeft.');
+    } catch (e) { toast('Naar de bonprinter in het magazijn lukte niet (' + e.message + ') – afgedrukt via dit toestel.'); druk('ticket'); }
   }
 
   function druk(f) {

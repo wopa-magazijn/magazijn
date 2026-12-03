@@ -14,6 +14,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
 main{max-width:720px;margin:0 auto;padding:16px 16px 80px}
+.modus{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px}.modus a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;text-decoration:none;font-size:16px}.modus a.aan{background:var(--blauw);color:#fff;border-color:var(--blauw)}
 .kop{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}
 .kop b{font-size:26px;color:var(--blauw)}
 .kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
@@ -97,20 +98,21 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261203d"></script>
-<script src="bon.js?v=20261203d"></script>
+<script src="auth.js?v=20261203e"></script>
+<script src="bon.js?v=20261203e"></script>
 </head>
 <body>
 <main>
-<div class="kop"><b>WISE</b><span>BY WOPA · UITGIFTE</span></div>
-<p class="sub">Tussenoplossing: zoek of scan de artikels, druk een bon af en boek die daarna in Exact op de technieker.</p>
+<div class="kop"><b>WISE</b><span id="kopnaam">BY WOPA · UITGIFTE</span></div>
+<div class="modus" id="modus"><a href="uitgifte.html" id="m-uit">📤 Uitgifte</a><a href="uitgifte.html?retour=1" id="m-ret">↩️ Retour</a></div>
+<p class="sub" id="uitleg">Zoek of scan de artikels, druk een bon af en boek die daarna in Exact op de technieker.</p>
 
 <div class="rij">
-  <div class="veld"><label for="tech">Technieker *</label><input id="tech" list="techs" placeholder="Naam technieker" autocomplete="off"></div>
+  <div class="veld"><label for="tech" id="techlab">Technieker *</label><input id="tech" list="techs" placeholder="Naam technieker" autocomplete="off"></div>
   <div class="veld"><label for="proj">Project / werf</label><input id="proj" placeholder="bv. Peeters, Riemst" autocomplete="off"></div>
 </div>
 <datalist id="techs"></datalist>
-<div class="veld"><label>Uitgegeven door (aangemelde gebruiker)</label>
+<div class="veld"><label id="doorlab">Uitgegeven door (aangemelde gebruiker)</label>
 <input id="who" type="hidden"><div data-swift-naam style="padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:50px;display:flex;align-items:center;font-weight:700;user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</div></div>
 <div id="recht" style="display:none;background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:0 0 10px;font-size:15px;font-weight:600">Je hebt (nog) geen recht om materiaal uit te geven. Vraag het aan Frederik.</div>
 
@@ -155,10 +157,20 @@ async function post(path, body) {
   if (!r.ok) throw new Error('server gaf fout ' + r.status);
   return r.json();
 }
+// 3/12: retour (technieker brengt materiaal terug) – zelfde scherm, andere bon
+const RET = new URLSearchParams(location.search).has('retour'), SOORT = RET ? 'retour' : 'uitgifte', LS = RET ? 'wopa_retour' : 'wopa_uitgifte';
+const DRUKTEKST = RET ? '↩️ Retour bewaren en bon afdrukken' : '🧾 Bewaren en bon afdrukken';
+$(RET ? 'm-ret' : 'm-uit').classList.add('aan');
+if (RET) {
+  document.title = 'Retour – WISE by WOPA'; $('kopnaam').textContent = 'BY WOPA · RETOUR';
+  $('uitleg').textContent = 'Een technieker brengt materiaal terug. Scan of zoek de artikels, druk de retourbon af en zet ze daarna in Exact terug op voorraad.';
+  $('techlab').textContent = 'Teruggebracht door *'; $('doorlab').textContent = 'Ontvangen door (aangemelde gebruiker)';
+  $('druk').textContent = DRUKTEKST;
+}
 // bewaarde keuzes + lopende bon (blijft staan als de pagina herlaadt)
-const bewaar = () => { try { localStorage.setItem('wopa_uitgifte', JSON.stringify({ tech: $('tech').value, proj: $('proj').value, regels })); localStorage.setItem('wopa_who', $('who').value); } catch (e) {} };
+const bewaar = () => { try { localStorage.setItem(LS, JSON.stringify({ tech: $('tech').value, proj: $('proj').value, regels })); localStorage.setItem('wopa_who', $('who').value); } catch (e) {} };
 let regels = [];
-try { const d = JSON.parse(localStorage.getItem('wopa_uitgifte') || '{}'); regels = d.regels || []; $('tech').value = d.tech || ''; $('proj').value = d.proj || ''; } catch (e) {}
+try { const d = JSON.parse(localStorage.getItem(LS) || '{}'); regels = d.regels || []; $('tech').value = d.tech || ''; $('proj').value = d.proj || ''; } catch (e) {}
 ['tech', 'proj', 'who'].forEach(id => $(id).addEventListener('change', bewaar));
 
 function tekenLijst() {
@@ -279,12 +291,13 @@ function maakBon(b) {
   const regels = b.regels || [];
   const stuks = regels.reduce((t, r) => t + (Number(r.aantal) || 0), 0);
   const klant = b.exact_klant || klantVan(b.technieker) || (b.technieker + ' (nog geen klant in Exact!)');
+  const ret = (b.soort || SOORT) === 'retour';
   $('bon').innerHTML =
     '<img class="logo" src="wopa-logo-zw.png" alt="WOPA saving energy">' +
-    '<div class="titel">UITGIFTEBON</div>' +
+    '<div class="titel">' + (ret ? 'RETOURBON' : 'UITGIFTEBON') + '</div>' +
     '<div class="nr"><b>Nr. ' + esc(b.nr) + '</b><span>' + esc(b.tijd) + '</span></div>' +
     '<table class="info">' +
-      '<tr><td class="l">Technieker</td><td class="w big">' + esc(b.technieker) + '</td></tr>' +
+      '<tr><td class="l">' + (ret ? 'Teruggebracht door' : 'Technieker') + '</td><td class="w big">' + esc(b.technieker) + '</td></tr>' +
       (b.project ? '<tr><td class="l">Project</td><td class="w">' + esc(b.project) + '</td></tr>' : '') +
       (b.door ? '<tr><td class="l">Door</td><td class="w">' + esc(b.door) + '</td></tr>' : '') +
     '</table>' +
@@ -292,9 +305,9 @@ function maakBon(b) {
       regels.map(r => '<tr><td class="a">' + esc(r.aantal) + '</td><td><div class="c">' + esc(r.code) + '</div><div>' + esc(r.omschrijving) + '</div></td></tr>').join('') +
     '</table>' +
     '<div class="tot"><span>' + regels.length + (regels.length === 1 ? ' regel' : ' regels') + '</span><span>Totaal ' + stuks + '</span></div>' +
-    '<div class="exact"><div class="k">☐ Geboekt in Exact op klant</div><div class="n">' + esc(klant) + '</div>' +
+    '<div class="exact"><div class="k">' + (ret ? '☐ Terug op voorraad gezet in Exact (retour van klant)' : '☐ Geboekt in Exact op klant') + '</div><div class="n">' + esc(klant) + '</div>' +
       '<div class="lijn">Door <span></span> Datum <span></span></div></div>' +
-    '<div class="lijn">Handtekening technieker <span></span></div>' +
+    '<div class="lijn">' + (ret ? 'Handtekening magazijn' : 'Handtekening technieker') + ' <span></span></div>' +
     '<div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst<br>Gemaakt met WISE by WOPA</div>';
 }
 let bonnen = [];
@@ -307,7 +320,7 @@ function tekenBonnen() {
 }
 async function laadBonnen() {
   $('laad').textContent = 'Laden…';
-  try { const d = await WISE.rpc('swift_uitgifte_lijst', { p_soort: 'uitgifte' }); bonnen = d.bonnen || []; tekenBonnen(); $('laad').textContent = '↻ Vernieuwen'; }
+  try { const d = await WISE.rpc('swift_uitgifte_lijst', { p_soort: SOORT }); bonnen = d.bonnen || []; tekenBonnen(); $('laad').textContent = '↻ Vernieuwen'; }
   catch (e) { $('laad').textContent = 'Toon recente bonnen'; toast('Laden lukte niet: ' + e.message); }
 }
 $('laad').addEventListener('click', laadBonnen);
@@ -341,21 +354,21 @@ $('druk').addEventListener('click', async () => {
   if (!regels.length) { toast('Voeg eerst artikels toe.'); return; }
   $('druk').disabled = true; $('druk').textContent = 'Bewaren…';
   try {
-    const arg = { p_soort: 'uitgifte', p_technieker: $('tech').value, p_project: $('proj').value, p_regels: regels };
+    const arg = { p_soort: SOORT, p_technieker: $('tech').value, p_project: $('proj').value, p_regels: regels };
     let d = await WISE.rpc('swift_uitgifte_bewaar', arg);
     // 3/12: zelfde artikels en aantallen al bewaard in het laatste uur? Eerst vragen.
     if (d && d.reden === 'dubbel') {
-      if (!confirm('Deze uitgifte is al bewaard als bon #' + d.nr + ' (zelfde artikels en aantallen).\n\nToch nog eens bewaren als nieuwe bon?\n\nKies Annuleren als je bon #' + d.nr + ' gewoon opnieuw wil afdrukken (onderaan bij de recente bonnen).')) { toast('Niet opnieuw bewaard. Bon #' + d.nr + ' blijft de enige.'); return; }
+      if (!confirm((RET ? 'Deze retour' : 'Deze uitgifte') + ' is al bewaard als bon #' + d.nr + ' (zelfde artikels en aantallen).\n\nToch nog eens bewaren als nieuwe bon?\n\nKies Annuleren als je bon #' + d.nr + ' gewoon opnieuw wil afdrukken (onderaan bij de recente bonnen).')) { toast('Niet opnieuw bewaard. Bon #' + d.nr + ' blijft de enige.'); return; }
       d = await WISE.rpc('swift_uitgifte_bewaar', Object.assign({ p_toch: true }, arg));
     }
     if (!d || !d.ok) throw new Error('niet bewaard');
-    maakBon({ nr: d.nr, tijd: d.tijd, technieker: $('tech').value, project: $('proj').value, door: d.door, regels: regels.slice() });
+    maakBon({ soort: SOORT, nr: d.nr, tijd: d.tijd, technieker: $('tech').value, project: $('proj').value, door: d.door, regels: regels.slice() });
     WISEBON.druk();
     regels = []; $('proj').value = ''; bewaar(); tekenLijst();
-    toast('Bon #' + d.nr + ' bewaard. Boek hem nu in Exact.');
+    toast(RET ? 'Retourbon #' + d.nr + ' bewaard. Zet de artikels nu terug op voorraad in Exact.' : 'Bon #' + d.nr + ' bewaard. Boek hem nu in Exact.');
     if (bonnen.length) laadBonnen();
   } catch (e) { toast('Bewaren lukte niet: ' + e.message + '. De lijst blijft staan.'); }
-  finally { $('druk').disabled = false; $('druk').textContent = '🧾 Bewaren en bon afdrukken'; }
+  finally { $('druk').disabled = false; $('druk').textContent = DRUKTEKST; }
 });
 $('wis').addEventListener('click', () => { if (regels.length && !confirm('Alle regels wissen?')) return; regels = []; bewaar(); tekenLijst(); });
 tekenLijst();
@@ -363,7 +376,7 @@ const RECHT = 'mag_uitgeven';
 const KLANT = {};
 const klantVan = t => KLANT[String(t || '').trim().toLowerCase()];
 // ---- WISE-login (rechtstreeks via de database) ----
-document.addEventListener('swift-ik', e => { const ik = e.detail; if (!ik) return; $('who').value = ik.naam; const w = $('recht'); if (w) w.style.display = ik[RECHT] ? 'none' : 'block'; });
+document.addEventListener('swift-ik', e => { const ik = e.detail; if (!ik) return; $('who').value = ik.naam; const w = $('recht'); if (w) { if (RET) w.textContent = 'Je hebt (nog) geen recht om retours in te boeken. Vraag het aan Frederik.'; w.style.display = ik[RECHT] ? 'none' : 'block'; } });
 WISE.klaar().then(async () => { try { const n = await WISE.rpc('swift_ontvangers'); const dl = $('techs'); if (Array.isArray(n)) { n.forEach(x => KLANT[x.naam.toLowerCase()] = x.exact_klant || ''); if (dl) dl.innerHTML = n.map(x => '<option>' + esc(x.naam) + '</option>').join(''); } } catch (e) {} }).catch(e => toast(e.message));
 if (!K) $('qrknop').style.display = 'none';
 $('qrknop').addEventListener('click', () => {
@@ -435,6 +448,6 @@ $('res').addEventListener('click', e => {
 
 }
 </script>
-<script src="nav.js?v=20261203d"></script>
+<script src="nav.js?v=20261203e"></script>
 </body>
 </html>

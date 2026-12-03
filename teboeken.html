@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261203d"></script>
+<script src="auth.js?v=20261203e"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -53,7 +53,7 @@ td .v{color:var(--mute);font-size:12px}
 <body>
 <main>
 <div class="kop"><b>Te boeken in Exact</b><span>VERZAMELLIJST</span></div>
-<p class="sub">Alle uitgiftes die nog niet in Exact staan, <b>per technieker per dag opgeteld</b>, en de telbonnen met verschillen. Maak per blok één verkooporder in Exact op de klant die erbij staat. Daarna tik je <b>✓ Alles geboekt</b> en staan die bonnen op slot. Onderaan: telcorrecties en locaties die in Exact gezet moeten worden.</p>
+<p class="sub">Alle uitgiftes die nog niet in Exact staan, <b>per technieker per dag opgeteld</b>, en de telbonnen met verschillen. Retours (teruggebracht materiaal) staan in een eigen blok. Maak per blok één verkooporder in Exact op de klant die erbij staat. Daarna tik je <b>✓ Alles geboekt</b> en staan die bonnen op slot. Onderaan: telcorrecties en locaties die in Exact gezet moeten worden.</p>
 <div class="veld noprint" style="display:none"><label for="who">Wie boekt?</label>
 <input id="who" type="hidden"><b data-swift-naam style="color:var(--ink);user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</b></div>
 <button class="btn noprint" id="laad">↻ Lijst laden</button>
@@ -77,7 +77,7 @@ async function post(path, body) {
 try { const w = localStorage.getItem('wopa_who'); if (w) $('who').value = w; } catch (e) {}
 $('who').addEventListener('change', () => { try { localStorage.setItem('wopa_who', $('who').value); } catch (e) {} });
 
-let groepen = [], tellingen = [], locs = [], ontv = [], magTeam = false;
+let retouren = [], groepen = [], tellingen = [], locs = [], ontv = [], magTeam = false;
 const getal = n => { const v = Number(n); return Number.isInteger(v) ? String(v) : String(v).replace('.', ','); };
 function teken() {
   const nb = groepen.reduce((s, g) => s + (g.bonnen || []).length, 0), laat = groepen.filter(g => g.te_laat).length + tellingen.filter(t => t.te_laat).length;
@@ -89,7 +89,7 @@ function teken() {
       '<div class="klant">Klant in Exact: <b>' + esc(g.klant) + '</b></div><div class="bonnen">Bonnen: ' + bon + '</div>' +
       '<table><tr><th style="text-align:right">Aantal</th><th>Artikel</th></tr>' + rij + '</table>' +
       '<div class="kn"><button class="btn wit" data-k="' + i + '">📋 Kopieer</button><button class="btn ok" data-g="' + i + '">✓ Alles geboekt</button></div></div>';
-  }).join('') : (tellingen.length || locs.length || ontv.length ? '' : '<p class="leeg">Niets te boeken. Alles staat in Exact. 🎉</p>');
+  }).join('') : (tellingen.length || locs.length || ontv.length || retouren.length ? '' : '<p class="leeg">Niets te boeken. Alles staat in Exact. 🎉</p>');
   if (tellingen.length) {
     $('lijst').innerHTML += '<h2 style="font-size:20px;margin:22px 0 4px">Telcorrecties</h2><p class="sub" style="margin:0 0 6px">Corrigeer in Exact de voorraad naar het getelde aantal. Daarna tik je ✓.</p>' + tellingen.map((t, i) => {
       const v = t.verschillen || [];
@@ -97,6 +97,17 @@ function teken() {
       return '<div class="groep' + (t.te_laat ? ' laat' : '') + '"><div class="gk"><b>Telbon #' + esc(t.nr) + '</b><span>' + esc(t.tijd) + (t.te_laat ? ' <span class="tag">te laat</span>' : '') + '</span></div><div class="bonnen">' + esc(t.wat) + (t.door ? ' · geteld door ' + esc(t.door) : '') + '</div>' +
         (v.length ? '<table><tr><th>Artikel</th><th style="text-align:right">Geteld</th><th style="text-align:right">Exact</th><th style="text-align:right">Verschil</th></tr>' + rij + '</table>' : '<p class="bonnen">Geen verschillen met Exact. Er is niets te corrigeren.</p>') +
         '<div class="kn" style="grid-template-columns:1fr"><button class="btn ok" data-t="' + i + '">' + (v.length ? '✓ Gecorrigeerd in Exact' : '✓ Afvinken') + '</button></div></div>';
+    }).join('');
+  }
+  // 3/12: retours – materiaal dat een technieker terugbracht: in Exact terug op voorraad zetten
+  if (retouren.length) {
+    $('lijst').innerHTML += '<h2 style="font-size:20px;margin:22px 0 4px">↩️ Retours terug op voorraad</h2><p class="sub" style="margin:0 0 6px">Een technieker bracht dit terug. Zet het in Exact terug op voorraad (retour/creditnota op de klant). Daarna tik je ✓.</p>' + retouren.map((g, i) => {
+      const bon = (g.bonnen || []).map(b => '#' + b.nr + (b.project ? ' (' + esc(b.project) + ')' : '')).join(' · ');
+      const rij = (g.artikels || []).map(a => '<tr><td class="n">' + esc(getal(a.aantal)) + '</td><td><div class="c">' + esc(a.code) + '</div><div class="o">' + esc(a.omschrijving) + '</div></td></tr>').join('');
+      return '<div class="groep' + (g.te_laat ? ' laat' : '') + '"><div class="gk"><b>↩️ ' + esc(g.technieker) + '</b><span>' + esc(g.dag_tekst) + (g.te_laat ? ' <span class="tag">te laat</span>' : '') + '</span></div>' +
+        '<div class="klant">Klant in Exact: <b>' + esc(g.klant) + '</b></div><div class="bonnen">Retourbonnen: ' + bon + '</div>' +
+        '<table><tr><th style="text-align:right">Aantal</th><th>Artikel</th></tr>' + rij + '</table>' +
+        '<div class="kn"><button class="btn wit" data-rk="' + i + '">📋 Kopieer</button><button class="btn ok" data-rg="' + i + '">✓ Terug op voorraad</button></div></div>';
     }).join('');
   }
   // 2/12: ontvangsten die in WISE afgevinkt zijn en nog in Exact geboekt moeten worden
@@ -129,7 +140,7 @@ async function laad() {
   try {
     const [d, l, o] = await Promise.all([WISE.rpc('swift_te_boeken', {}), WISE.rpc('swift_locatie_todo', {}).catch(() => null), WISE.rpc('swift_ontvangst_te_boeken', {}).catch(() => [])]);
     ontv = Array.isArray(o) ? o : [];
-    groepen = d.groepen || []; tellingen = d.tellingen || []; locs = (l && l.ok && l.locaties) || [];
+    groepen = d.groepen || []; tellingen = d.tellingen || []; retouren = d.retouren || []; locs = (l && l.ok && l.locaties) || [];
     const ik = WISE.ik && WISE.ik(); magTeam = !!(ik && (ik.mag_uitgeven || ik.is_beheerder));
     teken(); magAfboeken = d.mag_afboeken !== false; verberg();
   }
@@ -166,6 +177,20 @@ $('lijst').addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(tekst); toast('Gekopieerd: ' + (g.artikels || []).length + ' regels.'); } catch (err) { toast('Kopiëren lukte niet op dit toestel.'); }
     return;
   }
+  if (b.dataset.rk != null) {
+    const g = retouren[+b.dataset.rk];
+    const tekst = 'Retour van: ' + g.klant + ' (' + g.dag_tekst + ')\n' + (g.artikels || []).map(a => getal(a.aantal) + '\t' + a.code + '\t' + a.omschrijving).join('\n');
+    try { await navigator.clipboard.writeText(tekst); toast('Gekopieerd: ' + (g.artikels || []).length + ' regels.'); } catch (err) { toast('Kopiëren lukte niet op dit toestel.'); }
+    return;
+  }
+  if (b.dataset.rg != null) {
+    const g = retouren[+b.dataset.rg]; const nrs = (g.bonnen || []).map(x => x.nr);
+    if (!confirm('Staat de retour van ' + g.technieker + ' (' + g.dag_tekst + ') terug op voorraad in Exact?\n\nRetourbonnen ' + nrs.map(n => '#' + n).join(', ') + ' gaan op slot.')) return;
+    b.disabled = true;
+    try { const d = await boekAf(nrs); if (!d.ok) throw new Error(d.reden || 'niet gelukt'); toast(d.aantal + ' retourbon(nen) afgevinkt.'); await laad(); }
+    catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
+    return;
+  }
   if (b.dataset.t != null) {
     const t = tellingen[+b.dataset.t];
     if (!confirm('Telbon #' + t.nr + ' afvinken als gecorrigeerd in Exact?\n\nDe bon gaat op slot. Terugzetten kan alleen wie mag afboeken, met de eigen code.')) return;
@@ -185,6 +210,6 @@ $('lijst').addEventListener('click', async e => {
 teken(); $('lijst').innerHTML = '<p class="leeg">Tik op <b>Lijst laden</b>.</p>';
 }
 </script>
-<script src="nav.js?v=20261203d"></script>
+<script src="nav.js?v=20261203e"></script>
 </body>
 </html>

@@ -95,6 +95,37 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
   const KOL = ['nieuw', 'bezig', 'klaar', 'mee'];
   const MAX = { nieuw: 7, bezig: 7, klaar: 7, mee: 6 };
   let vorige = {};
+  // ---------- 3/12: belletjes (alleen op de tv; in te stellen in Beheer → Toestellen → Belletjes op de tv) ----------
+  let geluidConf = DEMO && h.has('geluid') ? { aan: true, volume: 80, binnen: { aan: true, deuntje: 'belletje' }, klaarzetten: { aan: true, deuntje: 'xylofoon' }, klaargezet: { aan: true, deuntje: 'winnaar' }, vertrokken: { aan: true, deuntje: 'einde_rit' } } : null;
+  let geluidKlaar = false, wacht = [], speelt = false, geblokkeerd = false;
+  const OKD = /^[a-z_]+$/;
+  function speel() {
+    if (speelt || !wacht.length) return;
+    const x = wacht.shift(); speelt = true;
+    const a = new Audio('geluid/' + x + '.mp3'); a.volume = Math.max(.1, Math.min(1, ((geluidConf && geluidConf.volume) || 80) / 100));
+    const verder = () => { speelt = false; setTimeout(speel, 400); };
+    a.addEventListener('ended', verder); a.addEventListener('error', verder);
+    a.play().then(() => { geblokkeerd = false; }).catch(() => { speelt = false; wacht = []; if (!geblokkeerd) { geblokkeerd = true; $('verb').textContent += ' · 🔇 geluid geblokkeerd door de browser (tik één keer op het scherm)'; } });
+  }
+  document.addEventListener('click', () => { if (geblokkeerd) { geblokkeerd = false; const a = new Audio('geluid/belletje.mp3'); a.volume = .01; a.play().catch(() => {}); } });
+  function belletjes(items) {
+    const g = geluidConf;
+    if (!geluidKlaar) { geluidKlaar = true; return; }           // eerste stand: geen belletjes voor wat er al stond
+    if (!g || g.aan === false) return;
+    const wat = new Set();
+    items.forEach(it => {
+      const was = vorige[it.nr];
+      if (!was && it.status === 'nieuw') wat.add('binnen');
+      else if (was && was !== it.status) wat.add({ bezig: 'klaarzetten', klaar: 'klaargezet', mee: 'vertrokken' }[it.status]);
+    });
+    ['binnen', 'klaarzetten', 'klaargezet', 'vertrokken'].forEach(k => {
+      const m = g[k]; if (!wat.has(k) || !m || m.aan === false) return;
+      const d = OKD.test(m.deuntje || '') ? m.deuntje : 'belletje';
+      if (wacht.length < 4) wacht.push(d);
+    });
+    speel();
+  }
+  window.__belletjes = () => wacht.slice();
   function wachtMin(it) { return Math.max(0, Math.round((Date.now() / 1000 - it.binnen_ts) / 60)); }
   function kaartHtml(it) {
     const m = wachtMin(it), info = [];
@@ -154,6 +185,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
       k.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)', zIndex: 3 }, { transform: 'none', zIndex: 3 }], { duration: Math.abs(dx) > 50 ? 1100 : 600, easing: 'cubic-bezier(.25,.8,.25,1)' });
     });
+    belletjes(items);
     vorige = nieuweStatus;
     if (vandaag) { $('v-klaar').textContent = vandaag.klaargezet ?? '–'; $('v-gem').textContent = vandaag.gem_min == null ? '–' : vandaag.gem_min + ' min'; }
   }
@@ -167,6 +199,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
       if (!d || !d.ok) { toon('🔑 Dit scherm is (nog) niet gekoppeld', 'Maak in WISE → Beheer → Toestellen een schermcode en open daarna tv.html#c=&lt;code&gt;. Een ingetrokken code werkt niet meer.'); return; }
       $('melding').style.display = 'none'; fouten = 0;
       $('verb').className = 'verbinding'; $('verb').textContent = esc(d.naam) + ' · bijgewerkt ' + new Date().toLocaleTimeString('nl-BE');
+      if (d.geluid) geluidConf = d.geluid;
       teken(d.items || [], d.vandaag);
     } catch (e) {
       fouten++; $('verb').className = 'verbinding fout'; $('verb').textContent = '📡 Geen verbinding (' + fouten + 'x) – laatste stand blijft staan';

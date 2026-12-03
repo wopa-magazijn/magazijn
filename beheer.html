@@ -74,34 +74,73 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .fout{background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;font-weight:600;display:none}
 .svr{width:100%;border-collapse:collapse;font-size:14px}.svr th,.svr td{padding:5px 6px;border-bottom:1px solid var(--line,#e3e6ea);text-align:right}.svr th:first-child,.svr td:first-child{text-align:left}
 .mrk{border:1px solid var(--line,#e3e6ec);border-radius:12px;padding:10px 12px;margin:8px 0}.mrk.hoog{border-color:#e8590c;background:rgba(232,89,12,.06)}.mrk h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.mrk .f{font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bg,#f3f4f7)}.mrk.hoog .f{background:#e8590c;color:#fff}.mrg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:4px 12px;font-size:14px}.mrg b{display:block;font-size:17px}.mrk .tp{font-size:13px;margin-top:6px;color:var(--mute,#5b6472)}.mrw{font-size:13px;margin-top:4px}.mrb{font-size:14px;border-bottom:1px solid var(--line,#e3e6ec);padding:6px 0}
+nav.spring{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;background:var(--bg);padding:8px 0;margin:0 0 6px;scrollbar-width:none}nav.spring::-webkit-scrollbar{display:none}
+nav.spring a{flex:1 1 0;justify-content:center;white-space:nowrap;font-size:13.5px;font-weight:800;color:var(--blauw);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 8px;background:var(--card);min-height:40px;display:flex;align-items:center}
+@media (prefers-color-scheme:dark){nav.spring a{color:#c9d0ff}}
+@media(max-width:430px){nav.spring{gap:4px}nav.spring a{font-size:12px;padding:8px 2px;letter-spacing:-.1px}}
+h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:26px 0 6px;padding:0 0 4px;border-bottom:3px solid var(--groen);scroll-margin-top:64px}
+.urij{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.urij b{font-size:15px}.urij .s{font-size:13px;color:var(--mute)}.urij .bad{display:inline-block;font-size:12px;font-weight:800;border-radius:99px;padding:2px 8px;margin:2px 4px 0 0;background:var(--card)}
+.urij .bad.ok{background:#e3f1d0;color:#2f5d10}.urij .bad.w{background:#fff1d6;color:#7a4b00}.urij .bad.x{background:#fde7d9;color:#7a2e05}
+.urij button{font:inherit;font-size:14px;font-weight:700;border:0;border-radius:10px;background:var(--blauw);color:#fff;min-height:42px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.ov{position:fixed;inset:0;z-index:60;background:rgba(10,14,30,.7);display:flex;align-items:center;justify-content:center;padding:14px}
+.ov .vk{background:var(--bg);color:var(--ink);border-radius:16px;max-width:420px;width:100%;max-height:92vh;overflow:auto;padding:18px;display:grid;gap:10px}
+.ov h3{margin:0;color:var(--blauw);font-size:20px}.ov .qr{display:flex;justify-content:center;background:#fff;border-radius:12px;padding:10px}.ov .qr svg,.ov .qr img{width:220px;height:220px}
+.ov .gegeven{font-size:15px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px}.ov .gegeven b{font-size:18px;word-break:break-all}
+.ov .kn{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ov .kn button{font:inherit;font-size:15px;font-weight:700;border:1px solid var(--line);border-radius:12px;min-height:46px;cursor:pointer;background:var(--card);color:var(--ink)}
+.ov .kn button.h{background:var(--blauw);color:#fff;border-color:var(--blauw)}.ov .kn button.rood{background:#b3261e;color:#fff;border-color:#b3261e}
+.gr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.gr .tg{grid-column:1/-1;border:0;padding:0;min-height:36px;background:transparent}.gr select{grid-column:1/2;font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:42px;width:100%}
+.gr .luister{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:42px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.gr.uit select,.gr.uit .luister{opacity:.45}
+.vol{display:grid;grid-template-columns:auto minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:15px}.vol input{width:100%}
+.lijst2{margin:4px 0 0;padding-left:20px;font-size:15px}.lijst2 li{margin:2px 0}.lijst2 b{font-variant-numeric:tabular-nums}
+.grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
+@media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261203d"></script>
+<script src="auth.js?v=20261203e"></script>
 </head>
 <body>
 <main>
-<h1>👥 Gebruikers en rechten</h1>
-<p class="sub">Tik op een naam om de rechten te openen. Wijzigingen gelden meteen en komen in het logboek.
-Aanmelden kan pas als de persoon in Supabase als gebruiker bestaat, met hetzelfde e-mailadres.</p>
+<h1>⚙️ Beheer</h1>
+<p class="sub">Alles wat je als beheerder instelt, in 4 vakken. Tik hieronder op een vak om er meteen naartoe te springen.</p>
+<nav class="spring" aria-label="Spring naar"><a href="#v-mensen">👥 Mensen</a><a href="#v-magazijn">📦 Magazijn</a><a href="#v-toestellen">📺 Toestellen</a><a href="#v-systeem">🧹 Systeem</a></nav>
 <div class="fout" id="fout"></div>
+<h2 class="vak" id="v-mensen">👥 Mensen</h2>
+<p class="sub">Tik op een naam om de rechten te openen. Wijzigingen gelden meteen en komen in het logboek. Nieuwe mensen geef je toegang via <b>🚀 Uitrol en uitnodigen</b> (QR-code).</p>
 <input class="zoek" id="zoek" type="search" placeholder="🔍 Zoek een naam…" autocomplete="off">
 <div id="afwijk"></div>
 <div id="groepen"></div>
-<details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
-<details class="groep" id="mpgroep"><summary>🧰 Monteurprofielen (wat mag besteld worden)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="mp"><p class="sub">Laden…</p></div></details>
-<details class="groep" id="tgroep"><summary>📺 Toestellen (tv-schermen)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="tst"><p class="sub">Laden…</p></div></details>
-<details class="groep" id="pgroep"><summary>🖨️ Bonprinter<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="prt"><p class="sub">Laden…</p></div></details>
-<details class="groep" id="sgroep"><summary>🛡️ Anti-speelvogel<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sv"><p class="sub">Laden…</p></div></details>
-<details class="groep" id="mrgroep"><summary>📊 Maandrapport per technieker<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><label class="keuze"><span>Maand</span><select id="mr-m"></select></label><div id="mr"><p class="sub">Laden…</p></div></div></details>
-<details class="groep" id="rgroep"><summary>👥 Rechten per groep<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
-<p class="sub" style="margin:0 0 8px">Zet één recht in één keer aan of uit voor iedereen van een groep. Daarna kan je per persoon nog uitzonderingen maken.</p>
-<label class="keuze"><span>Groep</span><select id="rg-g"><option value="beheerders">👑 Beheerders</option><option value="magazijn">📦 Magazijn (mag uitgeven)</option><option value="techniekers">🔧 Techniekers</option><option value="bureau">🏢 Bureau (geen technieker, geen magazijn)</option><option value="iedereen">Iedereen (actief)</option></select></label>
-<label class="keuze"><span>Recht</span><select id="rg-r"></select></label>
-<div class="slnieuw" style="grid-template-columns:1fr 1fr"><button type="button" class="knop2" id="rg-aan">✅ Aan voor de groep</button><button type="button" class="knop2" id="rg-uit">⛔ Uit voor de groep</button></div></div></details>
 <details class="groep" id="nieuwgroep"><summary>➕ Nieuwe persoon<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary>
 <form id="nform" class="nieuw"><input name="n" placeholder="Voornaam Achternaam" required>
 <div class="r"><label class="tg" style="flex:1"><span>🔧 Technieker</span><input type="checkbox" name="t" checked></label><label class="tg" style="flex:1"><span>👀 Voorraad zien</span><input type="checkbox" name="b"></label></div>
 <button>Toevoegen</button>
 <p class="sub" style="margin:0">Standaard mag een nieuwe persoon alleen materiaal aanvragen. Extra rechten zet je daarna aan.</p></form></details>
+<details class="groep" id="uitgroep"><summary>🚀 Uitrol en uitnodigen (wie kan er al in?)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="uit"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="rgroep"><summary>👥 Rechten per groep<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
+<p class="sub" style="margin:0 0 8px">Zet één recht in één keer aan of uit voor iedereen van een groep. Daarna kan je per persoon nog uitzonderingen maken.</p>
+<label class="keuze"><span>Groep</span><select id="rg-g"><option value="beheerders">👑 Beheerders</option><option value="magazijn">📦 Magazijn (mag uitgeven)</option><option value="techniekers">🔧 Techniekers</option><option value="bureau">🏢 Bureau (geen technieker, geen magazijn)</option><option value="iedereen">Iedereen (actief)</option></select></label>
+<label class="keuze"><span>Recht</span><select id="rg-r"></select></label>
+<div class="slnieuw" style="grid-template-columns:1fr 1fr"><button type="button" class="knop2" id="rg-aan">✅ Aan voor de groep</button><button type="button" class="knop2" id="rg-uit">⛔ Uit voor de groep</button></div></div></details>
+<details class="groep" id="mpgroep"><summary>🧰 Monteurprofielen (wat mag besteld worden)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="mp"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="mrgroep"><summary>📊 Maandrapport per technieker<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><label class="keuze"><span>Maand</span><select id="mr-m"></select></label><div id="mr"><p class="sub">Laden…</p></div></div></details>
+<h2 class="vak" id="v-magazijn">📦 Magazijn</h2>
+<details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="sgroep"><summary>🛡️ Anti-speelvogel<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sv"><p class="sub">Laden…</p></div></details>
+<h2 class="vak" id="v-toestellen">📺 Toestellen en geluid</h2>
+<details class="groep" id="tgroep"><summary>📺 Toestellen (tv-schermen)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="tst"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="geluidgroep"><summary>🔔 Belletjes op de tv<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="gel"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="pgroep"><summary>🖨️ Bonprinter<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="prt"><p class="sub">Laden…</p></div></details>
+<h2 class="vak" id="v-systeem">🧹 Systeem</h2>
+<details class="groep" id="schoongroep"><summary>🧹 Schone start (alles terug op 0)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="schoon"><p class="sub">Laden…</p></div></details>
+
+
+
+
+
+
+
+
 </main>
 <div class="toast" id="toast"></div>
 <script>
@@ -223,6 +262,7 @@ async function laadInst() {
       '<label class="keuze"><span>Aantal bonnetjes</span><select id="i-kop">' + [1, 2, 3].map(n => '<option' + (i.bon_kopieen === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
       '<label class="keuze"><span>Bestellingen ten vroegste klaar om (wat de technieker te zien krijgt)</span><select id="i-vroeg">' + ['07:00', '07:30', '08:00', '08:30', '09:00', '09:30', '10:00'].map(u => '<option' + ((i.vroegst_klaar || '08:00') === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></label>' +
       '<p class="sub" style="margin:6px 0 0">Bestellen kan altijd. Bestellingen en bonnetjes komen binnen op werkdagen ' + esc(i.magazijn_venster) + '; daarbuiten de volgende werkdag om ' + esc(String(i.magazijn_venster).split('-')[0]) + '. Wat vóór ' + esc(i.vroegst_klaar || '08:00') + ' binnenkomt, ligt voor de technieker "ten vroegste klaar om ' + esc(i.vroegst_klaar || '08:00') + '". Zet het magazijn het vroeger klaar, dan krijgt hij een melding "vroeger klaar dan voorzien".</p>' +
+      '<label class="tg"><span>📉 Lage voorraad maakt zelf een bestelverzoek voor inkoop (pas aanzetten als de minimums in Exact ingesteld zijn)</span><input type="checkbox" id="i-lv"' + (i.lage_voorraad ? ' checked' : '') + '></label>' +
       '<div id="i-kdx"></div>' +
       '<div class="kop2">Sluitingsdagen (geen werkdag)</div>' +
       (i.sluitingsdagen.length ? periodes(i.sluitingsdagen).map(p => '<div class="sl"><span><b>' + dagT(p.van) + (p.tot !== p.van ? ' t.e.m. ' + dagT(p.tot) : '') + '</b>' + (p.omschrijving ? ' · ' + esc(p.omschrijving) : '') + '</span><button type="button" data-weg="' + p.van + '" data-tot="' + p.tot + '">Weg</button></div>').join('') : '<p class="sub" style="margin:0">Nog geen sluitingsdagen.</p>') +
@@ -245,6 +285,8 @@ $('inst').addEventListener('click', async e => {
 $('inst').addEventListener('change', async e => {
   if (e.target.id === 'i-kslot') { const aan = e.target.checked; if (!confirm(aan ? 'Kardex vergrendelen? Enkel beheerders kunnen dan nog een Kardex-locatie ingeven.' : 'Kardex ontgrendelen? Iedereen van het magazijn kan dan Kardex-locaties ingeven voor artikels zonder locatie.')) { e.target.checked = !aan; return; }
     try { const r = await WISE.rpc('swift_kardex_slot', { p_aan: aan }); if (!r.ok) throw new Error(r.reden); toast(aan ? 'Kardex vergrendeld.' : 'Kardex ontgrendeld.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
+  if (e.target.id === 'i-lv') { const aan = e.target.checked; if (!confirm(aan ? 'Lage voorraad AANzetten?\n\nZakt een artikel na een uitgifte onder het minimum (bestelpunt) uit Exact, dan maakt WISE zelf een bestelverzoek voor inkoop. Alleen zinvol als de minimums in Exact ingesteld zijn.' : 'Lage voorraad UITzetten? Er komen dan geen automatische bestelverzoeken meer.')) { e.target.checked = !aan; return; }
+    try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'lage_voorraad', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'Lage voorraad staat aan.' : 'Lage voorraad staat uit.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
   if (e.target.id === 'i-bon') { const aan = e.target.checked; if (!confirm(aan ? 'Bonnetjes weer afdrukken bij elke bestelling?' : 'Bonnetjes UITzetten? Bestellingen blijven gewoon in WISE zichtbaar.')) { e.target.checked = !aan; return; }
     try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'bonnen_aan', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'Bonnetjes aan.' : 'Bonnetjes uit.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
   if (e.target.id === 'i-prn') { const aan = e.target.checked; if (!confirm(aan ? 'Bonprinter aangesloten? Vanaf nu krijgt het team een melding als de printer niet bereikbaar is of een fout geeft.' : 'Bonprinter als NIET aangesloten zetten? Er komen dan geen printermeldingen meer.')) { e.target.checked = !aan; return; }
@@ -474,8 +516,120 @@ $('mp').addEventListener('submit', async e => {
     const d = document.querySelector('.mpp[data-mpid="' + r.id + '"]'); if (d) d.open = true; }
   catch (er) { toast('Lukte niet: ' + er.message); }
 });
+// ===== 3/12: springknoppen onder de WISE-balk laten kleven =====
+function springTop() { const n = document.getElementById('swnav'), h = n ? n.offsetHeight : 0, sp = document.querySelector('nav.spring'); if (sp) sp.style.top = h + 'px'; document.querySelectorAll('h2.vak').forEach(x => x.style.scrollMarginTop = (h + 64) + 'px'); }
+window.addEventListener('load', springTop); window.addEventListener('resize', springTop); setTimeout(springTop, 800);
+// ===== 3/12: overlay (venster) =====
+function venster(html) { const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = '<div class="vk" role="dialog">' + html + '</div>'; document.body.appendChild(o); o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-sluit]')) o.remove(); }); return o; }
+function laadQrLib() { if (window.qrcode) return Promise.resolve(); return new Promise((ok, nok) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; s.onload = ok; s.onerror = () => nok(new Error('QR-code kon niet laden')); document.head.appendChild(s); }); }
+function qrSvg(tekst) { const q = qrcode(0, 'M'); q.addData(tekst); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
+
+// ===== 3/12: 🚀 Uitrol en uitnodigen =====
+const ROL = { beheer: '👑 Beheer', magazijn: '📦 Magazijn', technieker: '🔧 Technieker', bureau: '🏢 Bureau' };
+let uitL = [];
+async function laadUit() {
+  try {
+    const r = await WISE.rpc('swift_uitrol'); if (!r.ok) throw new Error(r.reden || 'geen recht'); uitL = r.mensen || [];
+    const n = uitL.filter(m => m.aangemeld).length, nm = uitL.filter(m => m.meldingen).length;
+    $('uit').innerHTML = '<p class="sub" style="margin:0"><b>' + n + ' van ' + uitL.length + '</b> mensen zijn al aangemeld · <b>' + nm + '</b> krijgen meldingen. Wie nog niet aangemeld is, staat bovenaan.</p>' +
+      '<p class="sub" style="margin:0">Tik <b>📨 Uitnodigen</b>: je krijgt een QR-code. De persoon scant die met zijn gsm, kiest een wachtwoord en is binnen. Geen e-mail nodig. De code is 7 dagen geldig.</p>' +
+      uitL.map((m, i) => {
+        const b = [];
+        b.push(m.aangemeld ? '<span class="bad ok">✅ aangemeld' + (m.laatst ? ' · ' + esc(m.laatst) : '') + '</span>' : m.uitnodiging_tot ? '<span class="bad w">⏳ uitgenodigd, geldig tot ' + esc(m.uitnodiging_tot) + '</span>' : '<span class="bad x">⚪ nog niet uitgenodigd</span>');
+        b.push(m.meldingen ? '<span class="bad ok">🔔 meldingen</span>' : '<span class="bad">🔕 geen meldingen</span>');
+        if (m.rol === 'technieker' && !(m.profielen || []).length) b.push('<span class="bad w">🧰 geen monteurprofiel</span>');
+        if (m.rol === 'technieker' && m.exact_klant === false) b.push('<span class="bad w">📋 geen klant in Exact</span>');
+        return '<div class="urij"><div><b>' + esc(m.naam) + '</b> <span class="s">· ' + (ROL[m.rol] || esc(m.rol)) + ' · login: ' + esc(m.login) + '</span><div>' + b.join('') + '</div></div>' +
+          '<button type="button" data-uitn="' + i + '">' + (m.aangemeld || m.heeft_login && m.uitnodiging_tot ? '🔁 Nieuwe QR' : '📨 Uitnodigen') + '</button></div>';
+      }).join('');
+  } catch (e) { $('uit').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('uitgroep').addEventListener('toggle', () => { if ($('uitgroep').open) laadUit(); });
+$('uit').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-uitn]'); if (!b) return; const m = uitL[+b.dataset.uitn];
+  if (m.aangemeld && !confirm(m.naam + ' is al aangemeld.\n\nEen nieuwe QR-code laat hem/haar een NIEUW wachtwoord kiezen (bv. wachtwoord vergeten of nieuwe gsm). Verder?')) return;
+  b.disabled = true;
+  try {
+    const [r] = await Promise.all([WISE.rpc('swift_uitnodiging', { p_id: m.id }), laadQrLib()]);
+    if (!r.ok) throw new Error(r.reden === 'naam' ? 'naam te kort voor een gebruikersnaam' : r.reden || 'niet gelukt');
+    const url = location.href.replace(/[^/]*$/, '') + 'index.html#welkom=' + encodeURIComponent(r.login) + '&c=' + r.code;
+    const o = venster('<h3>👋 Welkom bij WISE, ' + esc(r.naam) + '</h3><p class="sub" style="margin:0">Scan deze code met de camera van je gsm. Kies daarna je eigen wachtwoord.</p>' +
+      '<div class="qr">' + qrSvg(url) + '</div>' +
+      '<div class="gegeven"><span>Gebruikersnaam</span><b>' + esc(r.login) + '</b><span>Code</span><b>' + esc(r.code) + '</b><span>Geldig tot</span><span>' + esc(r.geldig_tot) + '</span></div>' +
+      '<p class="sub" style="margin:0">Geen camera? Ga naar WISE, tik "Wachtwoord vergeten?" en vul gebruikersnaam en code in.</p>' +
+      '<div class="kn"><button type="button" data-kop>📋 Kopieer link</button><button type="button" data-print>🖨️ Afdrukken</button><button type="button" class="h" data-sluit style="grid-column:1/-1">Sluiten</button></div>');
+    o.querySelector('[data-kop]').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link gekopieerd. Stuur ze alleen naar ' + r.naam + ' zelf.'); } catch (er) { prompt('Kopieer de link:', url); } };
+    o.querySelector('[data-print]').onclick = () => window.print();
+    laadUit();
+  } catch (er) { toast('Lukte niet: ' + er.message); }
+  finally { b.disabled = false; }
+});
+
+// ===== 3/12: 🔔 Belletjes op de tv (alleen tv, niet op gsm; hier voorluisteren) =====
+const DEUNTJES = [['belletje', '🔔 Belletje'], ['dingdong', '🛎️ Ding-dong'], ['drie_tonen', '🎵 Drie tonen'], ['xylofoon', '🎼 Xylofoon'], ['fanfare', '🎺 Fanfare'], ['kassa', '💰 Kassa'],
+  ['ole', '🎉 Olé olé (kermis)'], ['winnaar', '🏆 Alweer een winnaar (kermis)'], ['oelalala', '💃 Oelalala (kermis)'], ['einde_rit', '🎠 Einde van de rit (kermis)']];
+const MOMENTEN = [['binnen', '📥 Nieuwe bestelling binnen'], ['klaarzetten', '🧺 Schuift naar klaarzetten'], ['klaargezet', '✅ Klaargezet'], ['vertrokken', '🚐 Vertrokken (meegegeven)']];
+let gelConf = null, speler = null;
+function luister(x) { try { if (speler) speler.pause(); speler = new Audio('geluid/' + x + '.mp3'); speler.volume = Math.max(.1, Math.min(1, (+$('g-vol').value || 80) / 100)); speler.play().catch(() => toast('Afspelen lukte niet op dit toestel.')); } catch (e) {} }
+async function laadGel() {
+  try {
+    const r = await WISE.rpc('swift_tv_geluid'); if (!r.ok) throw new Error(r.reden || 'geen recht'); gelConf = r.conf || {};
+    const c = gelConf;
+    $('gel').innerHTML = '<p class="sub" style="margin:0">Deze belletjes spelen <b>alleen op de tv-schermen</b> in het magazijn, niet op gsm\'s. Met ▶️ luister je hier op jouw toestel voor.</p>' +
+      '<label class="tg"><span>🔔 Belletjes op de tv aan</span><input type="checkbox" id="g-aan"' + (c.aan !== false ? ' checked' : '') + '></label>' +
+      '<label class="vol"><span>🔊 Volume</span><input type="range" id="g-vol" min="10" max="100" step="10" value="' + (c.volume || 80) + '"><b id="g-volt">' + (c.volume || 80) + '%</b></label>' +
+      MOMENTEN.map(([k, t]) => { const m = c[k] || {}; return '<div class="gr' + (m.aan === false ? ' uit' : '') + '" data-gk="' + k + '"><label class="tg"><span><b>' + t + '</b></span><input type="checkbox" data-ga="' + k + '"' + (m.aan !== false ? ' checked' : '') + '></label>' +
+        '<select data-gd="' + k + '" aria-label="Deuntje voor ' + t + '">' + DEUNTJES.map(([v, n]) => '<option value="' + v + '"' + ((m.deuntje || 'belletje') === v ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
+        '<button type="button" class="luister" data-gl="' + k + '">▶️ Luister</button></div>'; }).join('') +
+      '<p class="sub" style="margin:0">De tv\'s nemen een wijziging binnen enkele seconden over. Zet het volume van de tv zelf niet te zacht.</p>';
+    zetGelAan();
+  } catch (e) { $('gel').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+function zetGelAan() { const aan = $('g-aan').checked; $('gel').querySelectorAll('.gr,.vol').forEach(el => el.style.opacity = aan ? '' : '.5'); }
+async function bewaarGel() {
+  const c = { aan: $('g-aan').checked, volume: +$('g-vol').value };
+  MOMENTEN.forEach(([k]) => { c[k] = { aan: $('gel').querySelector('[data-ga="' + k + '"]').checked, deuntje: $('gel').querySelector('[data-gd="' + k + '"]').value }; });
+  try { const r = await WISE.rpc('swift_tv_geluid_zet', { p_conf: c }); if (!r.ok) throw new Error(r.reden); gelConf = r.conf; toast('Bewaard. De tv\'s nemen het meteen over.'); }
+  catch (er) { toast('Lukte niet: ' + er.message); laadGel(); }
+}
+$('geluidgroep').addEventListener('toggle', () => { if ($('geluidgroep').open) laadGel(); });
+$('gel').addEventListener('input', e => { if (e.target.id === 'g-vol') $('g-volt').textContent = e.target.value + '%'; });
+$('gel').addEventListener('change', e => {
+  if (e.target.dataset.ga) e.target.closest('.gr').classList.toggle('uit', !e.target.checked);
+  if (e.target.id === 'g-aan') zetGelAan();
+  if (e.target.dataset.gd) luister(e.target.value);
+  bewaarGel();
+});
+$('gel').addEventListener('click', e => { const b = e.target.closest('button[data-gl]'); if (b) luister($('gel').querySelector('[data-gd="' + b.dataset.gl + '"]').value); });
+
+// ===== 3/12: 🧹 Schone start =====
+let schoonInfo = null;
+async function laadSchoon() {
+  try {
+    const r = await WISE.rpc('swift_schone_start_info'); if (!r.ok) throw new Error(r.reden || 'geen recht'); schoonInfo = r.info;
+    const i = r.info;
+    $('schoon').innerHTML = '<p class="sub" style="margin:0">Voor de echte start van WISE: alle testbestellingen en testbonnen weg, nummers terug vanaf 1. Mensen, rechten en instellingen blijven.</p>' +
+      '<div class="kop2">Dit gaat terug op 0</div><ul class="lijst2">' + i.wissen.map(w => '<li>' + esc(w.wat) + ': <b>' + w.aantal + '</b></li>').join('') + '</ul>' +
+      '<div class="kop2">Dit blijft</div><ul class="lijst2">' + i.blijft.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>' +
+      '<p class="sub" style="margin:6px 0">' + esc(i.nummers) + ' Alles wordt eerst bewaard in een archief. Exact Online wordt <b>niet</b> aangeraakt.</p>' +
+      (r.laatste ? '<p class="sub" style="margin:0 0 6px">Laatste schone start: ' + esc(r.laatste.op) + ' door ' + esc(r.laatste.door) + '.</p>' : '') +
+      '<button type="button" class="grote" id="s-start">🧹 Schone start…</button>';
+  } catch (e) { $('schoon').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('schoongroep').addEventListener('toggle', () => { if ($('schoongroep').open) laadSchoon(); });
+$('schoon').addEventListener('click', e => {
+  if (e.target.id !== 's-start' || !schoonInfo) return;
+  const o = venster('<h3>🧹 Mag ik dit allemaal terug op 0 zetten?</h3><ul class="lijst2">' + schoonInfo.wissen.map(w => '<li>' + esc(w.wat) + ': <b>' + w.aantal + '</b></li>').join('') + '</ul>' +
+    '<p class="sub" style="margin:0">' + esc(schoonInfo.nummers) + ' Mensen, rechten, artikels en instellingen blijven. Exact wordt niet aangeraakt.</p>' +
+    '<div class="kn"><button type="button" data-sluit>Nee</button><button type="button" class="rood" data-ja>Ja, alles op 0</button></div>');
+  o.querySelector('[data-ja]').onclick = async ev => {
+    ev.target.disabled = true; ev.target.textContent = 'Bezig…';
+    try { const r = await WISE.rpc('swift_schone_start', { p_bevestiging: 'JA' }); if (!r.ok) throw new Error(r.reden || 'niet gelukt'); o.remove(); toast('✓ Schone start gedaan. Alles staat terug op 0.'); laadSchoon(); }
+    catch (er) { ev.target.disabled = false; ev.target.textContent = 'Ja, alles op 0'; toast('Lukte niet: ' + er.message); }
+  };
+});
 }
 </script>
-<script src="nav.js?v=20261203d"></script>
+<script src="nav.js?v=20261203e"></script>
 </body>
 </html>

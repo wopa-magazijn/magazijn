@@ -1,5 +1,5 @@
 #!/bin/bash
-# WISE – installatie van een kastje achter een tv in het magazijn (Odroid N2+ met DietPi) – 3/12
+# WISE – installatie van een kastje achter een tv in het magazijn (ODROID-C5 met DietPi v10.9 of nieuwer; een N2+ werkt ook) – 3/12
 #
 # Twee soorten kastjes:
 #   wise        → tv met de WISE-bestellingen (tv.html) + de bonprinter (USB of netwerk)
@@ -73,6 +73,10 @@ zet SOFTWARE_CHROMIUM_RES_Y 1080
 zet SOFTWARE_CHROMIUM_AUTOSTART_URL "$URL"
 chmod 600 /boot/dietpi.txt 2>/dev/null || true
 /boot/dietpi/dietpi-autostart 11 >/dev/null 2>&1 || true      # 11 = Chromium kiosk zonder bureaublad
+if [ "$ROL" = "wise" ]; then
+  echo "→ Geluid via HDMI (belletjes op de tv)…"
+  G_INTERACTIVE=0 /boot/dietpi/dietpi-software install 5 >/dev/null 2>&1 || true   # 5 = ALSA
+fi
 # extra opties: geen foutmeldingen, geen vertalen-balk, geluid mag (bel bij een nieuwe bestelling)
 mkdir -p /etc/chromium.d
 cat > /etc/chromium.d/wise <<'EOF'

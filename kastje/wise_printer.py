@@ -61,6 +61,20 @@ def init():
 VET, NIETVET = ESC + b'E\x01', ESC + b'E\x00'
 GROOT, KLEIN, MIDDEL = GS + b'!\x11', GS + b'!\x00', GS + b'!\x01'
 LINKS, MIDDEN, RECHTS = ESC + b'a\x00', ESC + b'a\x01', ESC + b'a\x02'
+def qr_bytes(data, grootte=6):
+    """3/12: ophaal-QR (ESC/POS GS ( k, model 2, foutcorrectie M), gecentreerd. Leeg = niets."""
+    if not data:
+        return b''
+    d = str(data).encode('ascii', 'replace')[:300]
+    n = len(d) + 3
+    return (MIDDEN + GS + b'(k\x04\x001A2\x00' + GS + b'(k\x03\x001C' + bytes([grootte]) + GS + b'(k\x03\x001E1'
+            + GS + b'(k' + bytes([n & 255, n >> 8]) + b'1P0' + d + GS + b'(k\x03\x001Q0' + b'\n' + LINKS)
+
+
+def ophaal_tekst(a):
+    return 'WISE-OPHAAL:%s:%s' % (a.get('nr'), a['ophaalcode']) if a.get('ophaalcode') else ''
+
+
 def snij():
     # papier iets doorvoeren en gedeeltelijk afsnijden (of enkel doorvoeren als de printer geen mes heeft)
     return GS + b'V\x42\x03' if SNIJDEN else b'\n\n\n\n'
@@ -171,6 +185,8 @@ def bon_bestelling(o, w, logo):
                 for t in knip(r['opmerking'], w - 11):
                     b += tekst(' ' * 11 + t) + b'\n'
         b += tekst('-' * w) + b'\n' + tekst(str(len(regels)) + ' regel(s) - afgedrukt ' + datetime.now().strftime('%d/%m %H:%M')) + b'\n'
+        if lab != 'MAGAZIJN' and ophaal_tekst(a):
+            b += b'\n' + qr_bytes(ophaal_tekst(a)) + MIDDEN + tekst('Ophaal-QR - scan bij het meegeven') + b'\n' + LINKS
         b += MIDDEN + tekst('WOPA - Biesenakkers 15 - 3770 Riemst') + b'\n' + LINKS + b'\n\n' + snij()
         uit += b
     return uit
@@ -208,6 +224,8 @@ def bon_los(o, w, logo):
         b += tekst('+' + '-' * (w - 2) + '+') + b'\n'
     for v in j.get('handtekening') or []:
         b += b'\n\n' + tekst(v + ' ' + '_' * max(4, w - len(v) - 1)) + b'\n'
+    if j.get('qr'):
+        b += b'\n' + qr_bytes(j['qr']) + MIDDEN + tekst('Ophaal-QR - scan bij het meegeven') + b'\n' + LINKS
     b += b'\n' + MIDDEN
     for t in knip(j.get('voet') or 'WOPA - Biesenakkers 15 - 3770 Riemst', w):
         b += tekst(t) + b'\n'

@@ -73,8 +73,12 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .toch{margin-top:8px;width:100%;min-height:46px;border:1px dashed var(--acc);border-radius:12px;background:transparent;color:var(--ink);font-weight:700;cursor:pointer}
 #bijbalk{display:none;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--geelbg);color:var(--geelink);font-weight:700;font-size:15px}
 #bijbalk button{margin-left:8px;min-height:36px;border:0;border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer}
+.qrov{position:fixed;inset:0;z-index:80;background:rgba(10,14,30,.85);display:flex;align-items:center;justify-content:center;padding:14px}
+.qrvk{background:#fff;color:#14181f;border-radius:18px;padding:18px;max-width:380px;width:100%;display:grid;gap:10px;text-align:center}
+.qrvk b{font-size:18px}.qrb{display:flex;justify-content:center}.qrb svg{width:min(78vw,300px);height:min(78vw,300px)}.qrvk p{margin:0;font-size:15px;color:#5b6472}
+.qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 </style>
-<script src="auth.js?v=20261203d"></script>
+<script src="auth.js?v=20261203e"></script>
 </head>
 <body>
 <main>
@@ -331,6 +335,7 @@ function tekenMijn() {
     return '<div class="best"><div class="k"><div><b>#' + esc(a.nr) + ' · ' + esc(a.project) + '</b><div class="d">' + esc(wanneer(a.gemaakt)) + '</div></div><span class="tag t-' + ((a.wacht_levering || a.ter_goedkeuring) && a.status === 'nieuw' ? 'in_behandeling' : esc(a.status)) + '">' + esc(a.ter_goedkeuring && a.status === 'nieuw' ? 'Wordt nagekeken' : a.wacht_levering && a.status === 'nieuw' ? 'Wacht op levering' : (STATUS[a.status] || a.status)) + '</span></div>' +
       '<div class="d">' + wie + '</div>' + (a.naleveringen && a.naleveringen.length ? '<div class="d">📦 Het bestelde komt op nalevering ' + a.naleveringen.map(n => '#' + esc(n)).join(', ') + '</div>' : '') + (a.opmerking ? '<div class="d">💬 ' + esc(a.opmerking) + '</div>' : '') + '<ul>' + regels + '</ul>' +
       (a.status === 'nieuw' ? '<div class="kn">' + (!a.wacht_levering && !a.behandelaar ? '<button data-bij="' + esc(a.nr) + '" data-werf="' + esc(a.project) + '">➕ Bijbestellen</button>' : '') + '<button data-annuleer="' + esc(a.nr) + '">✕ Annuleren</button></div>' : '') +
+      (a.status === 'klaar' && a.ophaalcode ? '<div class="kn"><button data-qr="' + esc(a.nr) + '" style="background:var(--blauw,#2a347c);color:#fff;border-color:var(--blauw,#2a347c)">📱 Toon ophaal-QR</button></div>' : '') +
       (a.status === 'opgehaald' && !a.ontvangen_op ? '<div class="kn"><button data-ontv="' + esc(a.nr) + '" style="background:var(--ok);color:#fff;border-color:var(--ok)">✓ Ik heb het ontvangen</button></div>' : '') + '</div>';
   }).join('');
 }
@@ -339,6 +344,18 @@ async function laadMijn() {
   catch (e) { $('mijn').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 $('mijn').addEventListener('click', async e => {
+  // 3/12: ophaal-QR groot tonen; het magazijn scant die bij het meegeven (zonder QR meegeven kan ook altijd)
+  const bq = e.target.closest('button[data-qr]');
+  if (bq) {
+    const a = mijn.find(x => String(x.nr) === bq.dataset.qr); if (!a) return;
+    let svg = ''; try { svg = await window.wiseQrSvg(window.wiseOphaalTekst(a), 8); } catch (er) { toast(er.message); return; }
+    const o = document.createElement('div'); o.className = 'qrov';
+    o.innerHTML = '<div class="qrvk" role="dialog" aria-label="Ophaal-QR"><b>#' + esc(a.nr) + ' · ' + esc(a.project) + '</b><div class="qrb">' + svg + '</div><p>Toon dit aan het magazijn. Zij scannen het en geven je bestelling mee.</p><button type="button">Sluiten</button></div>';
+    o.addEventListener('click', ev => { if (ev.target === o || ev.target.closest('button')) o.remove(); });
+    document.body.appendChild(o);
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (er) {}
+    return;
+  }
   const bb = e.target.closest('button[data-bij]');
   if (bb) { zetBij(+bb.dataset.bij, bb.dataset.werf); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   const bo = e.target.closest('button[data-ontv]');
@@ -364,6 +381,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261203d"></script>
+<script src="nav.js?v=20261203e"></script>
 </body>
 </html>

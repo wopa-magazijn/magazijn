@@ -13,6 +13,18 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
     if (window.supabase) return Promise.resolve();
     return new Promise((ok, nok) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; s.onload = ok; s.onerror = () => nok(new Error('login kon niet laden (internet?)')); document.head.appendChild(s); });
   }
+  // gebruikersnaam (zonder @) = login <naam>@wise.wopa.be; een echt e-mailadres blijft zoals het is
+  const mail = v => { v = String(v || '').trim().toLowerCase(); return v.includes('@') ? v : v + '@wise.wopa.be'; };
+  // uitnodiging (QR uit Beheer → Uitrol): index.html#welkom=<login>&c=<code>
+  function welkom() { const h = new URLSearchParams((location.hash || '').replace(/^#/, '')); const w = h.get('welkom'); return w ? { login: w, code: (h.get('c') || '').replace(/\D/g, '') } : null; }
+  function toonWelkom(w) {
+    const o = scherm(); o.style.display = 'flex'; o.classList.add('h');
+    const f = o.querySelector('form.herstel'); f.querySelector('h2').textContent = '👋 Welkom bij WISE';
+    f.querySelector('p.hu').innerHTML = 'Kies hieronder je eigen wachtwoord (minstens 10 tekens). Je gebruikersnaam en code staan al ingevuld. Daarna meld je je één keer aan en blijf je aangemeld.';
+    f.m.value = w.login.replace(/@wise\.wopa\.be$/i, ''); f.c.value = w.code; f.querySelector('button').textContent = 'Wachtwoord kiezen';
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    setTimeout(() => f.n.focus(), 50);
+  }
   function scherm() {
     let o = document.getElementById('swlogin'); if (o) return o;
     const st = document.createElement('style');
@@ -28,12 +40,12 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
     document.head.appendChild(st);
     o = document.createElement('div'); o.id = 'swlogin';
     o.innerHTML = '<form><h2>🔐 Aanmelden bij WISE</h2><p>Eén keer per toestel. Daarna blijf je aangemeld.</p>' +
-      '<input type="email" name="m" autocomplete="username" placeholder="E-mailadres" required>' +
+      '<input type="text" name="m" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Gebruikersnaam of e-mailadres" required>' +
       '<input type="password" name="p" autocomplete="current-password" placeholder="Wachtwoord" required>' +
       '<button>Aanmelden</button><div class="f"></div><a data-h="1">Wachtwoord vergeten?</a></form>' +
       // wachtwoord vergeten ZONDER mail: een beheerder geeft je een herstelcode van 6 cijfers (30 min geldig)
-      '<form class="herstel"><h2>🔑 Nieuw wachtwoord</h2><p>Vraag een beheerder (Frederik, Walter of An) om een <b>herstelcode</b>. Die maken ze in Beheer → Gebruikers. De code is 30 minuten geldig.</p>' +
-      '<input type="email" name="m" autocomplete="username" placeholder="E-mailadres" required>' +
+      '<form class="herstel"><h2>🔑 Nieuw wachtwoord</h2><p class="hu">Vraag een beheerder (Frederik, Walter of An) om een <b>herstelcode</b>. Die maken ze in Beheer → Gebruikers. De code is 30 minuten geldig.</p>' +
+      '<input type="text" name="m" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Gebruikersnaam of e-mailadres" required>' +
       '<input type="text" name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="Herstelcode (6 cijfers)" required>' +
       '<input type="password" name="n" autocomplete="new-password" placeholder="Nieuw wachtwoord (min. 10 tekens)" required>' +
       '<input type="password" name="n2" autocomplete="new-password" placeholder="Nieuw wachtwoord nog eens" required>' +
@@ -43,8 +55,8 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
       e.preventDefault(); const f = e.target, b = f.querySelector('button'), fout = f.querySelector('.f');
       b.disabled = true; fout.textContent = '';
       try {
-        const { error } = await sb.auth.signInWithPassword({ email: f.m.value.trim(), password: f.p.value });
-        if (error) throw new Error(error.message === 'Invalid login credentials' ? 'e-mail of wachtwoord klopt niet' : error.message);
+        const { error } = await sb.auth.signInWithPassword({ email: mail(f.m.value), password: f.p.value });
+        if (error) throw new Error(error.message === 'Invalid login credentials' ? 'gebruikersnaam of wachtwoord klopt niet' : error.message);
         f.p.value = '';
         const r = await rpcRuw('swift_ik');
         if (!r || !r.ok) { await sb.auth.signOut(); throw new Error((r && r.fout) || 'geen toegang'); }
@@ -60,8 +72,8 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
       if (f.n.value !== f.n2.value) { fout.textContent = 'De twee wachtwoorden zijn niet gelijk.'; return; }
       b.disabled = true;
       try {
-        const r = await rpcRuw('swift_wachtwoord_herstel', { p_email: f.m.value, p_code: f.c.value.replace(/\D/g, ''), p_nieuw: f.n.value });
-        if (!r || !r.ok) throw new Error(r && r.reden === 'te_veel' ? 'te veel pogingen. Wacht 15 minuten en vraag een nieuwe code.' : r && r.reden === 'kort' ? 'wachtwoord te kort (min. 10 tekens).' : 'e-mail of code klopt niet (of de code is verlopen).');
+        const r = await rpcRuw('swift_wachtwoord_herstel', { p_email: mail(f.m.value), p_code: f.c.value.replace(/\D/g, ''), p_nieuw: f.n.value });
+        if (!r || !r.ok) throw new Error(r && r.reden === 'te_veel' ? 'te veel pogingen. Wacht 15 minuten en vraag een nieuwe code.' : r && r.reden === 'kort' ? 'wachtwoord te kort (min. 10 tekens).' : 'gebruikersnaam of code klopt niet (of de code is verlopen).');
         const lm = o.querySelector('form:not(.herstel)'); lm.m.value = f.m.value; f.reset(); o.classList.remove('h');
         const lf = lm.querySelector('.f'); lf.className = 'f ok'; lf.textContent = '✓ Wachtwoord ingesteld. Meld je nu aan met je nieuwe wachtwoord.'; lm.p.focus();
       } catch (err) { fout.textContent = 'Lukte niet: ' + err.message; }
@@ -92,6 +104,13 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
       if (SB_KEY.startsWith('__')) throw new Error('WISE-login is nog niet ingesteld');
       sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
       const { data } = await sb.auth.getSession();
+      const wk = welkom();
+      if (wk && data.session && !confirm('Op dit toestel is al iemand aangemeld bij WISE.\n\nAfmelden en verdergaan als nieuwe gebruiker (' + wk.login.replace(/@wise\.wopa\.be$/i, '') + ')?')) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+      else if (wk) {
+        if (data.session) await sb.auth.signOut();
+        try { localStorage.removeItem('wopa_k'); } catch (e) {}
+        toonWelkom(wk); return new Promise(res => wachters.push(res));
+      }
       if (data.session) {
         try { const r = await rpcRuw('swift_ik'); if (r && r.ok) { ik = r; toonNaam(); return ik; } await sb.auth.signOut(); toonLogin(r && r.fout); }
         catch (e) { toonLogin('Opnieuw aanmelden a.u.b.'); }
@@ -114,5 +133,5 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
     async afmelden() { try { await klaar(); await sb.auth.signOut(); } catch (e) {} ik = null; klaarBelofte = null; try { localStorage.removeItem('wopa_k'); sessionStorage.removeItem('wopa_k_herlaad'); } catch (e) {} toonNaam(); toonLogin('Je bent afgemeld.'); }
   };
   // geen team-code op dit toestel? meteen aanmelden/ophalen
-  try { if (!localStorage.getItem('wopa_k')) { const go = () => klaar().catch(() => {}); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); } } catch (e) {}
+  try { if (!localStorage.getItem('wopa_k') || /welkom=/.test(location.hash)) { const go = () => klaar().catch(() => {}); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); } } catch (e) {}
 })();

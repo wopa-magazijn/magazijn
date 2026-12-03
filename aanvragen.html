@@ -89,11 +89,12 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .regels td.a{font-size:15px;font-weight:800;text-align:right;width:12mm;padding-right:2mm}
   #bon .regels .c{font-weight:800}#bon .regels .loc{font-size:10px}
   #bon .lijn{display:flex;gap:2mm;margin-top:3mm;font-size:10px}#bon .lijn span{flex:1;border-bottom:1px solid #000;height:7mm}
+  #bon .qr{display:flex;flex-direction:column;align-items:center;margin-top:3mm;font-size:9px}#bon .qr svg{width:26mm;height:26mm}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261203d"></script>
-<script src="bon.js?v=20261203d"></script>
+<script src="auth.js?v=20261203e"></script>
+<script src="bon.js?v=20261203e"></script>
 </head>
 <body>
 <main>
@@ -104,6 +105,7 @@ details.a>summary::-webkit-details-marker{display:none}
 <div class="balk">
   <button type="button" id="ververs">↻ Vernieuwen</button>
   <button type="button" id="alles">Toon ook afgewerkt</button>
+  <button type="button" id="scanqr" title="Scan de ophaal-QR op de gsm van de technieker of op de bon">📷 Scan ophaal-QR</button>
   <span class="st" id="st"></span>
 </div>
 <div id="lijst"><p class="leeg">Laden…</p></div>
@@ -412,24 +414,44 @@ document.addEventListener('wise-meldingen-bewaard', () => laad());
 $('ververs').addEventListener('click', () => laad(true));
 $('alles').addEventListener('click', () => { alles = !alles; $('alles').textContent = alles ? 'Verberg afgewerkt' : 'Toon ook afgewerkt'; laad(true); });
 
-function drukBon(a) {
+async function drukBon(a) {
   const mee = (a.regels || []);
+  let qr = ''; try { if (a.ophaalcode && window.wiseQrSvg) qr = await window.wiseQrSvg(window.wiseOphaalTekst(a), 4); } catch (e) {}
   $('bon').innerHTML = '<img class="logo" src="wopa-logo-zw.png" alt="WOPA saving energy"><div class="titel">BESTELLING</div>' +
     '<div class="nr"><b>Nr. ' + a.nr + '</b><span>' + esc(KORT.format(new Date(a.gemaakt))) + '</span></div>' +
     '<table class="info"><tr><td class="l">Technieker</td><td class="w big">' + esc(a.technieker) + '</td></tr><tr><td class="l">Werf</td><td class="w">' + esc(a.project) + '</td></tr>' +
     (a.opmerking ? '<tr><td class="l">Opmerking</td><td>' + esc(a.opmerking) + '</td></tr>' : '') + (a.klaargezet_door ? '<tr><td class="l">Klaargezet</td><td class="w">' + esc(a.klaargezet_door) + '</td></tr>' : '') + '</table>' +
     '<table class="regels"><tr><th style="text-align:right;padding-right:2mm">Aantal</th><th>Artikel</th></tr>' +
     mee.map(r => '<tr><td class="a">' + (r.status === 'deels' ? getal(r.aantal_klaar) + '/' : '') + getal(r.aantal) + '</td><td><div class="c">' + (r.bus ? '🚐 ' : '') + (r.vrij ? 'NIET IN EXACT' : esc(r.code)) + (RUITLEG[r.status] ? ' – ' + esc(RUITLEG[r.status]) : '') + '</div><div>' + esc(r.omschrijving) + '</div>' + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + '</div>' : '') + '</td></tr>').join('') +
-    '</table><div class="lijn">Handtekening technieker <span></span></div><div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst<br>Gemaakt met WISE by WOPA</div>';
+    '</table><div class="lijn">Handtekening technieker <span></span></div>' + (qr ? '<div class="qr" data-qr="' + esc(window.wiseOphaalTekst(a)) + '">' + qr + '<small>Ophaal-QR · scan bij het meegeven</small></div>' : '') + '<div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst<br>Gemaakt met WISE by WOPA</div>';
   WISEBON.druk();
 }
 
+// 3/12: ophaal-QR scannen (op de gsm van de technieker of op de bon). Meegeven zonder QR blijft gewoon via 📦 Meegeven.
+$('scanqr').addEventListener('click', async () => {
+  if (!window.wiseScan) { toast('Scannen werkt niet in deze browser.'); return; }
+  const c = await window.wiseScan(); if (!c) return;
+  let r; try { r = await WISE.rpc('swift_aanvraag_ophaal', { p_tekst: c }); } catch (e) { toast('Lukte niet: ' + e.message); return; }
+  if (!r.ok) { toast(r.reden === 'niet_gevonden' ? 'Deze ophaal-QR hoort bij geen enkele bestelling.' : r.reden === 'geen_ophaalcode' ? 'Dit is geen ophaal-QR van WISE.' : r.reden === 'geen_recht' ? 'Alleen het magazijn kan ophaal-QR\'s scannen.' : 'Niet gelukt.'); return; }
+  const a = r.bestelling, nr = a.nr;
+  const toon = async () => { open.add(nr); bewaarOpen(); await laad(true); const el = document.querySelector('details.a[data-nr="' + nr + '"]'); if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  if (a.status !== 'klaar') { await toon(); toast('#' + nr + ' van ' + a.technieker + ': ' + (a.status === 'opgehaald' ? 'is al meegegeven.' : a.status === 'geannuleerd' ? 'is geannuleerd.' : 'staat nog niet klaar.')); return; }
+  const ja = await vraag('Meegeven?', '#' + nr + ' · ' + a.technieker + (a.project ? ' · ' + a.project : '') + '. De ophaal-QR klopt. Meegeven aan ' + a.technieker + '?', '', 'geen'); if (!ja) { await toon(); return; }
+  let d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: false, p_opgehaald_door: a.technieker });
+  if (!d.ok && d.reden === 'geen_exact_klant') {
+    const toch = await vraag('Geen Exact-klant', d.technieker + ' heeft nog geen klant in Exact. Toch meegeven? (afboeken kan pas als Frederik de klant invult)', '', 'geen');
+    if (!toch) return;
+    d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: true, p_opgehaald_door: a.technieker });
+  }
+  if (!d.ok) fout(d); else { toast('Meegegeven. Bon #' + d.uitgifte_nr + ' staat op Te boeken.' + (d.nalevering_nr ? ' Het bestelde staat op nalevering #' + d.nalevering_nr + '.' : '')); open.delete(nr); bewaarOpen(); }
+  laad(true);
+});
 WISE.klaar().then(i => { ik = i; if (!ik.mag_uitgeven) { $('recht').style.display = 'block'; $('lijst').innerHTML = ''; return; } laad(true); }).catch(err => toast(err.message));
 document.addEventListener('swift-ik', e => { ik = e.detail; });
 setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261203d"></script>
+<script src="nav.js?v=20261203e"></script>
 </body>
 </html>
