@@ -93,8 +93,8 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261203g"></script>
-<script src="bon.js?v=20261203g"></script>
+<script src="auth.js?v=20261203h"></script>
+<script src="bon.js?v=20261203h"></script>
 </head>
 <body>
 <main>
@@ -419,7 +419,7 @@ async function drukBon(a) {
   let qr = ''; try { if (a.ophaalcode && window.wiseQrSvg) qr = await window.wiseQrSvg(window.wiseOphaalTekst(a), 4); } catch (e) {}
   $('bon').innerHTML = '<img class="logo" src="wopa-logo-zw.png" alt="WOPA saving energy"><div class="titel">BESTELLING</div>' +
     '<div class="nr"><b>Nr. ' + a.nr + '</b><span>' + esc(KORT.format(new Date(a.gemaakt))) + '</span></div>' +
-    '<table class="info"><tr><td class="l">Technieker</td><td class="w big">' + esc(a.technieker) + '</td></tr><tr><td class="l">Werf</td><td class="w">' + esc(a.project) + '</td></tr>' +
+    '<table class="info"><tr><td class="l">Technieker</td><td class="w big">' + esc(a.technieker) + '</td></tr><tr><td class="l">Werf</td><td class="w">' + esc(a.project) + '</td></tr>' + '<tr><td class="l">Besteld</td><td class="w">' + esc(KORT.format(new Date(a.gemaakt))) + '</td></tr>' + (a.vroegst_klaar ? '<tr><td class="l">Ten vroegste</td><td class="w">' + esc(KORT.format(new Date(a.vroegst_klaar))) + '</td></tr>' : '') +
     (a.opmerking ? '<tr><td class="l">Opmerking</td><td>' + esc(a.opmerking) + '</td></tr>' : '') + (a.klaargezet_door ? '<tr><td class="l">Klaargezet</td><td class="w">' + esc(a.klaargezet_door) + '</td></tr>' : '') + '</table>' +
     '<table class="regels"><tr><th style="text-align:right;padding-right:2mm">Aantal</th><th>Artikel</th></tr>' +
     mee.map(r => '<tr><td class="a">' + (r.status === 'deels' ? getal(r.aantal_klaar) + '/' : '') + getal(r.aantal) + '</td><td><div class="c">' + (r.bus ? '🚐 ' : '') + (r.vrij ? 'NIET IN EXACT' : esc(r.code)) + (RUITLEG[r.status] ? ' – ' + esc(RUITLEG[r.status]) : '') + '</div><div>' + esc(r.omschrijving) + '</div>' + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + '</div>' : '') + '</td></tr>').join('') +
@@ -452,6 +452,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261203g"></script>
+<script src="nav.js?v=20261203h"></script>
 </body>
 </html>

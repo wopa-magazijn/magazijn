@@ -21,6 +21,11 @@ import time
 import unicodedata
 import urllib.request
 from datetime import datetime
+try:
+    from zoneinfo import ZoneInfo
+    BXL = ZoneInfo('Europe/Brussels')
+except Exception:
+    BXL = None
 
 CONF = os.environ.get('WISE_CONF', '/etc/wise/printstation.conf')
 SB_URL = 'https://huixfplyxwxwwluxjsdu.supabase.co'
@@ -151,6 +156,22 @@ def logo_bytes(breedte_dots):
     return r
 
 
+DAGEN = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']
+
+
+def tijd(t):
+    """3/12: ISO-tijd uit de databank -> 'do 4/12 07:40' (Belgische tijd)."""
+    if not t:
+        return ''
+    try:
+        d = datetime.fromisoformat(str(t).replace('Z', '+00:00'))
+        if BXL and d.tzinfo:
+            d = d.astimezone(BXL)
+        return '%s %d/%d %02d:%02d' % (DAGEN[d.weekday()], d.day, d.month, d.hour, d.minute)
+    except Exception:
+        return ''
+
+
 def bon_bestelling(o, w, logo):
     """Bestelbon (automatisch na een bestelling via de app), net als printstation.html."""
     a = o.get('bestelling') or {}
@@ -168,6 +189,10 @@ def bon_bestelling(o, w, logo):
         b += MIDDEL + VET + tekst(a.get('technieker') or (o.get('inhoud') or {}).get('technieker') or '') + b'\n' + KLEIN + NIETVET
         for t in knip(a.get('project') or (o.get('inhoud') or {}).get('project') or '', w):
             b += tekst(t) + b'\n'
+        if tijd(a.get('gemaakt')):
+            b += tekst('Besteld: ' + tijd(a.get('gemaakt'))) + b'\n'
+        if tijd(a.get('vroegst_klaar')):
+            b += VET + tekst('Ten vroegste klaar: ' + tijd(a.get('vroegst_klaar'))) + NIETVET + b'\n'
         if a.get('opmerking'):
             for t in knip('Opm: ' + a['opmerking'], w):
                 b += tekst(t) + b'\n'
