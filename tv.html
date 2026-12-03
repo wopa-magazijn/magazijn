@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WISE tv – bestellingen</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;700;800;900&display=swap" rel="stylesheet">
+<!--
+  WISE-tv (3/12): groot scherm in het magazijn, alleen-lezen.
+  Openen met tv.html#c=<schermcode> (code maken in Beheer → Toestellen). De code wordt op het toestel onthouden.
+  tv.html#demo toont een voorbeeld met verzonnen bestellingen (voor uitleg of een filmpje).
+  Geen login, geen knoppen, geen prijzen: enkel de status van de bestellingen.
+-->
+<style>
+:root{--bg1:#0f1640;--bg2:#1c2668;--ink:#f3f5ff;--mute:#aab3e0;--blauw:#5b6fe0;--oranje:#ff8a3d;--groen:#93c03f;--rood:#ff5b5b;--kaart:rgba(255,255,255,.07);--lijn:rgba(255,255,255,.12)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 60%),linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--ink);font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:1.25vw;cursor:none}
+.kop{display:flex;align-items:center;gap:1.4em;padding:1em 1.6em .6em}
+.kop img{height:2.6em}
+.kop .t{font-weight:900;font-size:1.9em;letter-spacing:.02em}.kop .t span{color:var(--groen)}
+.kop .sp{flex:1}
+.cijfer{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}.cijfer b{font-size:1.6em}.cijfer small{color:var(--mute);font-size:.8em}
+.klok{font-weight:900;font-size:3em;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.bord{display:grid;grid-template-columns:1fr 1fr 1fr .78fr;gap:1em;padding:.4em 1.6em 1.2em;height:calc(100vh - 6.2em)}
+.kol{background:rgba(0,0,0,.16);border:1px solid var(--lijn);border-radius:1em;display:flex;flex-direction:column;min-height:0;position:relative;overflow:hidden}
+.kol h2{display:flex;align-items:center;gap:.5em;padding:.7em .9em .55em;font-size:1.25em;white-space:nowrap;font-weight:900;letter-spacing:.03em;text-transform:uppercase}
+.kol h2 .n{margin-left:auto;min-width:1.8em;text-align:center;border-radius:99px;padding:.1em .55em;font-size:.95em;background:rgba(255,255,255,.12)}
+.kol h2::before{content:"";width:.7em;height:.7em;border-radius:50%;background:var(--c)}
+.kol .lijst{flex:1;overflow:hidden;padding:.2em .7em .7em;display:flex;flex-direction:column;gap:.6em}
+.kol[data-k=nieuw]{--c:var(--blauw)}.kol[data-k=bezig]{--c:var(--oranje)}.kol[data-k=klaar]{--c:var(--groen)}.kol[data-k=mee]{--c:#c9d1ff}
+.kol[data-k=mee] .lijst{gap:.45em}
+.kaart{position:relative;background:var(--kaart);border:1px solid var(--lijn);border-left:.35em solid var(--c,#fff);border-radius:.8em;padding:.6em .8em .6em .9em;display:grid;grid-template-columns:1fr auto;gap:.1em .6em;will-change:transform,opacity}
+.kaart .wie{font-weight:900;font-size:1.55em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kaart .nr{font-weight:800;color:var(--mute);font-size:1em;align-self:start;font-variant-numeric:tabular-nums}
+.kaart .info{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.25em .9em;color:var(--mute);font-size:.95em;font-weight:700}
+.kaart .info b{color:var(--ink)}
+.kaart .tag{display:inline-block;border-radius:99px;padding:.05em .6em;font-size:.85em;font-weight:800;background:rgba(255,255,255,.1);color:var(--ink)}
+.kaart.oud{box-shadow:0 0 0 2px rgba(255,138,61,.55) inset}.kaart.heel-oud{box-shadow:0 0 0 2px rgba(255,91,91,.8) inset}
+.kaart.oud .wacht{color:var(--oranje)}.kaart.heel-oud .wacht{color:var(--rood)}
+.kol[data-k=nieuw] .kaart{--c:var(--blauw)}.kol[data-k=bezig] .kaart{--c:var(--oranje)}.kol[data-k=klaar] .kaart{--c:var(--groen)}
+.kol[data-k=mee] .kaart{--c:#c9d1ff;padding:.45em .7em;opacity:.92}.kol[data-k=mee] .kaart .wie{font-size:1.1em}
+.kaart .vink{position:absolute;right:.5em;top:50%;transform:translateY(-50%);font-size:1.7em}
+.kaart.in{animation:in .7s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes in{from{opacity:0;transform:translateY(-1.2em) scale(.96)}to{opacity:1;transform:none}}
+.kaart.uit{animation:uit .9s ease forwards}
+@keyframes uit{to{opacity:0;transform:translateX(2em) scale(.9)}}
+.kaart.pols{animation:pols 1.4s ease}
+@keyframes pols{0%{box-shadow:0 0 0 0 rgba(147,192,63,.0)}30%{box-shadow:0 0 0 .5em rgba(147,192,63,.45)}100%{box-shadow:0 0 0 0 rgba(147,192,63,0)}}
+.leeg{color:var(--mute);text-align:center;padding:2em 1em;font-weight:700;opacity:.7}
+.meer{color:var(--mute);text-align:center;font-weight:800;padding:.2em}
+.melding{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:1em;text-align:center;font-size:2em;font-weight:800;background:rgba(15,22,64,.94);z-index:5;padding:2em}
+.melding small{font-size:.55em;color:var(--mute);font-weight:600;max-width:40em}
+.verbinding{position:fixed;left:1.6em;bottom:.5em;font-size:.8em;color:var(--mute);opacity:.7}
+.verbinding.fout{color:var(--rood);opacity:1;font-weight:800}
+@media (prefers-reduced-motion:reduce){.kaart.in,.kaart.uit,.kaart.pols{animation:none}}
+</style>
+</head>
+<body>
+<header class="kop">
+  <img src="wopa-logo-wit.png" alt="WOPA">
+  <div class="t">WISE <span>· bestellingen</span></div>
+  <div class="sp"></div>
+  <div class="cijfer"><b id="v-klaar">–</b><small>klaargezet vandaag</small></div>
+  <div class="cijfer"><b id="v-gem">–</b><small>gem. klaarzettijd</small></div>
+  <div class="klok" id="klok">--:--</div>
+</header>
+<main class="bord">
+  <section class="kol" data-k="nieuw"><h2>📥 Binnen <span class="n" id="n-nieuw">0</span></h2><div class="lijst" id="l-nieuw"></div></section>
+  <section class="kol" data-k="bezig"><h2>🛠️ Klaarzetten <span class="n" id="n-bezig">0</span></h2><div class="lijst" id="l-bezig"></div></section>
+  <section class="kol" data-k="klaar"><h2>✅ Klaar · ophalen <span class="n" id="n-klaar">0</span></h2><div class="lijst" id="l-klaar"></div></section>
+  <section class="kol" data-k="mee"><h2>🚐 Mee</h2><div class="lijst" id="l-mee"></div></section>
+</main>
+<div class="verbinding" id="verb"></div>
+<div class="melding" id="melding"></div>
+<script>
+(function () {
+  const SB_URL = 'https://huixfplyxwxwwluxjsdu.supabase.co';
+  const SB_KEY = 'sb_publishable_Mjad2893nbrxQ-4mn_UcTw_0ZGILPxC';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const h = new URLSearchParams(location.hash.slice(1));
+  const DEMO = h.has('demo');
+  let code = h.get('c') || '';
+  try { if (code) { localStorage.setItem('wise_tv_code', code); history.replaceState(null, '', location.pathname); } else code = localStorage.getItem('wise_tv_code') || ''; } catch (e) {}
+
+  // ---------- klok ----------
+  const klok = () => { $('klok').textContent = new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }); };
+  klok(); setInterval(klok, 5000);
+
+  // ---------- tekenen met vloeiende overgangen (FLIP) ----------
+  const KOL = ['nieuw', 'bezig', 'klaar', 'mee'];
+  const MAX = { nieuw: 7, bezig: 7, klaar: 7, mee: 6 };
+  let vorige = {};
+  function wachtMin(it) { return Math.max(0, Math.round((Date.now() / 1000 - it.binnen_ts) / 60)); }
+  function kaartHtml(it) {
+    const m = wachtMin(it), info = [];
+    if (it.status === 'nieuw') {
+      info.push('<span>binnen <b>' + esc(it.binnen) + '</b></span>');
+      if (it.wacht_tot) info.push('<span class="tag">vrij vanaf ' + esc(it.wacht_tot) + '</span>');
+      else if (it.vroegst_later) info.push('<span>⏰ ten vroegste <b>' + esc(it.vroegst) + '</b></span>');
+      else info.push('<span class="wacht">' + (m < 2 ? 'net binnen' : 'wacht ' + m + ' min') + '</span>');
+      if (it.goedkeuring) info.push('<span class="tag">wacht op goedkeuring</span>');
+    } else if (it.status === 'bezig') {
+      if (it.door) info.push('<span>👷 <b>' + esc(it.door) + '</b></span>');
+      info.push('<span class="wacht">' + m + ' min sinds binnen</span>');
+    } else if (it.status === 'klaar') {
+      info.push('<span>klaar om <b>' + esc(it.klaar_om || '') + '</b></span>');
+      if (it.levering) info.push('<span class="tag">deel wacht op levering</span>');
+    }
+    info.unshift('<span><b>' + it.regels + '</b> ' + (it.regels === 1 ? 'artikel' : 'artikels') + '</span>');
+    const oud = it.status === 'nieuw' && !it.wacht_tot && !it.vroegst_later ? (m >= 60 ? ' heel-oud' : m >= 30 ? ' oud' : '') : '';
+    return (it.status === 'mee' ? '<div class="wie">✅ ' + esc(it.wie || '?') + '</div><div class="nr">#' + esc(it.nr) + '</div>' : '<div class="wie">' + esc(it.wie || '?') + '</div><div class="nr">#' + esc(it.nr) + '</div>') +
+      (it.status === 'mee' ? '' : '<div class="info">' + info.join('') + '</div>') + '<!--' + oud + '-->';
+  }
+  function teken(items, vandaag) {
+    // 1. huidige posities onthouden
+    const voor = {};
+    document.querySelectorAll('.kaart[data-nr]').forEach(k => { voor[k.dataset.nr] = k.getBoundingClientRect(); });
+    const nieuweStatus = {};
+    items.forEach(it => { nieuweStatus[it.nr] = it.status; });
+    // 2. kaarten die helemaal weg zijn (geannuleerd / te lang meegenomen): uitfaden
+    document.querySelectorAll('.kaart[data-nr]').forEach(k => { if (!nieuweStatus[k.dataset.nr] && !k.classList.contains('uit')) { k.classList.add('uit'); setTimeout(() => k.remove(), 900); } });
+    // 3. per kolom opbouwen
+    KOL.forEach(s => {
+      const lijst = $('l-' + s), alle = items.filter(it => it.status === s);
+      if (s === 'mee') alle.reverse();
+      const toon = alle.slice(0, MAX[s]);
+      $('n-' + s) && ($('n-' + s).textContent = alle.length);
+      // bestaande kaarten van deze kolom die er niet meer in horen: worden in een andere kolom opnieuw gemaakt
+      lijst.querySelectorAll('.kaart[data-nr]').forEach(k => { if (!toon.some(t => String(t.nr) === k.dataset.nr) && !k.classList.contains('uit')) k.remove(); });
+      lijst.querySelectorAll('.leeg,.meer').forEach(e => e.remove());
+      let na = null;
+      toon.forEach(it => {
+        let k = document.querySelector('.kaart[data-nr="' + it.nr + '"]:not(.uit)');
+        const html = kaartHtml(it), oud = (html.match(/<!--(.*)-->$/) || [])[1] || '';
+        if (!k) { k = document.createElement('div'); k.className = 'kaart'; k.dataset.nr = it.nr; if (!voor[it.nr]) k.classList.add('in'); }
+        if (k.dataset.h !== html) { k.innerHTML = html; k.dataset.h = html; }
+        k.classList.toggle('oud', oud.trim() === 'oud'); k.classList.toggle('heel-oud', oud.trim() === 'heel-oud');
+        if (vorige[it.nr] && vorige[it.nr] !== s && s === 'klaar') { k.classList.remove('pols'); void k.offsetWidth; k.classList.add('pols'); }
+        if (k.parentNode !== lijst || k.previousElementSibling !== na) lijst.insertBefore(k, na ? na.nextSibling : lijst.firstChild);
+        na = k;
+      });
+      if (!alle.length) lijst.insertAdjacentHTML('beforeend', '<div class="leeg">' + ({ nieuw: 'Geen nieuwe bestellingen', bezig: 'Niemand bezig', klaar: 'Niets klaar', mee: '' })[s] + '</div>');
+      else if (alle.length > toon.length) lijst.insertAdjacentHTML('beforeend', '<div class="meer">+ ' + (alle.length - toon.length) + ' meer</div>');
+    });
+    // 4. FLIP: van oude naar nieuwe plek glijden
+    document.querySelectorAll('.kaart[data-nr]:not(.uit)').forEach(k => {
+      const a = voor[k.dataset.nr]; if (!a) return;
+      const b = k.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      k.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)', zIndex: 3 }, { transform: 'none', zIndex: 3 }], { duration: Math.abs(dx) > 50 ? 1100 : 600, easing: 'cubic-bezier(.25,.8,.25,1)' });
+    });
+    vorige = nieuweStatus;
+    if (vandaag) { $('v-klaar').textContent = vandaag.klaargezet ?? '–'; $('v-gem').textContent = vandaag.gem_min == null ? '–' : vandaag.gem_min + ' min'; }
+  }
+
+  // ---------- gegevens ophalen ----------
+  let fouten = 0;
+  async function haal() {
+    try {
+      const r = await fetch(SB_URL + '/rest/v1/rpc/wise_tv_stand', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
+      const d = await r.json();
+      if (!d || !d.ok) { toon('🔑 Dit scherm is (nog) niet gekoppeld', 'Maak in WISE → Beheer → Toestellen een schermcode en open daarna tv.html#c=&lt;code&gt;. Een ingetrokken code werkt niet meer.'); return; }
+      $('melding').style.display = 'none'; fouten = 0;
+      $('verb').className = 'verbinding'; $('verb').textContent = esc(d.naam) + ' · bijgewerkt ' + new Date().toLocaleTimeString('nl-BE');
+      teken(d.items || [], d.vandaag);
+    } catch (e) {
+      fouten++; $('verb').className = 'verbinding fout'; $('verb').textContent = '📡 Geen verbinding (' + fouten + 'x) – laatste stand blijft staan';
+      if (fouten > 60) location.reload();
+    }
+  }
+  function toon(t, k) { const m = $('melding'); m.innerHTML = '<div>' + t + '</div><small>' + k + '</small>'; m.style.display = 'flex'; }
+
+  // ---------- demo (verzonnen gegevens) ----------
+  function demo() {
+    const namen = ['Technieker A', 'Technieker B', 'Technieker C', 'Technieker D', 'Technieker E', 'Technieker F', 'Technieker G'];
+    const nu = () => Date.now() / 1000, hm = t => new Date(t * 1000).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
+    let nr = 140; const items = [];
+    const maak = (st, minGeleden, x) => { nr++; const t = nu() - minGeleden * 60; items.push(Object.assign({ nr, wie: namen[nr % namen.length], status: st, regels: 2 + (nr * 7) % 9, binnen: hm(t), binnen_ts: t, vroegst: '08:00', vroegst_later: false, door: '', klaar_om: '' }, x || {})); };
+    maak('klaar', 70, { klaar_om: hm(nu() - 1800) }); maak('klaar', 50, { klaar_om: hm(nu() - 900), levering: true });
+    maak('bezig', 35, { door: 'Stefan' }); maak('nieuw', 47); maak('nieuw', 33); maak('nieuw', 6); maak('nieuw', 2, { vroegst_later: true, vroegst: '10:30' });
+    maak('bezig', 18, { door: 'Eddy' });
+    let stap = 0;
+    const tick = () => {
+      stap++;
+      const f = stap % 4;
+      if (f === 1) { const b = items.find(i => i.status === 'bezig'); if (b) { b.status = 'klaar'; b.klaar_om = hm(nu()); } }
+      else if (f === 2) { const n = items.find(i => i.status === 'nieuw' && !i.vroegst_later); if (n) { n.status = 'bezig'; n.door = ['Stefan', 'Eddy'][stap % 2]; } }
+      else if (f === 3) { const k = items.find(i => i.status === 'klaar'); if (k) { k.status = 'mee'; k.mee_t = nu(); } }
+      else maak('nieuw', 0);
+      for (let i = items.length - 1; i >= 0; i--) if (items[i].status === 'mee' && nu() - items[i].mee_t > 30) items.splice(i, 1);
+      teken(JSON.parse(JSON.stringify(items)), { klaargezet: 9 + Math.floor(stap / 4), gem_min: 14 });
+    };
+    teken(JSON.parse(JSON.stringify(items)), { klaargezet: 9, gem_min: 14 });
+    $('verb').textContent = 'DEMO · verzonnen bestellingen';
+    window.__demoTick = tick;
+    if (!h.has('stil')) setInterval(tick, 4000);
+  }
+
+  if (DEMO) demo();
+  else if (!code) toon('🔑 Dit scherm is nog niet gekoppeld', 'Maak in WISE → Beheer → Toestellen een schermcode en open daarna tv.html#c=&lt;code&gt;.');
+  else { haal(); setInterval(haal, 5000); }
+  // elke nacht om 03:10 herladen (nieuwe versie, geheugen vrij)
+  setInterval(() => { const d = new Date(); if (d.getHours() === 3 && d.getMinutes() === 10) location.reload(); }, 60000);
+})();
+</script>
+</body>
+</html>

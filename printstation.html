@@ -110,7 +110,21 @@ $('breedte').addEventListener('change', () => { zet('wise_ps_breedte', $('breedt
 
 // ---------- bon opmaken ----------
 const LABEL = { 1: [''], 2: ['MAGAZIJN', 'TECHNIEKER'], 3: ['MAGAZIJN', 'TECHNIEKER', 'EXTRA'] };
+// 3/12: losse bonnen uit WISE (uitgifte, telbon, bestelbon) die iemand naar de magazijnprinter stuurde (soort 'bon')
+function losseBonHtml(o) {
+  const j = o.inhoud || {};
+  const rij = r => '<tr>' + r.map((c, i) => '<td' + (i === 0 && /^[\d.,]+$/.test(c) ? ' class="a"' : '') + '>' + esc(c).replace(/\n/g, '<br>') + '</td>').join('') + '</tr>';
+  return '<div class="b"><div class="h"><b>WISE · WOPA</b><span>' + esc(j.titel || 'BON') + '</span></div>' +
+    '<div class="nr">' + esc(j.nr || '') + '</div><div class="m">' + esc(j.tijd || '') + '</div>' +
+    (j.info || []).map(r => '<div class="m"><b>' + esc(r[0]) + '</b> ' + esc(r.slice(1).join(' ')) + '</div>').join('') +
+    '<table>' + (j.kolommen && j.kolommen.length ? '<tr>' + j.kolommen.map(k => '<th>' + esc(k) + '</th>').join('') + '</tr>' : '') + (j.regels || []).map(rij).join('') + '</table>' +
+    ((j.totaal || []).length ? '<div class="v2"><b>' + esc(j.totaal.join(' · ')) + '</b></div>' : '') +
+    (j.vakken || []).map(v => '<div class="opm">' + esc(v).replace(/\n/g, '<br>') + '</div>').join('') +
+    (j.handtekening || []).map(v => '<div class="m">' + esc(v) + ' ______________</div>').join('') +
+    '<div class="v2">' + esc(j.voet || 'WOPA · Biesenakkers 15 · 3770 Riemst').replace(/\n/g, '<br>') + '</div></div>';
+}
 function bonHtml(o, test) {
+  if (o.soort === 'bon') return losseBonHtml(o);
   const a = o.bestelling || {}, nr = a.nr || (o.inhoud && o.inhoud.nr) || '?', k = Math.max(1, Math.min(3, +o.kopieen || 1));
   const regels = a.regels || [];
   const wanneer = a.gemaakt ? new Date(a.gemaakt).toLocaleString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
@@ -126,7 +140,22 @@ function bonHtml(o, test) {
   return (LABEL[k] || LABEL[1]).map(een).join('');
 }
 // platte tekst voor RawBT (ESC/POS): geen emoji, vaste breedte
+function losseBonTekst(o) {
+  const j = o.inhoud || {}, w = ls('wise_ps_breedte', '80') === '58' ? 32 : 48;
+  const lijn = c => c.repeat(w), knip = (t, n) => { const out = []; String(t || '').split('\n').forEach(d => { let s = d; while (s.length > n) { let i = s.lastIndexOf(' ', n); if (i < n * .5) i = n; out.push(s.slice(0, i)); s = s.slice(i).trim(); } if (s) out.push(s); }); return out; };
+  const kol = j.kolommen || [];
+  const rg = (j.regels || []).flatMap(r => {
+    const a = /^[\d.,]+$/.test(r[0] || '') ? r[0] : '', off = a ? 1 : 0, eerste = knip(r[off], w - 7);
+    // korte cellen na de artikelkolom (bv. Geteld 12 · Verschil +2) samen op één regel, met de kolomnaam ervoor
+    const extra = r.slice(off + 1).map((c, i) => (kol[off + 1 + i] ? kol[off + 1 + i] + ' ' : '') + c).join('   ');
+    return [(a ? a.padStart(4) + ' x ' : '       ') + (eerste[0] || ''), ...eerste.slice(1).map(t => '       ' + t), ...(extra ? knip(extra, w - 7).map(t => ' '.repeat(Math.max(7, w - t.length)) + t) : []), ''];
+  });
+  const t = ['WISE - WOPA', lijn('='), String(j.titel || 'BON') + '   ' + String(j.nr || ''), String(j.tijd || ''), ...(j.info || []).flatMap(r => knip(r[0] + ': ' + r.slice(1).join(' '), w)), lijn('-'), ...rg, lijn('-'),
+    ...(j.totaal || []).length ? [j.totaal.join(' - ')] : [], ...(j.vakken || []).flatMap(v => ['', ...knip(v, w)]), ...(j.handtekening || []).flatMap(v => ['', v + ' ' + '_'.repeat(Math.max(4, w - v.length - 1))]), '', ...knip(j.voet || 'WOPA - Biesenakkers 15 - 3770 Riemst', w), '', '', ''].join('\n');
+  return t.replace(/[·•]/g, '-').replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/☐/g, '[ ]').replace(/✓/g, 'v').replace(/€/g, 'EUR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x0a\x20-\x7e]/g, '?');
+}
 function bonTekst(o, test) {
+  if (o.soort === 'bon') return losseBonTekst(o);
   const a = o.bestelling || {}, w = ls('wise_ps_breedte', '80') === '58' ? 32 : 48, k = Math.max(1, Math.min(3, +o.kopieen || 1));
   const lijn = c => c.repeat(w), knip = (t, n) => { const out = []; let s = String(t || ''); while (s.length > n) { let i = s.lastIndexOf(' ', n); if (i < n * .5) i = n; out.push(s.slice(0, i)); s = s.slice(i).trim(); } if (s) out.push(s); return out; };
   const regels = a.regels || [];
@@ -170,7 +199,7 @@ async function ronde() {
     if (!r || !r.ok) { if (r && r.reden === 'sleutel') { status('fout', '🔑 Sleutel niet (meer) geldig', 'Een beheerder heeft een nieuwe sleutel gemaakt. Koppel opnieuw.'); zet('wise_ps', null); sleutel = ''; toonKoppel(); } return; }
     laatstOk = new Date();
     for (const o of r.opdrachten || []) {
-      log('Afdrukken: bestelling #' + ((o.bestelling || {}).nr || (o.inhoud || {}).nr || '?') + ' (' + o.kopieen + 'x)');
+      log(o.soort === 'bon' ? 'Afdrukken: ' + ((o.inhoud || {}).titel || 'bon') + ' ' + ((o.inhoud || {}).nr || '') + ' (van ' + ((o.inhoud || {}).door || '?') + ')' : 'Afdrukken: bestelling #' + ((o.bestelling || {}).nr || (o.inhoud || {}).nr || '?') + ' (' + o.kopieen + 'x)');
       let gelukt = false, fout = '';
       try { gelukt = await druk(o); } catch (e) { fout = e.message; }
       await rpc('swift_ps_klaar', { p_sleutel: sleutel, p_id: o.id, p_ok: gelukt, p_fout: fout || null });

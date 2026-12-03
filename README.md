@@ -54,6 +54,7 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 | `teboeken.html` | 📋 Te boeken in Exact: uitgiftes per technieker per dag, telcorrecties, 📦 ontvangsten, 📍 locaties |
 | `ontvangen.html` | 📦 Ontvangen: open inkooporders uit Exact, per regel "binnen" afvinken (ook deels); wat in Exact ontvangen is staat al op ✓ |
 | `inkoop.html` | 🛍️ Inkoopbon (typen/spreken/scannen → Exact-code + leveranciers, bewaren en afdrukken; niets in Exact) + 📥 bestelverzoeken voor de inkoper. Wie enkel het recht 📝 Bestelverzoek heeft, ziet hier het **Bestellijstje** (het digitale gele briefje) |
+| `tv.html` | 📺 WISE-tv: groot scherm in het magazijn met de bestellingen (Binnen → Klaarzetten → Klaar → Mee), alleen-lezen, eigen schermcode, `#demo` voor een voorbeeld |
 | `printstation.html` | 🖨️ Printstation: toestel met de bonprinter drukt bonnen af (browser of RawBT), eigen sleutel, geen login |
 | `documenten.html` | 📄 Facturen/leverbonnen oploaden naar Drive |
 | `manifest.webmanifest`, `sw.js`, iconen | Maken dat WISE als app op het beginscherm kan |
@@ -230,3 +231,21 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 ## Menu "☰ Meer" vernieuwd (3/12)
 - Compact rooster (2 per rij: icoon links, naam + uitleg rechts; namen worden nooit afgekapt) in groepen: Bestellingen & uitgifte · Voorraad · Inkoop & Exact · Opvolging, beheer & app. Elke knop heeft een korte uitleg ("voorraad tellen", "nog in Exact zetten", …).
 - Alles past op één gsm-scherm (getest op 360 px breed), met een ✕ om te sluiten. ☆ in de hoek van een knop = vastzetten in de balk (max 4).
+
+## Magazijnprinter, ticketinstellingen, tv-schermen en Raspberry Pi (3/12)
+**Bonnen**
+- `bon.js`: bovenaan Uitgifte/Aanvragen/Telling "🖨️ Afdrukken op: 🧾 Ticket | 📄 A4 | 🏭 Magazijnprinter" + ⚙️.
+- ⚙️ Ticketinstellingen per toestel (localStorage `wise_bon_inst`): papierrol 80/58 mm, witrand 0–6 mm, grotere letters, 🧪 testbon. De bon wordt op 74 mm ontworpen en voor de rol geschaald. De diameter van de rol (bv. 80 × 60 mm) maakt niets uit.
+- 🏭 Magazijnprinter: `WISEBON.bonJson()` zet #bon om in tekstgegevens (titel, nr, info, kolommen, regels, totaal, vakken, handtekening, voet) → `wise_bon_naar_printer` zet ze als soort `bon` in de bestaande printstation-wachtrij `print_opdracht` (1 kopie). Alleen als de printstation de laatste 2 min leefde, zonder probleem en met bonnen aan; anders drukt de browser zelf af. `wise_bon_print_status` volgt op (± 30 s). Max 30 per 5 min per persoon. Rechten: team, beheerders, wie tellingen boekt.
+- `printstation.html` drukt ook soort `bon` af (browser en RawBT/ESC-POS-tekst).
+
+**Tv-schermen**
+- Tabel `wise_toestel` (enkel sha256 van de schermcode, RLS dicht). Beheer → 📺 Toestellen: scherm toevoegen (link tv.html#c=… wordt één keer getoond), status online/laatst gezien, intrekken.
+- `wise_tv_stand(code)` (anon, enkel met geldige code): open bestellingen + 2 min na meenemen; voornaam + initiaal, aantal artikels, uren, wie klaarzet; geen projecten, geen prijzen. Vandaag: aantal klaargezet en gemiddelde klaarzettijd.
+- `tv.html`: 4 kolommen met vloeiende overgangen (FLIP), oranje/rode rand bij > 30/60 min wachten, ververst elke 5 s, herlaadt 's nachts, toont "📡 geen verbinding" zonder de laatste stand te wissen. `tv.html#demo` = verzonnen gegevens.
+
+**Raspberry Pi (`pi/`)**
+- `pi/install.sh` (sudo bash install.sh): vraagt printstation-link, IP van de printer, rolbreedte, tv-schermcode, webadres 2de scherm. Installeert: dienst `wise-printer` (eigen systeemgebruiker, systemd-sandbox), kiosk-Chromium op HDMI 0 (tv) en HDMI 1 (2de scherm), firewall (niets binnen, SSH enkel lokaal netwerk), automatische beveiligingsupdates, tv's aan/uit via HDMI-CEC op werkdagen (06:00/19:00), nachtelijke herstart 03:30. Tip: daarna Overlay File System aanzetten.
+- `pi/wise_printer.py`: haalt bonnen op met `swift_ps_ophalen` (printstation-sleutel uit /etc/wise/printstation.conf, 640 root:wise) en drukt rechtstreeks af via ESC/POS op poort 9100 (tekentabel PC858, WOPA-logo, gedeeltelijk afsnijden). Printer onbereikbaar → hartslag "printer uit / geen verbinding" (team krijgt melding). `python3 wise_printer.py test` = testbon.
+- Geen geheimen in de repo: sleutels en codes worden bij de installatie gevraagd.
+- SQL: `toestel_AD`, `bonprint_AE` (privé map).

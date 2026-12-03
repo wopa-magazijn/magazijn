@@ -68,7 +68,7 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .svr{width:100%;border-collapse:collapse;font-size:14px}.svr th,.svr td{padding:5px 6px;border-bottom:1px solid var(--line,#e3e6ea);text-align:right}.svr th:first-child,.svr td:first-child{text-align:left}
 .mrk{border:1px solid var(--line,#e3e6ec);border-radius:12px;padding:10px 12px;margin:8px 0}.mrk.hoog{border-color:#e8590c;background:rgba(232,89,12,.06)}.mrk h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.mrk .f{font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bg,#f3f4f7)}.mrk.hoog .f{background:#e8590c;color:#fff}.mrg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:4px 12px;font-size:14px}.mrg b{display:block;font-size:17px}.mrk .tp{font-size:13px;margin-top:6px;color:var(--mute,#5b6472)}.mrw{font-size:13px;margin-top:4px}.mrb{font-size:14px;border-bottom:1px solid var(--line,#e3e6ec);padding:6px 0}
 </style>
-<script src="auth.js?v=20261202v"></script>
+<script src="auth.js?v=20261202w"></script>
 </head>
 <body>
 <main>
@@ -80,6 +80,7 @@ Aanmelden kan pas als de persoon in Supabase als gebruiker bestaat, met hetzelfd
 <div id="afwijk"></div>
 <div id="groepen"></div>
 <details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="tgroep"><summary>📺 Toestellen (tv-schermen)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="tst"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="sgroep"><summary>🛡️ Anti-speelvogel<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sv"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="mrgroep"><summary>📊 Maandrapport per technieker<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><label class="keuze"><span>Maand</span><select id="mr-m"></select></label><div id="mr"><p class="sub">Laden…</p></div></div></details>
 <details class="groep" id="rgroep"><summary>👥 Rechten per groep<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
@@ -321,6 +322,34 @@ async function laadSv() {
         d.rapport.map(r => '<tr' + (r.geweigerd || r.ter_goedkeuring > 2 ? ' style="color:var(--roodink,#7a2e05);font-weight:700"' : '') + '><td>' + esc(r.naam) + '</td><td>' + r.bestellingen + '</td><td>' + r.zelf_geannuleerd + '</td><td>' + r.ter_goedkeuring + '</td><td>' + r.geweigerd + '</td><td>' + r.vrije_regels + '</td><td>' + r.herdrukken + '</td></tr>').join('') + '</table></div>' : '<p class="sub" style="margin:0">Nog geen bestellingen.</p>');
   } catch (e) { $('sv').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
+// 3/12: tv-schermen in het magazijn: elk scherm een eigen code (alleen-lezen). Intrekken = meteen zwart.
+async function laadTst() {
+  try {
+    const r = await WISE.rpc('wise_toestel_lijst'); if (!r.ok) throw new Error(r.reden);
+    const t = r.toestellen || [];
+    $('tst').innerHTML = '<p class="sub" style="margin:0 0 8px">Een tv toont live de bestellingen (Binnen → Klaarzetten → Klaar → Mee). Geen knoppen, geen prijzen. Elk scherm krijgt een eigen code; trek je die in, dan toont dat scherm niets meer.</p>' +
+      (t.length ? t.map(x => '<div class="sl"><span><b>' + esc(x.naam) + '</b> · ' + (x.actief ? (x.online ? '🟢 online' : '⚪ ' + (x.laatst ? 'laatst ' + esc(x.laatst) : 'nog nooit verbonden')) : '⛔ ingetrokken') + '<br><small class="sub">gemaakt ' + esc(x.gemaakt) + ' door ' + esc(x.door || '?') + '</small></span>' +
+        (x.actief ? '<button type="button" class="knop2" data-tst-uit="' + x.id + '">Intrekken</button>' : '<span></span>') + '</div>').join('') : '<p class="sub">Nog geen schermen.</p>') +
+      '<form class="slnieuw" id="tst-nieuw" style="grid-template-columns:1fr auto"><input name="n" placeholder="Naam, bv. Tv magazijn toog" required maxlength="60"><button class="knop2">➕ Scherm toevoegen</button></form>' +
+      '<p class="sub" style="margin:6px 0 0">Bekijken zonder code (verzonnen voorbeeld): <a href="tv.html#demo" target="_blank" rel="noopener">tv.html#demo</a></p>';
+  } catch (e) { $('tst').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('tgroep').addEventListener('toggle', () => { if ($('tgroep').open) laadTst(); });
+$('tst').addEventListener('submit', async e => {
+  if (e.target.id !== 'tst-nieuw') return; e.preventDefault();
+  const naam = e.target.n.value.trim(); if (naam.length < 2) return;
+  try { const r = await WISE.rpc('wise_toestel_maak', { p_naam: naam, p_soort: 'tv' }); if (!r.ok) throw new Error(r.reden);
+    const url = location.href.replace(/[^/]*$/, '') + 'tv.html#c=' + r.code;
+    try { await navigator.clipboard.writeText(url); } catch (er) {}
+    prompt('Link voor "' + naam + '" (al gekopieerd). Open ze één keer op de tv of de Pi; de code wordt daar onthouden. Deel ze met niemand anders – je ziet ze maar één keer:', url);
+    laadTst();
+  } catch (er) { toast('Lukte niet: ' + er.message); }
+});
+$('tst').addEventListener('click', async e => {
+  const b = e.target.closest('[data-tst-uit]'); if (!b) return;
+  if (!confirm('Dit scherm intrekken? Het toont daarna niets meer (je kan een nieuw scherm toevoegen).')) return;
+  try { const r = await WISE.rpc('wise_toestel_intrekken', { p_id: +b.dataset.tstUit }); if (!r.ok) throw new Error(r.reden); toast('Ingetrokken.'); laadTst(); } catch (er) { toast('Lukte niet: ' + er.message); }
+});
 $('sgroep').addEventListener('toggle', () => { if ($('sgroep').open) laadSv(); });
 $('sv').addEventListener('change', async e => {
   const k = e.target.dataset.sv; if (!k) return;
@@ -340,6 +369,6 @@ $('sv').addEventListener('click', async e => {
 laad();
 }
 </script>
-<script src="nav.js?v=20261202v"></script>
+<script src="nav.js?v=20261202w"></script>
 </body>
 </html>

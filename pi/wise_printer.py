@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""WISE printstation voor de Raspberry Pi (3/12).
+
+Haalt bonnen op uit de WISE-wachtrij (dezelfde wachtrij als printstation.html) en drukt ze rechtstreeks af
+op een ESC/POS-bonprinter in het netwerk (poort 9100), bv. de Unykach POS5.
+
+Veiligheid
+- Enkel uitgaande verbindingen: naar Supabase (https) en naar de printer in het lokale netwerk. Geen open poorten.
+- De printstation-sleutel staat in /etc/wise/printstation.conf (alleen leesbaar voor root en de dienst).
+  In de database staat enkel een sha256 van die sleutel. Een beheerder maakt een nieuwe sleutel in WISE → Beheer;
+  de oude werkt dan meteen niet meer.
+- Met de sleutel kan dit toestel alleen: bonnen ophalen, ze afmelden en een levensteken geven. Niets anders.
+
+Geen extra Python-pakketten nodig behalve Pillow (voor het WOPA-logo).
+"""
+import json
+import os
+import socket
+import sys
+import time
+import unicodedata
+import urllib.request
+from datetime import datetime
+
+CONF = os.environ.get('WISE_CONF', '/etc/wise/printstation.conf')
+SB_URL = 'https://huixfplyxwxwwluxjsdu.supabase.co'
+SB_KEY = 'sb_publishable_Mjad2893nbrxQ-4mn_UcTw_0ZGILPxC'  # publieke sleutel (staat ook in de website), geen geheim
+LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wopa-logo-zw.png')
+
+
+def lees_conf():
+    c = {'sleutel': '', 'printer': '', 'poort': '9100', 'breedte': '80', 'logo': 'ja', 'interval': '3'}
+    with open(CONF, encoding='utf-8') as f:
+        for regel in f:
+            regel = regel.strip()
+            if regel and not regel.startswith('#') and '=' in regel:
+                k, v = regel.split('=', 1)
+                c[k.strip()] = v.strip()
+    if len(c['sleutel']) < 20 or not c['printer']:
+        sys.exit('Configuratie onvolledig in ' + CONF + ' (sleutel en printer nodig).')
+    return c
+
+
+def rpc(fn, args):
+    req = urllib.request.Request(SB_URL + '/rest/v1/rpc/' + fn, data=json.dumps(args).encode(), method='POST',
+                                 headers={'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.loads(r.read().decode() or 'null')
+
+
+# ---------------- ESC/POS ----------------
+ESC, GS = b'\x1b', b'\x1d'
+INIT = ESC + b'@' + ESC + b't\x13'          # reset + tekentabel PC858 (met €)
+VET, NIETVET = ESC + b'E\x01', ESC + b'E\x00'
+GROOT, KLEIN, MIDDEL = GS + b'!\x11', GS + b'!\x00', GS + b'!\x01'
+LINKS, MIDDEN, RECHTS = ESC + b'a\x00', ESC + b'a\x01', ESC + b'a\x02'
+SNIJ = GS + b'V\x42\x03'                    # papier iets doorvoeren en gedeeltelijk afsnijden
+
+
+VERVANG = (('·', '-'), ('•', '-'), ('–', '-'), ('—', '-'), ('‘', "'"), ('’', "'"), ('“', '"'), ('”', '"'), ('☐', '[ ]'), ('✓', 'v'), ('✅', 'v'), ('↔', '<>'))
+
+
+def norm(t):
+    t = str(t or '')
+    for a, b in VERVANG:
+        t = t.replace(a, b)
+    return t
+
+
+def tekst(t):
+    t = norm(t)
+    for a, b in (('·', '-'), ('•', '-'), ('–', '-'), ('—', '-'), ('‘', "'"), ('’', "'"), ('“', '"'), ('”', '"'), ('☐', '[ ]'), ('✓', 'v'), ('✅', 'v'), ('↔', '<>')):
+        t = t.replace(a, b)
+    try:
+        return t.encode('cp858')
+    except UnicodeEncodeError:
+        uit = b''
+        for ch in t:
+            try:
+                uit += ch.encode('cp858')
+            except UnicodeEncodeError:
+                n = unicodedata.normalize('NFD', ch)[0]
+                uit += n.encode('cp858', 'replace') if n.isascii() else b'?'
+        return uit
+
+
+def knip(t, n):
+    uit = []
+    for deel in norm(t).split('\n'):
+        s = deel
+        while len(s) > n:
+            i = s.rfind(' ', 0, n)
+            if i < n * 0.5:
+                i = n
+            uit.append(s[:i])
+            s = s[i:].strip()
+        if s:
+            uit.append(s)
+    return uit
+
+
+_logo_cache = {}
+
+
+def logo_bytes(breedte_dots):
+    if breedte_dots in _logo_cache:
+        return _logo_cache[breedte_dots]
+    try:
+        from PIL import Image
+        im = Image.open(LOGO).convert('L')
+        w = int(breedte_dots * 0.62) // 8 * 8
+        h = max(1, int(im.height * w / im.width))
+        im = im.resize((w, h)).point(lambda p: 0 if p < 140 else 255, '1')
+        px = im.load()
+        data = bytearray()
+        for y in range(h):
+            for xb in range(w // 8):
+                b = 0
+                for bit in range(8):
+                    if px[xb * 8 + bit, y] == 0:
+                        b |= 0x80 >> bit
+                data.append(b)
+        r = MIDDEN + GS + b'v0\x00' + bytes([(w // 8) & 255, (w // 8) >> 8, h & 255, h >> 8]) + bytes(data) + b'\n' + LINKS
+    except Exception:
+        r = MIDDEN + GROOT + VET + b'WOPA\n' + KLEIN + NIETVET + LINKS
+    _logo_cache[breedte_dots] = r
+    return r
+
+
+def bon_bestelling(o, w, logo):
+    """Bestelbon (automatisch na een bestelling via de app), net als printstation.html."""
+    a = o.get('bestelling') or {}
+    k = max(1, min(3, int(o.get('kopieen') or 1)))
+    labels = {1: [''], 2: ['MAGAZIJN', 'TECHNIEKER'], 3: ['MAGAZIJN', 'TECHNIEKER', 'EXTRA']}[k]
+    uit = b''
+    for lab in labels:
+        b = INIT + (logo if logo else b'')
+        b += MIDDEN + VET + tekst('BESTELBON') + b'\n' + GROOT + tekst('#' + str(a.get('nr') or (o.get('inhoud') or {}).get('nr') or '?')) + b'\n' + KLEIN + NIETVET
+        if lab:
+            b += tekst('[ ' + lab + ' ]') + b'\n'
+        b += LINKS
+        if a.get('nalevering_van'):
+            b += VET + tekst('NALEVERING VAN #' + str(a['nalevering_van'])) + NIETVET + b'\n'
+        b += MIDDEL + VET + tekst(a.get('technieker') or (o.get('inhoud') or {}).get('technieker') or '') + b'\n' + KLEIN + NIETVET
+        for t in knip(a.get('project') or (o.get('inhoud') or {}).get('project') or '', w):
+            b += tekst(t) + b'\n'
+        if a.get('opmerking'):
+            for t in knip('Opm: ' + a['opmerking'], w):
+                b += tekst(t) + b'\n'
+        b += tekst('-' * w) + b'\n'
+        regels = a.get('regels') or []
+        for r in regels:
+            q = ('%g' % float(r.get('aantal') or 0)).rjust(4)
+            b += VET + tekst('[ ] ' + q + ' x ' + ('NIET IN EXACT' if r.get('vrij') else str(r.get('code') or ''))) + NIETVET + b'\n'
+            for t in knip(r.get('omschrijving'), w - 11):
+                b += tekst(' ' * 11 + t) + b'\n'
+            plaats = ' - '.join(x for x in [r.get('locatie') or '', 'VOOR DE BUS' if r.get('bus') else ''] if x)
+            if plaats:
+                b += tekst(' ' * 11 + '> ' + plaats) + b'\n'
+            if r.get('opmerking'):
+                for t in knip(r['opmerking'], w - 11):
+                    b += tekst(' ' * 11 + t) + b'\n'
+        b += tekst('-' * w) + b'\n' + tekst(str(len(regels)) + ' regel(s) - afgedrukt ' + datetime.now().strftime('%d/%m %H:%M')) + b'\n'
+        b += MIDDEN + tekst('WOPA - Biesenakkers 15 - 3770 Riemst') + b'\n' + LINKS + b'\n\n' + SNIJ
+        uit += b
+    return uit
+
+
+def bon_los(o, w, logo):
+    """Losse bon uit WISE (uitgifte, telbon, …) met de opbouw van bon.js (WISEBON.bonJson)."""
+    j = o.get('inhoud') or {}
+    b = INIT + (logo if logo else b'')
+    b += MIDDEN + VET + MIDDEL + tekst(j.get('titel') or 'BON') + b'\n' + KLEIN + GROOT + tekst(j.get('nr') or '') + b'\n' + KLEIN + NIETVET
+    b += tekst(j.get('tijd') or '') + b'\n' + LINKS + tekst('=' * w) + b'\n'
+    for r in j.get('info') or []:
+        for t in knip(str(r[0]) + ': ' + ' '.join(r[1:]), w):
+            b += tekst(t) + b'\n'
+    b += tekst('-' * w) + b'\n'
+    kol = j.get('kolommen') or []
+    for r in j.get('regels') or []:
+        a = r[0] if r and str(r[0]).replace(',', '').replace('.', '').isdigit() else ''
+        off = 1 if a else 0
+        delen = knip(r[off] if len(r) > off else '', w - 7)
+        b += VET + tekst((a.rjust(4) + ' x ' if a else '') + (delen[0] if delen else '')) + NIETVET + b'\n'
+        for t in delen[1:]:
+            b += tekst(' ' * 7 + t) + b'\n'
+        extra = '   '.join(((kol[off + 1 + i] + ' ') if off + 1 + i < len(kol) else '') + str(c) for i, c in enumerate(r[off + 1:]))
+        if extra:
+            b += RECHTS + VET + tekst(extra) + NIETVET + b'\n' + LINKS
+        b += b'\n'
+    b += tekst('-' * w) + b'\n'
+    if j.get('totaal'):
+        b += VET + tekst(' - '.join(j['totaal'])) + NIETVET + b'\n'
+    for v in j.get('vakken') or []:
+        b += b'\n' + tekst('+' + '-' * (w - 2) + '+') + b'\n'
+        for t in knip(v, w - 4):
+            b += tekst('| ' + t.ljust(w - 4) + ' |') + b'\n'
+        b += tekst('+' + '-' * (w - 2) + '+') + b'\n'
+    for v in j.get('handtekening') or []:
+        b += b'\n\n' + tekst(v + ' ' + '_' * max(4, w - len(v) - 1)) + b'\n'
+    b += b'\n' + MIDDEN
+    for t in knip(j.get('voet') or 'WOPA - Biesenakkers 15 - 3770 Riemst', w):
+        b += tekst(t) + b'\n'
+    return b + LINKS + b'\n\n' + SNIJ
+
+
+def stuur(c, data):
+    with socket.create_connection((c['printer'], int(c['poort'])), timeout=8) as s:
+        s.sendall(data)
+
+
+def printer_bereikbaar(c):
+    try:
+        with socket.create_connection((c['printer'], int(c['poort'])), timeout=4):
+            return True
+    except OSError:
+        return False
+
+
+def log(*a):
+    print(datetime.now().strftime('%d/%m %H:%M:%S'), *a, flush=True)
+
+
+def main():
+    c = lees_conf()
+    w = 32 if c['breedte'] == '58' else 48
+    logo = logo_bytes(384 if c['breedte'] == '58' else 576) if c.get('logo', 'ja') == 'ja' else b''
+    interval = max(2, int(c.get('interval') or 3))
+    log('WISE printstation gestart, printer', c['printer'] + ':' + c['poort'], 'breedte', c['breedte'], 'mm')
+    probleem_was = None
+    fouten = 0
+    while True:
+        try:
+            if not printer_bereikbaar(c):
+                if probleem_was != 'printer uit / geen verbinding':
+                    log('Printer niet bereikbaar')
+                probleem_was = 'printer uit / geen verbinding'
+                rpc('swift_ps_hartslag', {'p_sleutel': c['sleutel'], 'p_status': probleem_was})
+                time.sleep(15)
+                continue
+            if probleem_was:
+                log('Printer weer bereikbaar')
+                probleem_was = None
+            r = rpc('swift_ps_ophalen', {'p_sleutel': c['sleutel'], 'p_status': 'ok'}) or {}
+            if not r.get('ok'):
+                log('Sleutel geweigerd of fout:', r)
+                time.sleep(60)
+                continue
+            fouten = 0
+            for o in r.get('opdrachten') or []:
+                try:
+                    data = bon_los(o, w, logo) if o.get('soort') == 'bon' else bon_bestelling(o, w, logo)
+                    stuur(c, data)
+                    rpc('swift_ps_klaar', {'p_sleutel': c['sleutel'], 'p_id': o['id'], 'p_ok': True, 'p_fout': None})
+                    log('Afgedrukt:', o.get('soort'), o.get('id'))
+                except Exception as e:  # printer viel weg tijdens het afdrukken
+                    log('Afdrukken mislukt:', e)
+                    rpc('swift_ps_klaar', {'p_sleutel': c['sleutel'], 'p_id': o['id'], 'p_ok': False, 'p_fout': str(e)[:150]})
+        except Exception as e:
+            fouten += 1
+            if fouten in (1, 10) or fouten % 100 == 0:
+                log('Geen verbinding met WISE (' + str(fouten) + 'x):', e)
+            time.sleep(min(60, interval * fouten))
+            continue
+        time.sleep(interval)
+
+
+if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == 'test':
+        c = lees_conf()
+        w = 32 if c['breedte'] == '58' else 48
+        logo = logo_bytes(384 if c['breedte'] == '58' else 576)
+        testbon = {'soort': 'bon', 'inhoud': {'titel': 'TESTBON', 'nr': 'Nr. 0', 'tijd': datetime.now().strftime('%d/%m/%Y %H:%M'),
+                   'info': [['Printer', c['printer']], ['Rol', c['breedte'] + ' mm']], 'kolommen': ['Aantal', 'Artikel'],
+                   'regels': [['12', 'ABCDEFGHIJ-1234567890\nStaat deze regel volledig op het papier?'], ['1', 'é ë ç € ½\nSpeciale tekens']],
+                   'totaal': ['2 regels', 'Totaal 13'], 'vakken': ['[ ] Test geslaagd'], 'handtekening': ['Handtekening'], 'voet': 'WOPA - Biesenakkers 15 - 3770 Riemst\nGemaakt met WISE by WOPA'}}
+        stuur(c, bon_los(testbon, w, logo))
+        print('Testbon verstuurd naar', c['printer'])
+    else:
+        main()
