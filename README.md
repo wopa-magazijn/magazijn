@@ -243,7 +243,7 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 
 ## Magazijnprinter, ticketinstellingen, tv-schermen en Raspberry Pi (3/12)
 **Bonnen**
-- `bon.js`: bovenaan Uitgifte/Aanvragen/Telling "🖨️ Afdrukken op: 🧾 Ticket | 📄 A4 | 🏭 Magazijnprinter" + ⚙️.
+- `bon.js`: bovenaan Uitgifte/Aanvragen/Telling "Afdrukken op: 🖨️ Bonprinter magazijn | 📄 A4" + ⚙️ (sinds 3/12 avond; 🧾 Ticket op dit toestel zit onder ⚙️ voor een pc met eigen bonprinter). Standaard = Bonprinter magazijn; is die niet bereikbaar, dan drukt het toestel zelf af.
 - ⚙️ Ticketinstellingen per toestel (localStorage `wise_bon_inst`): papierrol 80/58 mm, witrand 0–6 mm, grotere letters, 🧪 testbon. De bon wordt op 74 mm ontworpen en voor de rol geschaald. De diameter van de rol (bv. 80 × 60 mm) maakt niets uit.
 - 🏭 Magazijnprinter: `WISEBON.bonJson()` zet #bon om in tekstgegevens (titel, nr, info, kolommen, regels, totaal, vakken, handtekening, voet) → `wise_bon_naar_printer` zet ze als soort `bon` in de bestaande printstation-wachtrij `print_opdracht` (1 kopie). Alleen als de printstation de laatste 2 min leefde, zonder probleem en met bonnen aan; anders drukt de browser zelf af. `wise_bon_print_status` volgt op (± 30 s). Max 30 per 5 min per persoon. Rechten: team, beheerders, wie tellingen boekt.
 - `printstation.html` drukt ook soort `bon` af (browser en RawBT/ESC-POS-tekst).
@@ -253,7 +253,7 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - `wise_tv_stand(code)` (anon, enkel met geldige code): open bestellingen + 2 min na meenemen; voornaam + initiaal, aantal artikels, uren, wie klaarzet; geen projecten, geen prijzen. Vandaag: aantal klaargezet en gemiddelde klaarzettijd.
 - `tv.html`: 4 kolommen met vloeiende overgangen (FLIP), oranje/rode rand bij > 30/60 min wachten, ververst elke 5 s, herlaadt 's nachts, toont "📡 geen verbinding" zonder de laatste stand te wissen. `tv.html#demo` = verzonnen gegevens.
 
-**Kastjes achter de tv (`kastje/`)** – gekozen: 2 Odroid N2+ met DietPi (1 = WISE-tv + bonprinter, 2 = dashboard monitoring)
+**Kastjes achter de tv (`kastje/`)** – gekozen: 2 ODROID-C5 met DietPi v10.9+ (besteld 3/12; N2+ werkt ook) (1 = WISE-tv + bonprinter, 2 = dashboard monitoring)
 - `kastje/install.sh` (als root op DietPi): vraagt de rol, de schermlink of het monitoring-webadres, de printstation-link en USB/netwerk. Installeert Chromium-kiosk (DietPi autostart 11, URL in /boot/dietpi.txt, 600), firewall, automatische updates, HDMI-CEC aan/uit, nachtelijke herstart, en bij de WISE-rol de dienst `wise-printer` (USB via /dev/usb/lp0 of netwerk-poort 9100).
 - `kastje/install-pi.sh` = alternatief voor één Raspberry Pi 5 met 2 schermen.
 
@@ -277,3 +277,19 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - Bestellen: `swift_zoek` geeft wat buiten het profiel valt apart terug (`buiten_profiel`), met slotje. Vraagt de technieker het toch aan (met reden, komt in de opmerking), dan zet de anti-speelvogel (`wise_speelvogel`) de bestelling **ter goedkeuring** met reden "buiten monteurprofiel: CODE". Dat geldt ook als iemand het via een andere weg probeert: de databank controleert elke regel (`wise_mag_artikel`).
 - Tabellen (bestonden al, nu in gebruik): `profielen` (+ `alles`, `volgorde`), `profiel_categorie`, `gebruiker_profiel`, `gebruiker_uitzondering` (per persoon een artikel of categorie extra toelaten of verbieden; nog geen scherm).
 - Rpc's: `swift_monteur_lees`, `swift_monteur_profiel_zet`, `swift_monteur_profiel_weg`, `swift_monteur_koppel`, `swift_monteur_mijn`. SQL: `monteur_AH` + `monteur_AH_start`. Alles in het logboek.
+
+## Go-live ronde (3 december 2026, avond)
+Doel: volledig operationeel op **04/01/2027** (zonder Kardex en zonder schrijven in Exact). SQL in de privé map: `golive_AI1`, `golive_AI2`, `golive_AI3`.
+
+- **↩️ Retour naar magazijn**: `uitgifte.html?retour=1` (tab ↩️ Retour bovenaan Uitgifte). Bewaard als `uitgifte.soort = 'retour'` met RETOURBON. Op **Te boeken** een eigen blok "↩️ Retours terug op voorraad" (view `te_boeken_retour`, veld `retouren` in `swift_te_boeken`); ✓ zet de retourbonnen op slot (`swift_alles_geboekt`). Exact zelf blijft ongemoeid: de beheerder boekt het terug op voorraad.
+- **🚀 Uitrol en uitnodigen** (Beheer → Mensen): `swift_uitrol()` toont per persoon aangemeld / uitgenodigd / nog niet, meldingen aan, monteurprofiel en Exact-klant. **📨 Uitnodigen** (`swift_uitnodiging`) maakt indien nodig een login (gebruikersnaam `<voornaam.naam>@wise.wopa.be`, of het e-mailadres als dat er is) en een code van 6 cijfers, 7 dagen geldig. De QR opent `index.html#welkom=<login>&c=<code>`: het scherm "👋 Welkom bij WISE" met gebruikersnaam en code al ingevuld; de persoon kiest een wachtwoord (via `swift_wachtwoord_herstel`). Er wordt **geen mail** verstuurd.
+- **Aanmelden met gebruikersnaam** (`auth.js`): zonder @ wordt automatisch `@wise.wopa.be` toegevoegd. Ook bij "Wachtwoord vergeten?".
+- **Beheer in 4 vakken** met springknoppen bovenaan: 👥 Mensen (personen, nieuwe persoon, uitrol, rechten per groep, monteurprofielen, maandrapport) · 📦 Magazijn (instellingen, anti-speelvogel) · 📺 Toestellen (tv-schermen, belletjes, bonprinter) · 🧹 Systeem (schone start).
+- **🔔 Belletjes op de tv**: alleen op `tv.html`, nooit op gsm. Per moment (nieuwe bestelling binnen / naar klaarzetten / klaargezet / vertrokken) aan/uit + 1 van 10 eigen deuntjes (`geluid/*.mp3`: belletje, dingdong, drie_tonen, xylofoon, fanfare, kassa en de kermisdeuntjes ole, winnaar, oelalala, einde_rit; eigen melodieën en stem, geen auteursrecht). Volume en hoofdschakelaar. ▶️ Luister = voorluisteren op het eigen toestel. Opslag `wise_instelling.tv_geluid` (`swift_tv_geluid`, `swift_tv_geluid_zet`); de tv krijgt het mee in `wise_tv_stand`. Kastje: Chromium met `--autoplay-policy=no-user-gesture-required` en ALSA (geluid via HDMI).
+- **🧹 Schone start** (Beheer → Systeem): toont wat terug op 0 gaat (bestellingen, uitgifte-/retour-/telbonnen, inkoopbonnen, ontvangsten, afdrukopdrachten, meldingen, logboek) en wat blijft (mensen, rechten, artikels, foto's, locaties, instellingen, toestellen). Ja/Nee. `swift_schone_start('JA')` bewaart eerst alles in `wise_archief` en zet de nummers terug op 1. Exact wordt niet aangeraakt. Bedoeld voor 04/01/2027; de knop drukt de beheerder zelf.
+- **📉 Lage voorraad → bestelverzoek** (Beheer → Magazijn → Instellingen, standaard **uit**): trigger `wise_lage_voorraad` op een uitgifte; onder het bestelpunt uit Exact → bestelverzoek voor inkoop (geen dubbel binnen 14 dagen). Pas aanzetten als de minimums in Exact ingesteld zijn.
+- **📱 Ophaal-QR**: elke bestelling heeft een geheime `aanvraag.ophaalcode`. Technieker: bij status Klaar "📱 Toon ophaal-QR" (`WISE-OPHAAL:<nr>:<code>`). Magazijn: "📷 Scan ophaal-QR" op Klaarzetten (`swift_aanvraag_ophaal`) → bevestigen → meegeven. **Zonder QR meegeven of los uitboeken blijft altijd mogelijk.** De QR staat ook op de bestelbon (browser, printstation, RawBT en het kastje via ESC/POS `GS ( k`), op het exemplaar voor de technieker.
+- **❓ Hulp per scherm** (`nav.js`): rond knopje linksonder met 3 à 5 lijnen uitleg per scherm; schuift boven een vaste knoppenbalk.
+- Gedeelde helpers in `nav.js`: `wiseQrSvg(tekst)` en `wiseOphaalTekst(bestelling)`.
+
+**n8n voor WISE (3/12)**: techniekers en magazijn gebruiken n8n niet (rechtstreeks Supabase). Vast per dag ± 8 uitvoeringen: Exact-sync 3×, stockfoto's 3× 's nachts (tot alles gevonden is), leverancierslijsten/dagmail 1×, handboek 1×; hersteltest back-up 1× per maand. De oude beheerschermen Werklijst, Foto's en Zoektest lopen nog via n8n-webhooks (1 uitvoering per klik).
