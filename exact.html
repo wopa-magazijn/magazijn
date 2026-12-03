@@ -45,7 +45,7 @@ button,input{font:inherit;font-size:16px}
 .leeg{color:var(--mute);font-size:15px}
 .recht{background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600}
 </style>
-<script src="auth.js?v=20261203j"></script>
+<script src="auth.js?v=20261203k"></script>
 </head>
 <body>
 <main>
@@ -53,6 +53,7 @@ button,input{font:inherit;font-size:16px}
 <p class="sub">Alles wat WISE beter weet dan Exact, als takenlijst. <b>WISE past zelf niets aan in Exact</b>: jij past het aan in Exact en tikt ✓ Gedaan. Na de volgende Exact-stand controleert WISE het; klopt het, dan verdwijnt de regel vanzelf. Klopt het nog niet, dan komt hij terug.</p>
 <div id="recht" class="recht" style="display:none">Deze lijst is voor wie in Exact mag werken (recht "Afboeken in Exact" of beheerder).</div>
 <div id="werk" style="display:none">
+<button type="button" class="knop blauw" id="nieuwart" style="width:100%;margin:0 0 12px">🆕 Nieuw artikel via foto of bon</button>
 <div class="tegels" id="tegels"></div>
 <div class="uitleg" id="hoe"></div>
 <div class="balk"><input id="q" type="search" autocomplete="off" placeholder="Zoek op code of omschrijving"><button type="button" class="knop" id="dl">📥 Download (Excel)</button><button type="button" class="knop" id="laad">↻</button></div>
@@ -73,6 +74,7 @@ const SOORT = {
   kostprijs: ['💶', 'Kostprijs', 'Artikel openen in Exact → kostprijs (standaard) invullen. Let op de eenheid: per stuk, per rol, per doos…'],
   artikelgroep: ['🗂️', 'Artikelgroep', 'Artikel openen in Exact → artikelgroep aanpassen. Alleen als je het eens bent met het voorstel; anders "Niet doen".'],
   todo: ['❓', 'TODO-artikels', 'Artikel met een TODO-code: geef het een echte code en naam, of zet het inactief als het niet meer gebruikt wordt.'],
+  nieuw: ['🆕', 'Nieuwe artikels', 'Exact → Voorraad → Artikelen → Nieuw. Neem de velden over (tik ⧉ om te kopiëren) en vul aan wat ontbreekt. Tik daarna ✓ Gedaan: het voorstel verdwijnt vanzelf zodra het artikel in Exact staat. Nieuwe voorstellen maak je met 🆕 Nieuw artikel via foto of bon.'],
   dubbel: ['👯', 'Mogelijke dubbels', 'Twee of meer artikels met exact dezelfde omschrijving. Kijk na of het echt hetzelfde is; zo ja, voorraad overzetten en één inactief zetten. Geen dubbel? "Niet doen".']
 };
 const VERVANG = ['locatie', 'barcode', 'kostprijs', 'artikelgroep'];
@@ -101,7 +103,8 @@ function teken() {
       : i.status === 'nog_niet' ? '<span class="chip c-rood">⚠️ afgevinkt door ' + esc(i.gedaan_door || '?') + ', maar Exact is nog niet aangepast</span>' : '';
     return '<div class="item' + (i.status === 'wacht' ? ' wacht' : '') + '"><input type="checkbox" data-k="' + esc(k) + '"' + (sel.has(k) ? ' checked' : '') + ' aria-label="Aanvinken">' +
       '<div><div class="cd">' + (tab === 'alles' ? '<span class="chip c-soort">' + s[0] + ' ' + esc(s[1]) + '</span> ' : '') + esc(i.code) + '</div><div class="nm">' + esc(i.omschrijving) + '</div>' +
-      '<div class="wijz"><span class="l">' + (VERVANG.includes(i.soort) ? 'Nu in Exact' : 'In Exact') + '</span><span class="' + (VERVANG.includes(i.soort) ? 'nu' : 'info') + '">' + esc(i.nu) + '</span><span class="l">' + (VERVANG.includes(i.soort) ? 'Wordt' : 'Te doen') + '</span><span class="wordt">' + esc(i.wordt) + (['barcode', 'kostprijs', 'locatie', 'leverancierscode'].includes(i.soort) ? '<button type="button" data-kopie="' + esc(k) + '">kopieer</button>' : '') + '</span></div>' +
+      (i.soort === 'nieuw' ? '<div class="wijz">' + String(i.wordt || '').split('\n').map(l => { const m = l.match(/^([^:]+):\s*(.*)$/) || [l, '', l]; return '<span class="l">' + esc(m[1]) + '</span><span class="wordt">' + esc(m[2]) + ' <button type="button" data-kv="' + esc(m[2]) + '">⧉</button></span>'; }).join('') + '</div>' :
+      '<div class="wijz"><span class="l">' + (VERVANG.includes(i.soort) ? 'Nu in Exact' : 'In Exact') + '</span><span class="' + (VERVANG.includes(i.soort) ? 'nu' : 'info') + '">' + esc(i.nu) + '</span><span class="l">' + (VERVANG.includes(i.soort) ? 'Wordt' : 'Te doen') + '</span><span class="wordt">' + esc(i.wordt) + (['barcode', 'kostprijs', 'locatie', 'leverancierscode'].includes(i.soort) ? '<button type="button" data-kopie="' + esc(k) + '">kopieer</button>' : '') + '</span></div>') +
       '<div class="uit">' + esc(i.uitleg) + '</div>' + st + '</div>' +
       '<div class="acties">' + (i.status === 'wacht' || i.status === 'nog_niet' ? '<button type="button" class="knop" data-a="open" data-k="' + esc(k) + '">↩︎ Terug open</button>' : '') +
       (i.status !== 'wacht' ? '<button type="button" class="knop ok" data-a="gedaan" data-k="' + esc(k) + '">✓ Gedaan</button><button type="button" class="knop" data-a="genegeerd" data-k="' + esc(k) + '">Niet doen</button>' : '') + '</div></div>';
@@ -139,11 +142,13 @@ $('alles').addEventListener('click', () => { const l = filter().slice(0, zicht).
 $('lijst').addEventListener('change', e => { const c = e.target.closest('input[type=checkbox][data-k]'); if (!c) return; c.checked ? sel.add(c.dataset.k) : sel.delete(c.dataset.k); balk(); });
 $('lijst').addEventListener('click', async e => {
   if (e.target.id === 'meer') { zicht += 150; teken(); return; }
+  const kv = e.target.closest('[data-kv]'); if (kv) { const w = kv.dataset.kv; try { await navigator.clipboard.writeText(w); toast('Gekopieerd: ' + w); } catch (er) { toast(w); } return; }
   const kp = e.target.closest('[data-kopie]'); if (kp) { const i = data.find(x => key(x) === kp.dataset.kopie); let w = String(i.wordt || ''); if (i.soort === 'kostprijs') w = (w.match(/[0-9][0-9.,]*/) || [w])[0]; if (i.soort === 'leverancierscode') w = w.replace(/^[^:]*:\s*/, ''); if (i.soort === 'locatie') w = w.split(' ')[0]; try { await navigator.clipboard.writeText(w); toast('Gekopieerd: ' + w); } catch (er) { toast(w); } return; }
   const b = e.target.closest('button[data-a]'); if (!b) return;
   b.disabled = true; await zet([b.dataset.k], b.dataset.a); b.disabled = false;
 });
 $('bGedaan').addEventListener('click', () => zet([...sel], 'gedaan'));
+$('nieuwart').addEventListener('click', () => window.wiseNieuwArtikel({ naKlaar: () => { tab = 'nieuw'; laad(); } }));
 $('bNiet').addEventListener('click', () => zet([...sel], 'genegeerd'));
 $('bWeg').addEventListener('click', () => { sel.clear(); teken(); });
 $('dl').addEventListener('click', () => {
@@ -157,6 +162,6 @@ $('dl').addEventListener('click', () => {
 });
 WISE.klaar().then(ik => { if (!(ik.mag_afboeken || ik.is_beheerder)) { $('recht').style.display = 'block'; return; } $('werk').style.display = 'block'; laad(); }).catch(e => toast(e.message));
 </script>
-<script src="nav.js?v=20261203j"></script>
+<script src="nav.js?v=20261203k"></script>
 </body>
 </html>

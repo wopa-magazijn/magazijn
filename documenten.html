@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261203j"></script>
+<script src="auth.js?v=20261203k"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -49,6 +49,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <main>
 <div class="kop"><b>Documenten</b><span>LEVERANCIERS</span></div>
 <p class="sub">Factuur, leverbon of artikellijst van een leverancier? Laad ze hier op of trek een foto. Ze komen in de juiste map en WISE leest ze 's nachts in om artikels beter te herkennen. Exact wordt niet aangeraakt.</p>
+<p class="sub" id="nieuwrij" hidden>Staat er iets op dat nog niet in Exact bestaat? <button type="button" id="nieuwart" style="font:inherit;font-weight:700;padding:8px 12px;border-radius:10px;border:0;background:#2a347c;color:#fff">🆕 Voorstel nieuw artikel</button></p>
 
 <div class="veld" style="display:none"><label for="who">Wie laadt op?</label>
 <input id="who" type="hidden"><b data-swift-naam style="color:var(--ink);user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</b></div>
@@ -181,7 +182,9 @@ $('stuur').addEventListener('click', async () => {
 });
 teken();
 }
+document.getElementById('nieuwart').addEventListener('click', () => window.wiseNieuwArtikel());
+if (window.WISE && WISE.klaar) WISE.klaar().then(ik => { if (window.wiseMagNieuw ? window.wiseMagNieuw(ik) : (ik.mag_uitgeven || ik.is_beheerder)) document.getElementById('nieuwrij').hidden = false; }).catch(() => {});
 </script>
-<script src="nav.js?v=20261203j"></script>
+<script src="nav.js?v=20261203k"></script>
 </body>
 </html>

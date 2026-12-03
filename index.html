@@ -87,7 +87,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px}
 @media (prefers-color-scheme: dark){.alrust{background:#1f2c14;color:#9ad46a}}
 .zkop{font-size:18px;margin:4px 0 8px;color:var(--mute,#5b6472)}
 </style>
-<script src="auth.js?v=20261203j"></script>
+<script src="auth.js?v=20261203k"></script>
 </head>
 <body>
 <main>
@@ -157,7 +157,7 @@ function render(d) {
       (metZ ? '<div class="meter" title="zekerheid ' + z + '%"><i style="width:' + z + '%"></i></div><div class="why">' + z + '% zeker · ' + esc(r.reden) + '</div>' : '<div class="why">' + esc(r.reden) + '</div>') +
       (magFoto && r.code ? '<a class="fotolink" href="fotos.html?q=' + encodeURIComponent(r.code) + '">🖼️ Foto\'s wijzigen</a>' : '') +
       '<button class="pick" data-i="' + i + '">' + (breed ? 'Kies' : 'Dit is het') + '</button></div>';
-  }).join('') + '<button class="none" id="none">Geen van deze</button>';
+  }).join('') + '<button class="none" id="none">Geen van deze</button>' + (window.wiseMagNieuw && window.WISE && window.wiseMagNieuw(WISE.ik()) ? '<button class="none" id="nieuwknop" type="button">🆕 Staat het niet in Exact? Foto of bon → voorstel om aan te maken</button>' : '');
   tekenAlle();
 }
 // 1/12: eerst snel in de database zoeken (geen n8n, geen AI). Pas als er niets gevonden wordt, of op vraag, zoekt de AI mee.
@@ -175,7 +175,7 @@ async function zoek(q) {
   render({ q, zoek_id: null, alle: lijst.length > 1 ? lijst : [], resultaten: lijst.slice(0, 5).map(r => Object.assign({ reden: r.reden || 'gevonden in Exact' }, r)) });
   $('res').insertAdjacentHTML('beforeend', '<button class="none" id="aiknop" type="button">🧠 Niet gevonden? Slimmer zoeken met AI</button>');
 }
-$('res').addEventListener('click', e => { if (e.target.id === 'aiknop') { e.stopPropagation(); zoekAI(last && last.q); } }, true);
+$('res').addEventListener('click', e => { if (e.target.id === 'aiknop') { e.stopPropagation(); zoekAI(last && last.q); } if (e.target.id === 'nieuwknop') { e.stopPropagation(); window.wiseNieuwArtikel(); } }, true);
 $('f').addEventListener('submit', e => { e.preventDefault(); lastFoto = null; $('gel').textContent = ''; zoek($('q').value); });
 async function kiesKlik(e) {
   const f = e.target.closest('button[data-f]');
@@ -337,6 +337,6 @@ $('foto').addEventListener('change', async () => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
 })();
 </script>
-<script src="nav.js?v=20261203j"></script>
+<script src="nav.js?v=20261203k"></script>
 </body>
 </html>

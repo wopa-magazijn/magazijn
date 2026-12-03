@@ -610,6 +610,101 @@ window.wiseWeg = (function () {
   return { kies, weg, terug, html, koppel };
 })();
 
+// 3/12: onbekend artikel → voorstel om aan te maken in Exact. Foto of bestand (leverbon, factuur, etiket) → AI leest
+// (n8n-flow "AI-zoeken, etiket lezen", modus nieuw) → WISE kijkt of het al bestaat → voorstel komt bij Exact voorstellen.
+// WISE schrijft niets in Exact: iemand maakt het artikel zelf aan; het voorstel verdwijnt vanzelf na de volgende Exact-stand.
+window.wiseMagNieuw = ik => !!(ik && (ik.is_beheerder || ik.mag_uitgeven || ik.mag_afboeken || ik.mag_inkoop || ik.mag_ontvangen));
+window.wiseNieuwArtikel = function (opt) {
+  opt = opt || {};
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const K = (() => { let k = ''; try { k = localStorage.getItem('wopa_k') || ''; } catch (x) {} if (k && k.length === 23 && !k.endsWith('_')) k += '_'; return k; })();
+  const o = document.createElement('div');
+  o.style.cssText = 'position:fixed;inset:0;z-index:130;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto';
+  const doos = 'background:light-dark(#fff,#1d2140);color:inherit;border-radius:18px;padding:16px;max-width:560px;width:100%;margin:auto 0;font:16px "Hanken Grotesk",system-ui,sans-serif';
+  const knop = 'padding:13px 14px;border-radius:12px;border:0;background:#2a347c;color:#fff;font:700 16px inherit;cursor:pointer';
+  const grijs = 'padding:12px 14px;border-radius:12px;border:1px solid #888;background:none;color:inherit;font:16px inherit;cursor:pointer';
+  document.body.appendChild(o);
+  const dicht = () => o.remove();
+  function start() {
+    o.innerHTML = '<div style="' + doos + '"><h3 style="margin:0 0 4px">🆕 Nieuw artikel voorstellen</h3>' +
+      '<p style="margin:0 0 12px;opacity:.85">Trek een foto van de leverbon, factuur, het etiket of de doos – of kies een bestand (foto of PDF). WISE leest het, kijkt of het al in Exact staat en stelt voor hoe je het aanmaakt. Exact zelf wordt niet aangepast.</p>' +
+      '<div style="display:grid;gap:8px"><button type="button" data-n="cam" style="' + knop + '">📷 Foto trekken</button><button type="button" data-n="file" style="' + knop + ';background:#4a5578">📄 Bestand kiezen</button><button type="button" data-n="weg" style="' + grijs + '">Annuleren</button></div>' +
+      '<input type="file" accept="image/*" capture="environment" data-i="cam" hidden><input type="file" accept="image/*,application/pdf" data-i="file" hidden></div>';
+  }
+  async function klein(f) {
+    if (f.type === 'application/pdf') { if (f.size > 6e6) throw new Error('PDF te groot (max 6 MB)'); return { b64: await new Promise((ok, nok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = nok; r.readAsDataURL(f); }), mime: 'application/pdf' }; }
+    const url = URL.createObjectURL(f);
+    try {
+      const img = await new Promise((ok, nok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = nok; i.src = url; });
+      const sc = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      return { b64: c.toDataURL('image/jpeg', 0.88).split(',')[1], mime: 'image/jpeg' };
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function lees(f) {
+    o.innerHTML = '<div style="' + doos + '"><h3 style="margin:0 0 8px">🧠 WISE leest het document…</h3><p style="margin:0;opacity:.85">Dit duurt meestal 10 à 40 seconden. Laat dit scherm open.</p></div>';
+    try {
+      const { b64, mime } = await klein(f);
+      let d;
+      if (window.__wiseNieuwMock) d = await window.__wiseNieuwMock(); else {
+        const r = await fetch('https://wopariemst1.app.n8n.cloud/webhook/magazijn-foto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: K, modus: 'nieuw', foto: b64, mime }) });
+        if (!r.ok) throw new Error('server gaf fout ' + r.status); d = await r.json();
+      }
+      if (!d.regels || !d.regels.length) throw new Error(d.fout || 'geen artikels herkend');
+      const c = await window.WISE.rpc('swift_nieuw_artikel_check', { p_regels: d.regels });
+      if (!c || !c.ok) throw new Error(c && c.reden === 'geen_recht' ? 'je hebt geen recht om artikels voor te stellen' : 'controle lukte niet');
+      // lijkt het op iets dat al in Exact staat (andere naam)? Dan tonen, zodat er geen dubbel artikel komt.
+      await Promise.all(c.regels.filter(x => !x.bestaat).map(async x => { try { const z = await window.WISE.rpc('swift_zoek', { p_q: String(x.omschrijving || '').slice(0, 80) }); x.lijkt = ((z && z.resultaten) || []).slice(0, 2); } catch (y) {} }));
+      toon(c.regels, d.gelezen || '');
+    } catch (x) {
+      o.innerHTML = '<div style="' + doos + '"><h3 style="margin:0 0 8px">Lukte niet</h3><p>' + e(x.message) + '</p><div style="display:grid;gap:8px"><button type="button" data-n="opnieuw" style="' + knop + '">Opnieuw</button><button type="button" data-n="weg" style="' + grijs + '">Sluiten</button></div></div>';
+    }
+  }
+  const VELD = [['code', 'Code'], ['omschrijving', 'Omschrijving'], ['artikelgroep', 'Artikelgroep'], ['eenheid', 'Eenheid'], ['kostprijs', 'Kostprijs (€)'], ['leverancier', 'Leverancier'], ['leverancierscode', 'Leverancierscode'], ['ean', 'Barcode (EAN)']];
+  let regels = [], gelezen = '';
+  function toon(r, g) {
+    regels = r; gelezen = g;
+    const n = r.filter(x => !x.bestaat && !x.al_voorgesteld).length;
+    o.innerHTML = '<div style="' + doos + '"><h3 style="margin:0 0 4px">🆕 ' + r.length + ' artikel(s) gelezen</h3>' + (g ? '<p style="margin:0 0 10px;opacity:.8">' + e(g) + '</p>' : '') +
+      '<p style="margin:0 0 10px;font-size:14px;opacity:.85">Kijk de voorstellen na en pas aan waar nodig. Aangevinkte regels komen bij <b>Exact voorstellen → 🆕 Nieuwe artikels</b>.</p>' +
+      r.map((x, i) => {
+        const al = x.bestaat ? '<div style="color:#2b8a3e;font-weight:700">✓ Bestaat al in Exact: ' + e(x.bestaat.code) + ' – ' + e(x.bestaat.omschrijving) + ' <span style="font-weight:400">(herkend op ' + e(x.bestaat.via) + ')</span></div>'
+          : x.al_voorgesteld ? '<div style="color:#b35c00;font-weight:700">Al voorgesteld als ' + e(x.al_voorgesteld.code) + ' door ' + e(x.al_voorgesteld.door || '?') + '</div>' : '';
+        const aan = !x.bestaat && !x.al_voorgesteld;
+        const lijkt = aan && x.lijkt && x.lijkt.length ? '<div style="font-size:14px;margin-top:6px;color:#b35c00">⚠️ Lijkt op: ' + x.lijkt.map(z => '<b>' + e(z.code) + '</b> ' + e(z.omschrijving)).join(' · ') + '. Is het hetzelfde? Vink dan uit.</div>' : '';
+        return '<div style="border:1px solid #8884;border-radius:14px;padding:10px 12px;margin:0 0 10px' + (aan ? '' : ';opacity:.7') + '">' +
+          '<label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" data-v="' + i + '"' + (aan ? ' checked' : ' disabled') + ' style="width:22px;height:22px">' + e(x.omschrijving) + (x.aantal ? ' <span style="font-weight:400;opacity:.7">× ' + e(x.aantal) + '</span>' : '') + '</label>' + al + lijkt +
+          (aan ? '<div style="display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin-top:8px;font-size:14px">' + VELD.map(v => '<span style="opacity:.75">' + v[1] + '</span><input data-r="' + i + '" data-k="' + v[0] + '" value="' + e(x[v[0]] ?? '') + '" style="padding:8px;border-radius:8px;border:1px solid #8886;font:15px inherit;min-width:0">').join('') + '</div>' +
+            (x.uitleg ? '<div style="font-size:13px;opacity:.75;margin-top:6px">🧠 ' + e(x.uitleg) + '</div>' : '') : '') + '</div>';
+      }).join('') +
+      '<div style="display:grid;gap:8px;position:sticky;bottom:0;background:inherit;padding-top:6px"><button type="button" data-n="bewaar" style="' + knop + '"' + (n ? '' : ' disabled') + '>Voorstellen (' + n + ')</button><button type="button" data-n="weg" style="' + grijs + '">' + (n ? 'Annuleren' : 'Sluiten') + '</button></div></div>';
+  }
+  async function bewaar(b) {
+    const kies = [...o.querySelectorAll('input[data-v]:checked')].map(c => +c.dataset.v);
+    if (!kies.length) { alert('Vink minstens één artikel aan.'); return; }
+    const uit = kies.map(i => { const x = Object.assign({}, regels[i]); o.querySelectorAll('input[data-r="' + i + '"]').forEach(inp => { x[inp.dataset.k] = inp.value.trim() || null; }); if (x.kostprijs != null) x.kostprijs = String(x.kostprijs).replace(',', '.'); delete x.bestaat; delete x.al_voorgesteld; return x; });
+    if (uit.some(x => !x.code || !x.omschrijving)) { alert('Elke aangevinkte regel heeft een code en een omschrijving nodig.'); return; }
+    b.disabled = true;
+    try {
+      const d = await window.WISE.rpc('swift_nieuw_artikel_bewaar', { p_regels: uit, p_gelezen: gelezen || null, p_aanvraag_regel: opt.aanvraagRegel || null });
+      if (!d || !d.ok) throw new Error('bewaren lukte niet');
+      o.innerHTML = '<div style="' + doos + '"><h3 style="margin:0 0 8px">✓ ' + d.aantal + ' voorstel(len) klaar</h3><p>Ze staan bij <b>Exact voorstellen → 🆕 Nieuwe artikels</b>. Wie Exact bijhoudt, maakt ze daar aan.' + (d.overgeslagen ? ' ' + d.overgeslagen + ' regel(s) overgeslagen: bestaan al of zijn al voorgesteld.' : '') + '</p><button type="button" data-n="weg" style="' + knop + ';width:100%">OK</button></div>';
+      if (opt.naKlaar) opt.naKlaar(d);
+    } catch (x) { alert('Niet gelukt: ' + x.message); b.disabled = false; }
+  }
+  o.addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-n]'); if (!b) { if (ev.target === o && !o.querySelector('[data-n="bewaar"]')) dicht(); return; }
+    const n = b.dataset.n;
+    if (n === 'weg') dicht(); else if (n === 'opnieuw') start(); else if (n === 'bewaar') bewaar(b);
+    else o.querySelector('input[data-i="' + n + '"]').click();
+  });
+  o.addEventListener('change', ev => {
+    const i = ev.target.closest('input[data-i]'); if (i && i.files && i.files[0]) { lees(i.files[0]); return; }
+    const v = ev.target.closest('input[data-v]'); if (v) { const k = o.querySelector('[data-n="bewaar"]'); const n = o.querySelectorAll('input[data-v]:checked').length; k.textContent = 'Voorstellen (' + n + ')'; k.disabled = !n; }
+  });
+  start();
+};
+
 // 1/12: locatie ingeven voor een artikel zonder locatie in Exact. Komt meteen in WISE en op de lijst "Te boeken" → "Locaties in Exact zetten".
 // Kardex = K + lade (2 cijfers) + rij (2 cijfers), rek = letter + 3 cijfers (bv. A211). Geeft {locatie, tekst} terug of null.
 window.wiseLocatie = function (art) {
@@ -719,8 +814,8 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
     'telling.html': ['🔢 Voorraad tellen', 'Scan of zoek een artikel en typ hoeveel er echt ligt.', 'Verschillen met Exact zie je meteen. De telbon komt bij Te boeken.', 'Een verschil kan ook komen door iets dat sinds de telling uitgeboekt werd in Exact.'],
     'teboeken.html': ['📋 Te boeken in Exact', 'Hier staat alles wat nog in Exact Online moet: uitgiftes, retours, tellingen en ontvangsten.', 'Tik 📋 Kopieer, boek het in Exact en tik daarna ✓ zodat de bonnen op slot gaan.', 'WISE past Exact zelf nooit aan: dat doe jij.'],
     'inkoop.html': ['🛒 Inkoop', 'Bestelverzoeken van collega\'s en wat er onder het minimum zit, per leverancier.', 'Maak een inkoopbon, druk hem af of kopieer hem naar Exact.'],
-    'exact.html': ['🔗 Exact verbeteren', 'Alles wat WISE beter weet dan Exact, als takenlijst (bv. een betere omschrijving of locatie).', 'Pas het zelf aan in Exact en vink het af. WISE schrijft zelf niets in Exact.'],
-    'documenten.html': ['📄 Documenten', 'Factuur, leverbon of artikellijst van een leverancier? Laad ze op of trek een foto.', 'Ze komen in de juiste map en WISE leest ze \'s nachts in om artikels beter te herkennen.'],
+    'exact.html': ['🔗 Exact verbeteren', 'Alles wat WISE beter weet dan Exact, als takenlijst (bv. een betere omschrijving of locatie).', 'Pas het zelf aan in Exact en vink het af. WISE schrijft zelf niets in Exact.', 'Staat een artikel nog niet in Exact? Tik 🆕 Nieuw artikel via foto of bon: WISE leest de bon en stelt code, omschrijving, groep, prijs en leverancier voor. Jij maakt het aan in Exact; het voorstel verdwijnt vanzelf.'],
+    'documenten.html': ['📄 Documenten', 'Factuur, leverbon of artikellijst van een leverancier? Laad ze op of trek een foto.', 'Ze komen in de juiste map en WISE leest ze \'s nachts in om artikels beter te herkennen.', 'Iets dat nog niet in Exact staat? Tik 🆕 Voorstel nieuw artikel: het komt bij Exact voorstellen.'],
     'werklijst.html': ['📝 Werklijst', 'Wat nog nagekeken moet worden: categorieën, productfoto\'s en andere voorstellen.', 'Open een groep, haal het vinkje weg bij wat niet klopt en bevestig. In Exact verandert niets.'],
     'ronde.html': ['🧠 Fotoronde', 'Loop door het magazijn en trek foto\'s van etiketten, zoveel je wil (ook zonder netwerk).', 'Daarna tik je per foto het juiste artikel aan.'],
     'scanronde.html': ['📷 Barcodes scannen', 'Scan de barcode op een artikel en koppel ze aan het juiste artikel. Daarna vindt iedereen het met de camera.'],
