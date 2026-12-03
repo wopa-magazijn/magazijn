@@ -82,6 +82,25 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
     return o;
   }
   function toonLogin(msg) { const o = scherm(); o.classList.remove('h'); const ff = o.querySelector('.f'); ff.className = 'f'; ff.textContent = msg || ''; o.style.display = 'flex'; setTimeout(() => { const i = o.querySelector('input'); if (i) i.focus(); }, 50); }
+  // 3/12: zoekresultaten krijgen hun goedgekeurde productfoto (de databank geeft het pad, de foto-opslag een tijdelijke link)
+  const FOTO = {};
+  async function metFotos(d) {
+    try {
+      const alle = [].concat(d.resultaten || [], d.buiten_profiel || []).filter(r => r && r.exact_id && !r.foto);
+      const nodig = [...new Set(alle.map(r => r.exact_id))].filter(id => !(id in FOTO)).slice(0, 60);
+      if (nodig.length) {
+        const pad = await rpcRuw('swift_hoofdfotos', { p_ids: nodig }) || {};
+        nodig.forEach(id => { FOTO[id] = null; });
+        const paden = Object.values(pad);
+        if (paden.length) {
+          const { data } = await sb.storage.from('artikel-fotos').createSignedUrls(paden, 6 * 3600);
+          const url = {}; (data || []).forEach(x => { if (x && x.signedUrl && !x.error) url[x.path] = x.signedUrl; });
+          Object.keys(pad).forEach(id => { FOTO[id] = url[pad[id]] || null; });
+        }
+      }
+      alle.forEach(r => { if (FOTO[r.exact_id]) r.foto = FOTO[r.exact_id]; });
+    } catch (e) { /* zonder foto gewoon verder */ }
+  }
   async function rpcRuw(fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; }
   function toonNaam() { document.querySelectorAll('[data-swift-naam]').forEach(el => el.textContent = ik ? ik.naam : ''); document.dispatchEvent(new CustomEvent('swift-ik', { detail: ik })); if (ik) kZorg(); }
   // Oude n8n-pagina's (werklijst, fotos, ronde, ...) hebben de team-code nodig. Ingelogd? Dan haalt WISE die zelf op,
@@ -127,7 +146,7 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
     client: () => sb,
     async rpc(fn, args) {
       await klaar();
-      try { return await rpcRuw(fn, args); }
+      try { const d = await rpcRuw(fn, args); if (fn === 'swift_zoek' && d) await metFotos(d); return d; }
       catch (e) { if (/JWT|token|geen toegang/i.test(e.message)) { ik = null; klaarBelofte = null; toonLogin('Je sessie is verlopen. Meld je opnieuw aan.'); } throw e; }
     },
     async afmelden() { try { await klaar(); await sb.auth.signOut(); } catch (e) {} ik = null; klaarBelofte = null; try { localStorage.removeItem('wopa_k'); sessionStorage.removeItem('wopa_k_herlaad'); } catch (e) {} toonNaam(); toonLogin('Je bent afgemeld.'); }
