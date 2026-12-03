@@ -221,3 +221,8 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - Standaard: Telling → A4, Uitgifte en Aanvragen → ticket (80 mm). Inkoop is altijd A4 (lijst per leverancier, geen keuze).
 - Telbon: kolommen Artikel · Exact · Geteld · Verschil (verschil grijs gemarkeerd), samenvatting "N artikels · X met verschil". Op ticket staat "Exact: x" onder het artikel.
 - In het afdrukvenster van de browser: kies de juiste printer (ticketprinter of A4-printer). Marges/kop- en voettekst van de browser uitzetten geeft het mooiste resultaat.
+
+## Dubbele bonnen voorkomen (3/12)
+- `swift_uitgifte_bewaar(..., p_toch boolean default false)`: bewaart dezelfde persoon binnen 60 minuten een telling of uitgifte met exact dezelfde artikels en aantallen (en dezelfde technieker), dan komt `{ok:false, reden:'dubbel', nr}` terug.
+- Telling en Uitgifte vragen dan: "al bewaard als bon #X – toch nog eens bewaren?". Ja = nieuwe bon (`p_toch: true`, staat in het logboek), Annuleren = niets bewaard, bon #X opnieuw afdrukken kan onderaan.
+- 3/12: telbon 7 was een kopie van 6 en is verwijderd (logboek); de nummering loopt verder vanaf 7.
