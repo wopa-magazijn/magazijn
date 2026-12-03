@@ -29,15 +29,15 @@ LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wopa-logo-zw.pn
 
 
 def lees_conf():
-    c = {'sleutel': '', 'printer': '', 'poort': '9100', 'breedte': '80', 'logo': 'ja', 'interval': '3'}
+    c = {'sleutel': '', 'printer': 'usb', 'poort': '9100', 'breedte': '80', 'logo': 'ja', 'snijden': 'ja', 'tekens': 'cp858', 'interval': '3'}
     with open(CONF, encoding='utf-8') as f:
         for regel in f:
             regel = regel.strip()
             if regel and not regel.startswith('#') and '=' in regel:
                 k, v = regel.split('=', 1)
                 c[k.strip()] = v.strip()
-    if len(c['sleutel']) < 20 or not c['printer']:
-        sys.exit('Configuratie onvolledig in ' + CONF + ' (sleutel en printer nodig).')
+    if len(c['sleutel']) < 20:
+        sys.exit('Configuratie onvolledig in ' + CONF + ' (printstation-sleutel nodig).')
     return c
 
 
@@ -50,11 +50,20 @@ def rpc(fn, args):
 
 # ---------------- ESC/POS ----------------
 ESC, GS = b'\x1b', b'\x1d'
-INIT = ESC + b'@' + ESC + b't\x13'          # reset + tekentabel PC858 (met €)
+# tekentabel: in WISE in te stellen (Beheer → Bonprinter); standaard PC858 (met €)
+CODEPAGES = {'cp858': 19, 'cp850': 2, 'cp437': 0, 'ascii': 0}
+CP = 'cp858'
+SNIJDEN = True
+
+
+def init():
+    return ESC + b'@' + ESC + b't' + bytes([CODEPAGES.get(CP, 19)])
 VET, NIETVET = ESC + b'E\x01', ESC + b'E\x00'
 GROOT, KLEIN, MIDDEL = GS + b'!\x11', GS + b'!\x00', GS + b'!\x01'
 LINKS, MIDDEN, RECHTS = ESC + b'a\x00', ESC + b'a\x01', ESC + b'a\x02'
-SNIJ = GS + b'V\x42\x03'                    # papier iets doorvoeren en gedeeltelijk afsnijden
+def snij():
+    # papier iets doorvoeren en gedeeltelijk afsnijden (of enkel doorvoeren als de printer geen mes heeft)
+    return GS + b'V\x42\x03' if SNIJDEN else b'\n\n\n\n'
 
 
 VERVANG = (('·', '-'), ('•', '-'), ('–', '-'), ('—', '-'), ('‘', "'"), ('’', "'"), ('“', '"'), ('”', '"'), ('☐', '[ ]'), ('✓', 'v'), ('✅', 'v'), ('↔', '<>'))
@@ -71,16 +80,17 @@ def tekst(t):
     t = norm(t)
     for a, b in (('·', '-'), ('•', '-'), ('–', '-'), ('—', '-'), ('‘', "'"), ('’', "'"), ('“', '"'), ('”', '"'), ('☐', '[ ]'), ('✓', 'v'), ('✅', 'v'), ('↔', '<>')):
         t = t.replace(a, b)
+    cp = 'ascii' if CP == 'ascii' else CP
     try:
-        return t.encode('cp858')
+        return t.encode(cp)
     except UnicodeEncodeError:
         uit = b''
         for ch in t:
             try:
-                uit += ch.encode('cp858')
+                uit += ch.encode(cp)
             except UnicodeEncodeError:
                 n = unicodedata.normalize('NFD', ch)[0]
-                uit += n.encode('cp858', 'replace') if n.isascii() else b'?'
+                uit += n.encode(cp, 'replace') if n.isascii() else b'?'
         return uit
 
 
@@ -134,7 +144,7 @@ def bon_bestelling(o, w, logo):
     labels = {1: [''], 2: ['MAGAZIJN', 'TECHNIEKER'], 3: ['MAGAZIJN', 'TECHNIEKER', 'EXTRA']}[k]
     uit = b''
     for lab in labels:
-        b = INIT + (logo if logo else b'')
+        b = init() + (logo if logo else b'')
         b += MIDDEN + VET + tekst('BESTELBON') + b'\n' + GROOT + tekst('#' + str(a.get('nr') or (o.get('inhoud') or {}).get('nr') or '?')) + b'\n' + KLEIN + NIETVET
         if lab:
             b += tekst('[ ' + lab + ' ]') + b'\n'
@@ -161,7 +171,7 @@ def bon_bestelling(o, w, logo):
                 for t in knip(r['opmerking'], w - 11):
                     b += tekst(' ' * 11 + t) + b'\n'
         b += tekst('-' * w) + b'\n' + tekst(str(len(regels)) + ' regel(s) - afgedrukt ' + datetime.now().strftime('%d/%m %H:%M')) + b'\n'
-        b += MIDDEN + tekst('WOPA - Biesenakkers 15 - 3770 Riemst') + b'\n' + LINKS + b'\n\n' + SNIJ
+        b += MIDDEN + tekst('WOPA - Biesenakkers 15 - 3770 Riemst') + b'\n' + LINKS + b'\n\n' + snij()
         uit += b
     return uit
 
@@ -169,7 +179,7 @@ def bon_bestelling(o, w, logo):
 def bon_los(o, w, logo):
     """Losse bon uit WISE (uitgifte, telbon, …) met de opbouw van bon.js (WISEBON.bonJson)."""
     j = o.get('inhoud') or {}
-    b = INIT + (logo if logo else b'')
+    b = init() + (logo if logo else b'')
     b += MIDDEN + VET + MIDDEL + tekst(j.get('titel') or 'BON') + b'\n' + KLEIN + GROOT + tekst(j.get('nr') or '') + b'\n' + KLEIN + NIETVET
     b += tekst(j.get('tijd') or '') + b'\n' + LINKS + tekst('=' * w) + b'\n'
     for r in j.get('info') or []:
@@ -201,7 +211,7 @@ def bon_los(o, w, logo):
     b += b'\n' + MIDDEN
     for t in knip(j.get('voet') or 'WOPA - Biesenakkers 15 - 3770 Riemst', w):
         b += tekst(t) + b'\n'
-    return b + LINKS + b'\n\n' + SNIJ
+    return b + LINKS + b'\n\n' + snij()
 
 
 def usb_pad(c):
@@ -228,16 +238,45 @@ def printer_bereikbaar(c):
         return False
 
 
+def pas_toe(c, p):
+    """Instellingen uit WISE (Beheer → Bonprinter) overnemen. Geeft True terug als er iets veranderde."""
+    global CP, SNIJDEN
+    if not isinstance(p, dict):
+        return False
+    nieuw = dict(c)
+    if p.get('aansluiting') == 'usb':
+        nieuw['printer'] = 'usb'
+    elif p.get('aansluiting') == 'netwerk' and p.get('ip'):
+        nieuw['printer'] = str(p['ip'])
+    nieuw['poort'] = str(p.get('poort') or c.get('poort') or 9100)
+    nieuw['breedte'] = '58' if str(p.get('breedte')) == '58' else '80'
+    nieuw['logo'] = 'nee' if p.get('logo') == 'nee' else 'ja'
+    nieuw['snijden'] = 'nee' if p.get('snijden') == 'nee' else 'ja'
+    nieuw['tekens'] = p.get('tekens') if p.get('tekens') in CODEPAGES else 'cp858'
+    veranderd = any(nieuw.get(k) != c.get(k) for k in ('printer', 'poort', 'breedte', 'logo', 'snijden', 'tekens'))
+    c.update(nieuw)
+    CP = c['tekens']
+    SNIJDEN = c['snijden'] == 'ja'
+    return veranderd
+
+
 def log(*a):
     print(datetime.now().strftime('%d/%m %H:%M:%S'), *a, flush=True)
 
 
 def main():
     c = lees_conf()
-    w = 32 if c['breedte'] == '58' else 48
-    logo = logo_bytes(384 if c['breedte'] == '58' else 576) if c.get('logo', 'ja') == 'ja' else b''
     interval = max(2, int(c.get('interval') or 3))
-    log('WISE printstation gestart, printer', c['printer'] + ':' + c['poort'], 'breedte', c['breedte'], 'mm')
+
+    def opmaak():
+        return (32 if c['breedte'] == '58' else 48), (logo_bytes(384 if c['breedte'] == '58' else 576) if c.get('logo', 'ja') == 'ja' else b'')
+    # eerst de instellingen uit WISE ophalen (de printer zelf stel je in WISE in, niet op dit kastje)
+    try:
+        pas_toe(c, (rpc('swift_ps_hartslag', {'p_sleutel': c['sleutel'], 'p_status': 'ok'}) or {}).get('printer'))
+    except Exception as e:
+        log('Instellingen uit WISE nog niet opgehaald:', e)
+    w, logo = opmaak()
+    log('WISE printstation gestart, printer', c['printer'] + ('' if c['printer'] == 'usb' else ':' + c['poort']), 'breedte', c['breedte'], 'mm')
     probleem_was = None
     fouten = 0
     while True:
@@ -246,7 +285,10 @@ def main():
                 if probleem_was != 'printer uit / geen verbinding':
                     log('Printer niet bereikbaar')
                 probleem_was = 'printer uit / geen verbinding'
-                rpc('swift_ps_hartslag', {'p_sleutel': c['sleutel'], 'p_status': probleem_was})
+                h = rpc('swift_ps_hartslag', {'p_sleutel': c['sleutel'], 'p_status': probleem_was}) or {}
+                if pas_toe(c, h.get('printer')):
+                    w, logo = opmaak()
+                    log('Nieuwe printerinstellingen uit WISE:', c['printer'], c['breedte'], 'mm')
                 time.sleep(15)
                 continue
             if probleem_was:
@@ -258,6 +300,9 @@ def main():
                 time.sleep(60)
                 continue
             fouten = 0
+            if pas_toe(c, r.get('printer')):
+                w, logo = opmaak()
+                log('Nieuwe printerinstellingen uit WISE:', c['printer'], c['breedte'], 'mm')
             for o in r.get('opdrachten') or []:
                 try:
                     data = bon_los(o, w, logo) if o.get('soort') == 'bon' else bon_bestelling(o, w, logo)
@@ -279,8 +324,12 @@ def main():
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'test':
         c = lees_conf()
+        try:
+            pas_toe(c, (rpc('swift_ps_hartslag', {'p_sleutel': c['sleutel'], 'p_status': 'ok'}) or {}).get('printer'))
+        except Exception as e:
+            print('Instellingen uit WISE niet opgehaald (', e, ') – lokale instellingen gebruikt')
         w = 32 if c['breedte'] == '58' else 48
-        logo = logo_bytes(384 if c['breedte'] == '58' else 576)
+        logo = logo_bytes(384 if c['breedte'] == '58' else 576) if c.get('logo', 'ja') == 'ja' else b''
         testbon = {'soort': 'bon', 'inhoud': {'titel': 'TESTBON', 'nr': 'Nr. 0', 'tijd': datetime.now().strftime('%d/%m/%Y %H:%M'),
                    'info': [['Printer', c['printer']], ['Rol', c['breedte'] + ' mm']], 'kolommen': ['Aantal', 'Artikel'],
                    'regels': [['12', 'ABCDEFGHIJ-1234567890\nStaat deze regel volledig op het papier?'], ['1', 'é ë ç € ½\nSpeciale tekens']],

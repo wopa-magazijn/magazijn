@@ -53,7 +53,8 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .keuze{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px;align-items:center}
 @media(max-width:480px){.keuze{grid-template-columns:minmax(0,1fr)}}
 .keuze span{font-size:13px;color:var(--mute);font-weight:700}
-.keuze select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:42px;width:100%}
+.keuze select,.prtf .keuze input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:42px;width:100%}
+.prtf{display:grid;gap:8px}
 .knop2{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:42px;cursor:pointer;padding:0 12px}
 .inst{padding:8px 4px 4px;display:grid;gap:8px}
 .sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);font-size:15px}
@@ -68,7 +69,7 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .svr{width:100%;border-collapse:collapse;font-size:14px}.svr th,.svr td{padding:5px 6px;border-bottom:1px solid var(--line,#e3e6ea);text-align:right}.svr th:first-child,.svr td:first-child{text-align:left}
 .mrk{border:1px solid var(--line,#e3e6ec);border-radius:12px;padding:10px 12px;margin:8px 0}.mrk.hoog{border-color:#e8590c;background:rgba(232,89,12,.06)}.mrk h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.mrk .f{font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bg,#f3f4f7)}.mrk.hoog .f{background:#e8590c;color:#fff}.mrg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:4px 12px;font-size:14px}.mrg b{display:block;font-size:17px}.mrk .tp{font-size:13px;margin-top:6px;color:var(--mute,#5b6472)}.mrw{font-size:13px;margin-top:4px}.mrb{font-size:14px;border-bottom:1px solid var(--line,#e3e6ec);padding:6px 0}
 </style>
-<script src="auth.js?v=20261202x"></script>
+<script src="auth.js?v=20261202y"></script>
 </head>
 <body>
 <main>
@@ -81,6 +82,7 @@ Aanmelden kan pas als de persoon in Supabase als gebruiker bestaat, met hetzelfd
 <div id="groepen"></div>
 <details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="tgroep"><summary>📺 Toestellen (tv-schermen)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="tst"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="pgroep"><summary>🖨️ Bonprinter<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="prt"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="sgroep"><summary>🛡️ Anti-speelvogel<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sv"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="mrgroep"><summary>📊 Maandrapport per technieker<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><label class="keuze"><span>Maand</span><select id="mr-m"></select></label><div id="mr"><p class="sub">Laden…</p></div></div></details>
 <details class="groep" id="rgroep"><summary>👥 Rechten per groep<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
@@ -350,6 +352,38 @@ $('tst').addEventListener('click', async e => {
   if (!confirm('Dit scherm intrekken? Het toont daarna niets meer (je kan een nieuw scherm toevoegen).')) return;
   try { const r = await WISE.rpc('wise_toestel_intrekken', { p_id: +b.dataset.tstUit }); if (!r.ok) throw new Error(r.reden); toast('Ingetrokken.'); laadTst(); } catch (er) { toast('Lukte niet: ' + er.message); }
 });
+// 3/12: de bonprinter stel je hier in (niet op het kastje): andere printer gekocht → hier aanpassen, het kastje neemt het binnen enkele seconden over.
+async function laadPrt() {
+  try {
+    const r = await WISE.rpc('wise_printer_lees'); if (!r.ok) throw new Error(r.reden);
+    const c = r.conf || {};
+    const opt = (v, l, cur) => '<option value="' + v + '"' + (String(cur) === v ? ' selected' : '') + '>' + l + '</option>';
+    $('prt').innerHTML = '<p class="sub" style="margin:0 0 8px">' + (r.online ? '🟢 Printstation online' + (r.status && r.status !== 'ok' ? ' – ⚠️ ' + esc(r.status) : '') : '⚪ Printstation niet online' + (r.gezien ? ' (laatst ' + esc(r.gezien) + ')' : ' (nog nooit gezien)')) + '. Andere printer? Pas het hier aan; het kastje neemt het binnen enkele seconden over.</p>' +
+      '<form id="prt-f" class="prtf">' +
+      '<label class="keuze"><span>Merk / model</span><input name="model" maxlength="60" placeholder="bv. Unykach POS5" value="' + esc(c.model || '') + '"></label>' +
+      '<label class="keuze"><span>Aansluiting</span><select name="aansluiting">' + opt('usb', 'USB-kabel aan het kastje', c.aansluiting) + opt('netwerk', 'Netwerk (IP-adres)', c.aansluiting) + '</select></label>' +
+      '<label class="keuze" data-net><span>IP-adres printer</span><input name="ip" inputmode="decimal" placeholder="192.168.1.87" value="' + esc(c.ip || '') + '"></label>' +
+      '<label class="keuze" data-net><span>Poort</span><input name="poort" inputmode="numeric" value="' + esc(c.poort || 9100) + '"></label>' +
+      '<label class="keuze"><span>Papierbreedte</span><select name="breedte">' + opt('80', '80 mm', c.breedte) + opt('58', '58 mm', c.breedte) + '</select></label>' +
+      '<label class="keuze"><span>WOPA-logo bovenaan</span><select name="logo">' + opt('ja', 'ja', c.logo) + opt('nee', 'nee', c.logo) + '</select></label>' +
+      '<label class="keuze"><span>Automatisch afsnijden</span><select name="snijden">' + opt('ja', 'ja (printer met mes)', c.snijden) + opt('nee', 'nee (afscheuren)', c.snijden) + '</select></label>' +
+      '<label class="keuze"><span>Tekenset</span><select name="tekens">' + opt('cp858', 'PC858 (met €, standaard)', c.tekens) + opt('cp850', 'PC850', c.tekens) + opt('cp437', 'PC437', c.tekens) + opt('ascii', 'enkel gewone letters', c.tekens) + '</select></label>' +
+      '<div class="slnieuw" style="grid-template-columns:1fr 1fr"><button class="knop2">💾 Bewaren</button><button type="button" class="knop2" id="prt-test">🧪 Testbon</button></div></form>' +
+      '<p class="sub" style="margin:6px 0 0">Rare tekens (é, €) op de bon? Probeer een andere tekenset. Een nieuw kastje koppelen: ⚙️ Instellingen magazijn → 🖨️ Printstation koppelen.</p>';
+    const net = () => $('prt').querySelectorAll('[data-net]').forEach(x => { x.style.display = $('prt-f').aansluiting.value === 'netwerk' ? '' : 'none'; });
+    $('prt-f').aansluiting.addEventListener('change', net); net();
+  } catch (e) { $('prt').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('pgroep').addEventListener('toggle', () => { if ($('pgroep').open) laadPrt(); });
+$('prt').addEventListener('submit', async e => {
+  if (e.target.id !== 'prt-f') return; e.preventDefault();
+  const f = e.target, conf = { model: f.model.value.trim(), aansluiting: f.aansluiting.value, ip: f.ip.value.trim(), poort: f.poort.value.trim() || '9100', breedte: f.breedte.value, logo: f.logo.value, snijden: f.snijden.value, tekens: f.tekens.value };
+  try { const r = await WISE.rpc('wise_printer_zet', { p_conf: conf }); if (!r.ok) throw new Error(r.reden); toast('Bewaard. Het kastje neemt het binnen enkele seconden over.'); laadPrt(); } catch (er) { toast('Niet bewaard: ' + er.message); }
+});
+$('prt').addEventListener('click', async e => {
+  if (e.target.id !== 'prt-test') return;
+  try { const r = await WISE.rpc('wise_printer_test'); if (!r.ok) throw new Error(r.reden); toast('🧪 Testbon naar de bonprinter gestuurd.'); } catch (er) { toast('Lukte niet: ' + er.message); }
+});
 $('sgroep').addEventListener('toggle', () => { if ($('sgroep').open) laadSv(); });
 $('sv').addEventListener('change', async e => {
   const k = e.target.dataset.sv; if (!k) return;
@@ -369,6 +403,6 @@ $('sv').addEventListener('click', async e => {
 laad();
 }
 </script>
-<script src="nav.js?v=20261202x"></script>
+<script src="nav.js?v=20261202y"></script>
 </body>
 </html>

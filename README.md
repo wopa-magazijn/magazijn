@@ -253,3 +253,9 @@ Laatst bijgewerkt: 1/12/2026 (avond).
 - `kastje/wise_printer.py` (USB of netwerk): haalt bonnen op met `swift_ps_ophalen` (printstation-sleutel uit /etc/wise/printstation.conf, 640 root:wise) en drukt rechtstreeks af via ESC/POS op poort 9100 (tekentabel PC858, WOPA-logo, gedeeltelijk afsnijden). Printer onbereikbaar → hartslag "printer uit / geen verbinding" (team krijgt melding). `python3 wise_printer.py test` = testbon.
 - Geen geheimen in de repo: sleutels en codes worden bij de installatie gevraagd.
 - SQL: `toestel_AD`, `bonprint_AE` (privé map).
+
+## Bonprinter instellen in WISE (3/12)
+- Beheer → 🖨️ Bonprinter: merk/model, aansluiting (USB aan het kastje of netwerk met IP + poort), papierbreedte 80/58, WOPA-logo, automatisch afsnijden, tekenset (PC858/PC850/PC437/ascii), 🧪 Testbon. Status online/laatst gezien.
+- Opslag: `wise_instelling.printer_conf` (JSON). `wise_printer_zet` (beheerders) aanvaardt enkel IP-adressen uit het eigen netwerk (10.x, 172.16–31.x, 192.168.x). `wise_printer_test` zet een testbon in de wachtrij.
+- `swift_ps_ophalen` en `swift_ps_hartslag` geven de instellingen mee (`printer`); `kastje/wise_printer.py` past ze meteen toe. Op het kastje staat enkel de printstation-sleutel. Andere printer = enkel in WISE aanpassen.
+- `kastje/install-pi.sh`: Raspberry Pi (3B+/4/5, Pi OS Bookworm met bureaublad) als kastje: WISE-tv + printerdienst; Bluetooth uit; strengere systemd-sandbox. SQL: `printer_AF`.

@@ -29,18 +29,14 @@ read -r -p "Kies 1 of 2: " ROL
 case "$ROL" in 1) ROL=wise ;; 2) ROL=monitoring ;; *) echo "Kies 1 of 2."; exit 1 ;; esac
 read -r -p "Naam van dit kastje [wise-$ROL]: " NAAM; NAAM="${NAAM:-wise-$ROL}"
 
-URL=""; PSLEUTEL=""; PRINTER=""; BREEDTE="80"
+URL=""; PSLEUTEL=""
 if [ "$ROL" = "wise" ]; then
   read -r -p "Link van het tv-scherm (WISE → Beheer → 📺 Toestellen → Scherm toevoegen): " TVLINK
   TVCODE="${TVLINK##*#c=}"; [ ${#TVCODE} -ge 24 ] || { echo "Dat lijkt geen geldige schermlink."; exit 1; }
   URL="$BASIS/tv.html#c=$TVCODE"
   read -r -p "Printstation-link (WISE → Beheer → Instellingen → printstation, leeg = nog geen printer): " PSLINK
   PSLEUTEL="${PSLINK##*#k=}"
-  if [ -n "$PSLEUTEL" ]; then
-    read -r -p "Printer via USB of via netwerk? (usb/netwerk) [usb]: " AANSL; AANSL="${AANSL:-usb}"
-    if [ "$AANSL" = "netwerk" ]; then read -r -p "IP-adres van de printer (staat op het testblad): " PRINTER; else PRINTER="usb"; fi
-    read -r -p "Papierbreedte 80 of 58 mm [80]: " BREEDTE; BREEDTE="${BREEDTE:-80}"
-  fi
+  # de printer zelf (USB/netwerk, IP, breedte, logo, mes, tekenset) stel je in WISE in: Beheer → 🖨️ Bonprinter
 else
   read -r -p "Webadres van het monitoringscherm (magazijnversie): " URL
   [ -n "$URL" ] || { echo "Een webadres is nodig."; exit 1; }
@@ -94,24 +90,18 @@ if [ -n "$PSLEUTEL" ]; then
   umask 077
   cat > /etc/wise/printstation.conf <<EOF
 # WISE printstation – niet delen. Nieuwe sleutel? WISE → Beheer → printstation, en hier vervangen.
+# De printer zelf stel je in WISE in: Beheer → Bonprinter.
 sleutel=$PSLEUTEL
-printer=$PRINTER
-poort=9100
 usb_pad=/dev/usb/lp0
-breedte=$BREEDTE
-logo=ja
 interval=3
 EOF
   umask 022
   chown root:wise /etc/wise/printstation.conf; chmod 640 /etc/wise/printstation.conf
-  if [ "$PRINTER" = "usb" ]; then
-    echo usblp > /etc/modules-load.d/usblp.conf; modprobe usblp 2>/dev/null || true
-    TOEGANG="SupplementaryGroups=lp
-DeviceAllow=char-usb_device rw
+  echo usblp > /etc/modules-load.d/usblp.conf; modprobe usblp 2>/dev/null || true
+  TOEGANG="SupplementaryGroups=lp
+DevicePolicy=closed
+DeviceAllow=char-usb rw
 DeviceAllow=/dev/usb/lp0 rw"
-  else
-    TOEGANG="PrivateDevices=yes"
-  fi
   cat > /etc/systemd/system/wise-printer.service <<EOF
 [Unit]
 Description=WISE printstation (bonprinter magazijn)
@@ -141,9 +131,7 @@ WantedBy=multi-user.target
 EOF
   systemctl daemon-reload
   systemctl enable --now wise-printer
-  echo "   Testbon afdrukken…"
-  sudo -u wise WISE_CONF=/etc/wise/printstation.conf python3 /opt/wise/wise_printer.py test \
-    || echo "   ⚠️  Testbon mislukt. Staat de printer aan, zit de kabel goed (of klopt het IP-adres)?"
+  echo "   Printer instellen en testen: WISE → Beheer → 🖨️ Bonprinter → 🧪 Testbon."
 fi
 
 if [ "$CEC" = "ja" ]; then
