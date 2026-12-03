@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261203c"></script>
+<script src="auth.js?v=20261203d"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -51,7 +51,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <p class="sub">Factuur, leverbon of artikellijst van een leverancier? Laad ze hier op of trek een foto. Ze komen in de juiste map en WISE leest ze 's nachts in om artikels beter te herkennen. Exact wordt niet aangeraakt.</p>
 
 <div class="veld" style="display:none"><label for="who">Wie laadt op?</label>
-<select id="who"><option>Frederik Steegen</option><option>Walter Opsteegh</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Wim Heedfeld</option><option>Frederick Abeels</option><option>An Peumans</option></select></div>
+<input id="who" type="hidden"><b data-swift-naam style="color:var(--ink);user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</b></div>
 
 <div class="veld"><span class="lbl">Leverancier</span>
 <div class="chips" id="lev"></div>
@@ -182,6 +182,6 @@ $('stuur').addEventListener('click', async () => {
 teken();
 }
 </script>
-<script src="nav.js?v=20261203c"></script>
+<script src="nav.js?v=20261203d"></script>
 </body>
 </html>

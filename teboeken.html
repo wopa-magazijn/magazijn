@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261203c"></script>
+<script src="auth.js?v=20261203d"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -55,7 +55,7 @@ td .v{color:var(--mute);font-size:12px}
 <div class="kop"><b>Te boeken in Exact</b><span>VERZAMELLIJST</span></div>
 <p class="sub">Alle uitgiftes die nog niet in Exact staan, <b>per technieker per dag opgeteld</b>, en de telbonnen met verschillen. Maak per blok één verkooporder in Exact op de klant die erbij staat. Daarna tik je <b>✓ Alles geboekt</b> en staan die bonnen op slot. Onderaan: telcorrecties en locaties die in Exact gezet moeten worden.</p>
 <div class="veld noprint" style="display:none"><label for="who">Wie boekt?</label>
-<select id="who"><option>Frederik Steegen</option><option>Walter Opsteegh</option><option>An Peumans</option><option>Wim Heedfeld</option><option>Stefan Roemans</option><option>Eddy Vastmans</option><option>Frederick Abeels</option></select></div>
+<input id="who" type="hidden"><b data-swift-naam style="color:var(--ink);user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</b></div>
 <button class="btn noprint" id="laad">↻ Lijst laden</button>
 <div class="samen" id="samen"></div>
 <div id="lijst"></div>
@@ -185,6 +185,6 @@ $('lijst').addEventListener('click', async e => {
 teken(); $('lijst').innerHTML = '<p class="leeg">Tik op <b>Lijst laden</b>.</p>';
 }
 </script>
-<script src="nav.js?v=20261203c"></script>
+<script src="nav.js?v=20261203d"></script>
 </body>
 </html>
