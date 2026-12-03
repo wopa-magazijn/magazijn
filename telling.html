@@ -99,8 +99,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
   #bon .a4{display:none}
 }
 </style>
-<script src="auth.js?v=20261202r"></script>
-<script src="bon.js?v=20261202r"></script>
+<script src="auth.js?v=20261202s"></script>
+<script src="bon.js?v=20261202s"></script>
 </head>
 <body>
 <main>
@@ -356,7 +356,7 @@ function tekenBonnen() {
   $('rlijst').innerHTML = bonnen.length ? bonnen.map((b, i) => '<div class="rb"><div class="k">#' + esc(b.nr) + ' · ' + esc(b.technieker) + ' <span>' + esc(b.tijd) + '</span></div>' +
     '<div class="d">' + (b.project ? esc(b.project) + ' · ' : '') + (b.regels || []).length + ' artikels' + (b.door ? ' · door ' + esc(b.door) : '') + '</div>' +
     '<div class="d">' + (b.geboekt_exact ? '<span class="tag ja">✓ gecorrigeerd in Exact</span> ' + esc(b.geboekt_door || '') + ' ' + esc(b.geboekt_op || '') : '<span class="tag nee">nog te corrigeren in Exact</span>') + '</div>' +
-    '<div class="kn"><button data-r="' + i + '">🖨️ Opnieuw afdrukken</button><button data-g="' + i + '" class="' + (b.geboekt_exact ? '' : 'ok') + '">' + (b.geboekt_exact ? 'Terug: niet gecorrigeerd' : '✓ Gecorrigeerd in Exact') + '</button></div></div>').join('') : '<p class="leeg">Nog geen tellingen.</p>';
+    '<div class="kn"><button data-r="' + i + '">🖨️ Opnieuw afdrukken</button><button data-g="' + i + '" class="' + (b.geboekt_exact ? '' : 'ok') + '">' + (b.geboekt_exact ? '🔒 Terugzetten (pincode)' : '✓ Gecorrigeerd in Exact') + '</button></div></div>').join('') : '<p class="leeg">Nog geen tellingen.</p>';
 }
 async function laadBonnen() {
   $('laad').textContent = 'Laden…';
@@ -370,9 +370,9 @@ $('rlijst').addEventListener('click', async e => {
   if (b.dataset.g != null) {
     const bon = bonnen[+b.dataset.g]; const aan = !bon.geboekt_exact;
     let code = '';
-    if (!aan) { if (!confirm('Bon #' + bon.nr + ' staat op geboekt in Exact. Terugzetten kan alleen met de ontgrendelcode. Verder?')) return; code = await window.wiseVraagCode('Ontgrendelcode van ' + 'jou', 'Bon #' + bon.nr + ' terugzetten op "niet geboekt".'); if (!code) return; }
+    if (!aan) { if (!confirm('Telbon #' + bon.nr + ' staat op gecorrigeerd in Exact. Terugzetten kan alleen met je pincode (ontgrendelcode). Verder?')) return; code = await window.wiseVraagCode('Je pincode', 'Telbon #' + bon.nr + ' terugzetten op "niet gecorrigeerd".'); if (!code) return; }
     b.disabled = true;
-    try { const d = await (aan ? WISE.rpc('swift_uitgifte_geboekt', { p_nr: bon.nr, p_geboekt: true }) : WISE.rpc('wise_uitgifte_terugzetten', { p_nr: bon.nr, p_code: code })); if (!d.ok) { toast(d.reden === 'code_fout' ? 'Verkeerde code. De bon blijft op geboekt.' : d.reden === 'geen_recht' ? 'Alleen beheerders (Frederik, Walter, An) kunnen ontgrendelen.' : d.reden === 'geen_code' ? 'Je hebt nog geen persoonlijke ontgrendelcode (knop 🔒 onderaan Uitgifte).' : 'Niet gelukt' + (d.reden ? ': ' + d.reden : '') + '.'); b.disabled = false; return; } toast(aan ? 'Bon #' + bon.nr + ' staat op geboekt.' : 'Bon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
+    try { const d = await (aan ? WISE.rpc('swift_uitgifte_geboekt', { p_nr: bon.nr, p_geboekt: true }) : WISE.rpc('wise_uitgifte_terugzetten', { p_nr: bon.nr, p_code: code })); if (!d.ok) { toast(d.reden === 'code_fout' ? 'Verkeerde pincode. De telbon blijft op gecorrigeerd.' : d.reden === 'geen_recht' ? 'Alleen beheerders (Frederik, Walter, An) kunnen ontgrendelen.' : d.reden === 'geen_code' ? 'Je hebt nog geen persoonlijke ontgrendelcode (knop 🔒 onderaan Uitgifte).' : 'Niet gelukt' + (d.reden ? ': ' + d.reden : '') + '.'); b.disabled = false; return; } toast(aan ? 'Telbon #' + bon.nr + ' staat op gecorrigeerd in Exact. 🔒' : 'Telbon #' + bon.nr + ' staat terug open.'); await laadBonnen(); }
     catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
   }
 });
@@ -510,6 +510,6 @@ $('res').addEventListener('click', e => {
 
 }
 </script>
-<script src="nav.js?v=20261202r"></script>
+<script src="nav.js?v=20261202s"></script>
 </body>
 </html>
