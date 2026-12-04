@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261204g"></script>
+<script src="auth.js?v=20261204h"></script>
 </head>
 <body>
 <main>
@@ -569,6 +569,8 @@ $('klaar').addEventListener('click', e => {
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 laadKlaar();
+// 4/12: beheer.html#<groep> opent meteen die groep (vanuit 🧭 of de WISE-hulp)
+if (location.hash && /^#[a-z-]+$/.test(location.hash)) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { if (el.tagName === 'DETAILS') { el.open = true; el.dispatchEvent(new Event('toggle')); } el.scrollIntoView({ block: 'start' }); } }, 600);
 // 4/12: tweestapsverificatie – overzicht, verplicht aan/uit, terugzetten bij een verloren gsm
 async function laadTf() {
   try {
@@ -750,6 +752,6 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261204g"></script>
+<script src="nav.js?v=20261204h"></script>
 </body>
 </html>
