@@ -100,8 +100,8 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261204f"></script>
-<script src="bon.js?v=20261204f"></script>
+<script src="auth.js?v=20261204g"></script>
+<script src="bon.js?v=20261204g"></script>
 </head>
 <body>
 <main>
@@ -356,6 +356,7 @@ async function ehInstellen(id, naam) {
   if (d && !d.ok) toast(d.fout || 'Lukte niet.'); else toast('Bewaard.'); tekenVakbeheer(); laad(true);
 }
 $('vakbeheer').addEventListener('toggle', () => { if ($('vakbeheer').open) tekenVakbeheer(); });
+if (location.hash === '#vakken') { $('vakbeheer').open = true; setTimeout(() => $('vakbeheer').scrollIntoView({ block: 'start' }), 300); }
 $('vakin').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   try {
@@ -603,6 +604,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261204f"></script>
+<script src="nav.js?v=20261204g"></script>
 </body>
 </html>

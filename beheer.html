@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261204f"></script>
+<script src="auth.js?v=20261204g"></script>
 </head>
 <body>
 <main>
@@ -106,6 +106,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <p class="sub">Alles wat je als beheerder instelt, in 4 vakken. Tik hieronder op een vak om er meteen naartoe te springen.</p>
 <nav class="spring" aria-label="Spring naar"><a href="#v-mensen">👥 Mensen</a><a href="#v-magazijn">📦 Magazijn</a><a href="#v-toestellen">📺 Toestellen</a><a href="#v-systeem">🧹 Systeem</a></nav>
 <div class="fout" id="fout"></div>
+<details class="groep" id="klaargroep" open><summary>🧭 Klaar voor 4/1 – wat moet er nog?<span class="n" id="klaarn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="klaar"><p class="sub">Laden…</p></div></details>
 <h2 class="vak" id="v-mensen">👥 Mensen</h2>
 <p class="sub">Tik op een naam om de rechten te openen. Wijzigingen gelden meteen en komen in het logboek. Nieuwe mensen geef je toegang via <b>🚀 Uitrol en uitnodigen</b> (QR-code).</p>
 <input class="zoek" id="zoek" type="search" placeholder="🔍 Zoek een naam…" autocomplete="off">
@@ -544,6 +545,30 @@ function tekenVz() {
     hoofd.filter(past).map(h => { const k = kind(h.id); return '<details class="vzh"' + (q || k.some(x => x.eigen) || h.eigen ? ' open' : '') + '><summary>' + esc(h.naam) + (h.geldt && h.geldt.aan ? ' 🟢' : k.some(x => x.geldt && x.geldt.aan) ? ' ◐' : '') + '</summary>' + vzRij(h, false) + k.filter(x => !q || x.naam.toLowerCase().includes(q) || h.naam.toLowerCase().includes(q)).map(x => vzRij(x, true)).join('') + '</details>'; }).join('');
   const i = $('vz-q'); if (i && q) { i.focus(); i.setSelectionRange(q.length, q.length); }
 }
+// 4/12: 🧭 Klaar voor 4/1 – alles wat een beheerder moet instellen, met de stand en een knop "Ga naar"
+const FASE = { A: 'A. Deze week – jij', B: 'B. Samen met het magazijn', C: 'C. Tijdens de proefweek', D: 'D. Op 04/01', E: 'E. Exact (WISE wijzigt zelf niets in Exact)' };
+async function laadKlaar() {
+  try {
+    const r = await WISE.rpc('swift_klaar_overzicht'); if (!r || !r.ok) throw new Error('geen recht');
+    const it = r.items || [], open = it.filter(x => !x.ok && !x.optioneel && !x.info).length;
+    $('klaarn').textContent = open; $('klaarn').style.visibility = open ? 'visible' : 'hidden';
+    $('klaar').innerHTML = '<p class="sub" style="margin:0 0 6px">' + (open ? '<b>' + open + '</b> verplichte punten open.' : '✅ Alle verplichte punten zijn in orde.') + ' Grijs = mag, hoeft niet. Tik op <b>Ga naar</b> om meteen naar de juiste plaats te gaan.</p>' +
+      Object.keys(FASE).map(f => { const l = it.filter(x => x.fase === f); if (!l.length) return '';
+        return '<p class="sub" style="margin:10px 0 2px"><b>' + FASE[f] + '</b></p>' + l.map(x => '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--lijn,#e4e7ec)' + (x.optioneel && !x.ok ? ';opacity:.7' : '') + '"><span style="font-size:20px">' + (x.info ? 'ℹ️' : x.ok ? '✅' : x.optioneel ? '◻️' : '⬜') + '</span><span style="flex:1"><b>' + esc(x.titel) + '</b><br><small>' + esc(x.tekst || '') + '</small></span>' +
+          (x.doel ? '<button type="button" class="knop2" data-ga="' + esc(x.doel) + '" style="width:auto;padding:0 10px">Ga naar</button>' : '') + '</div>').join(''); }).join('') +
+      '<p class="sub" style="margin:8px 0 0">Uitleg per punt: zie de instelgids in het project. <button type="button" class="knop2" data-ga="ververs" style="width:auto;padding:0 10px">↻ Vernieuwen</button></p>';
+  } catch (e) { $('klaar').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('klaar').addEventListener('click', e => {
+  const b = e.target.closest('[data-ga]'); if (!b) return; const d = b.dataset.ga;
+  if (d === 'ververs') return laadKlaar();
+  if (d === 'ik') { const ik = document.getElementById('swik'); if (ik) ik.click(); return; }
+  if (/\.html/.test(d)) { location.href = d; return; }
+  const el = document.getElementById(d); if (!el) return;
+  if (el.tagName === 'DETAILS') el.open = true;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+laadKlaar();
 // 4/12: tweestapsverificatie – overzicht, verplicht aan/uit, terugzetten bij een verloren gsm
 async function laadTf() {
   try {
@@ -725,6 +750,6 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261204f"></script>
+<script src="nav.js?v=20261204g"></script>
 </body>
 </html>
