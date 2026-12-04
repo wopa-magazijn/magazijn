@@ -853,6 +853,9 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
   const plaats = () => {
     const n = document.getElementById('swnav'); const top = (n ? n.getBoundingClientRect().bottom + scrollY : 0) + 6;
     b.style.top = top + 'px';
+    // 4/12: de knop mag de titel niet overlappen (bv. "Goeienavond Frederik" op een gsm)
+    const br = b.getBoundingClientRect();
+    document.querySelectorAll('h1, h2').forEach(t => { const r = t.getBoundingClientRect(); if (r.width && r.top < br.bottom && r.bottom > br.top && r.right > br.left - 4) t.style.paddingRight = Math.ceil(r.right - br.left + 6) + 'px'; });
   };
   const zet = () => { document.body.appendChild(b); document.body.appendChild(pan); plaats(); setTimeout(plaats, 300); setTimeout(plaats, 1500); addEventListener('resize', plaats); };
   if (document.body) zet(); else document.addEventListener('DOMContentLoaded', zet);

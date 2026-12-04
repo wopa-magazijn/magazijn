@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261204j"></script>
+<script src="auth.js?v=20261204k"></script>
 </head>
 <body>
 <main>
@@ -466,7 +466,7 @@ function mpBoom(cats, gekozen, pid) {
   const ch = (c, dis) => '<label class="mpc"><input type="checkbox" data-mpcat="' + c.id + '" data-mpp="' + pid + '"' + (gekozen.has(c.id) && !dis ? ' checked' : '') + (dis ? ' disabled' : '') + '> ' + esc(c.naam) + '</label>';
   return (kind[0] || []).map(h => {
     const subs = kind[h.id] || [], nsub = subs.filter(s => gekozen.has(s.id)).length;
-    return '<div class="mph">' + ch(h, false) + (subs.length ? '<details class="mps"><summary>' + (gekozen.has(h.id) ? 'hele groep' : nsub ? nsub + ' van ' + subs.length + ' subgroepen' : subs.length + ' subgroepen') + '</summary>' + subs.map(x => ch(x, gekozen.has(h.id))).join('') + '</details>' : '') + '</div>';
+    return '<div class="mph">' + ch(h, false) + (subs.length ? '<details class="mps"><summary>' + (gekozen.has(h.id) ? 'hele groep' : nsub ? nsub + ' van ' + subs.length + ' subgroepen' : subs.length + (subs.length === 1 ? ' subgroep' : ' subgroepen')) + '</summary>' + subs.map(x => ch(x, gekozen.has(h.id))).join('') + '</details>' : '') + '</div>';
   }).join('');
 }
 function tekenMp() {
@@ -772,6 +772,6 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261204j"></script>
+<script src="nav.js?v=20261204k"></script>
 </body>
 </html>
