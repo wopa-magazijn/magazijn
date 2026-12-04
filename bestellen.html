@@ -44,6 +44,17 @@ h2{font-size:20px;margin:22px 0 8px;display:flex;justify-content:space-between;a
 h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .lijn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
 .stap{display:flex;align-items:center;gap:6px}
+.eh{font-size:13px;color:light-dark(#7a2e05,#ffd8b5);background:light-dark(#fff4e5,#3a2410);border-radius:8px;padding:2px 8px;display:inline-block;margin-top:3px}
+#spraakb{width:100%;min-height:56px;margin:0 0 10px;border:2px dashed var(--acc);border-radius:14px;background:var(--card);color:var(--ink);font-weight:800;font-size:16px;cursor:pointer}
+#spraakb.on{animation:p 1s infinite;background:var(--acc);color:#fff}
+#sppan{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+#sppan>div{background:var(--bg);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px}
+#sppan h3{margin:0}#sppan .zin{font-size:14px;color:var(--mute);font-style:italic}
+#sppan .sr{border:1px solid var(--line);border-radius:12px;padding:8px 10px}#sppan .sr.tw{border-color:#f79009;background:light-dark(#fffaeb,#2b2210)}
+#sppan .sr b{font-size:17px}#sppan .kz{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+#sppan .kz button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:left;padding:6px 10px;font:inherit;cursor:pointer}
+#sppan .r3{display:grid;gap:8px}#sppan .r3 button{min-height:52px;border:0;border-radius:12px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+#sppan .ja{background:var(--ok,#079455);color:#fff}#sppan .cor{background:var(--card);color:var(--ink);border:1px solid var(--line)!important}#sppan .nee{background:transparent;color:var(--mute)}
 .stap button{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:22px;font-weight:700;cursor:pointer}
 .stap input{width:64px;height:44px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:700}
 .leeg{color:var(--mute);font-size:15px}
@@ -78,7 +89,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk b{font-size:18px}.qrb{display:flex;justify-content:center}.qrb svg{width:min(78vw,300px);height:min(78vw,300px)}.qrvk p{margin:0;font-size:15px;color:#5b6472}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 </style>
-<script src="auth.js?v=20261204c"></script>
+<script src="auth.js?v=20261204d"></script>
 </head>
 <body>
 <main>
@@ -91,6 +102,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <datalist id="projs"></datalist>
 <div class="chips" id="chips"></div>
 
+<button type="button" id="spraakb">🎙️ Hele bestelling inspreken</button>
 <form id="f" autocomplete="off">
 <input id="q" placeholder="Zoek artikel: typ, spreek in of scan" aria-label="Artikel zoeken" enterkeyhint="search">
 <button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
@@ -112,6 +124,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <div id="mijn"><p class="leeg">Laden…</p></div>
 <p class="note">Je bestelling komt bij het team magazijn. Zij zetten ze klaar; hier zie je wie ze klaarzette en wie ze meegaf. Zolang niemand eraan begon, kan je ze nog annuleren.</p>
 </main>
+<div id="sppan"><div role="dialog" aria-label="Ingesproken bestelling"></div></div>
 <div class="toast" id="toast"></div>
 <script>
 {
@@ -136,25 +149,42 @@ $('proj').value = mand.proj || ''; $('opm').value = mand.opm || '';
 $('proj').addEventListener('input', () => { bewaar(); tekenChips(); });
 $('opm').addEventListener('input', bewaar);
 
+// 4/12: uitgifte-eenheid per artikel ("per meter" of "alleen hele rol/doos"); de databank rondt ook zelf af.
+let EH = {};
+try { EH = JSON.parse(sessionStorage.getItem('wise_eh') || '{}') || {}; } catch (e) {}
+async function laadEh(ids) {
+  const nodig = [...new Set(ids.filter(id => id && !(id in EH)))]; if (!nodig.length) return;
+  try { const d = await WISE.rpc('swift_eenheid_lees', { p_ids: nodig }) || {}; nodig.forEach(id => { EH[id] = d[id] || null; }); sessionStorage.setItem('wise_eh', JSON.stringify(EH)); } catch (e) {}
+}
+const ehVan = r => r && r.exact_id ? EH[r.exact_id] : null;
+function rond(r) { const e = ehVan(r); if (e && e.soort === 'heel' && e.per > 0) r.aantal = Math.ceil(Number(r.aantal) / e.per) * e.per; return r; }
+function ehTekst(r, gevraagd) {
+  const e = ehVan(r); if (!e) return '';
+  if (e.soort === 'heel' && e.per > 0) { const st = Math.ceil(Number(r.aantal) / e.per), vp = e.verpakking || 'verpakking'; return (gevraagd && gevraagd !== Number(r.aantal) ? aantalTekst(gevraagd) + ' ' + e.eenheid + ' → ' : '') + '📦 ' + st + ' ' + meervoud(st, vp) + ' van ' + aantalTekst(e.per) + ' ' + e.eenheid + ' = ' + aantalTekst(st * e.per) + ' ' + e.eenheid; }
+  return '✂️ per ' + (e.eenheid === 'm' ? 'meter' : e.eenheid);
+}
+function meervoud(n, vp) { return n === 1 ? vp : vp === 'doos' ? 'dozen' : vp === 'zak' ? 'zakken' : vp === 'rol' ? 'rollen' : vp + 's'; }
+function ehZin(r, gevraagd) { const e = ehVan(r); if (!e || e.soort !== 'heel' || !(e.per > 0)) return ''; const st = Math.ceil(Number(r.aantal) / e.per), vp = e.verpakking || 'verpakking'; return st + ' ' + meervoud(st, vp) + ' van ' + aantalTekst(e.per) + ' ' + (e.eenheid === 'm' ? 'meter' : e.eenheid) + (gevraagd && gevraagd !== Number(r.aantal) ? ', samen ' + aantalTekst(r.aantal) + (e.eenheid === 'm' ? ' meter' : '') : ''); }
 function tekenLijst() {
   const n = mand.regels.length;
   $('tel').textContent = n + (n === 1 ? ' artikel' : ' artikels');
   if (!n) { $('lijst').innerHTML = '<p class="leeg">Nog niets gekozen. Zoek een artikel en tik op <b>+ Toevoegen</b>.</p>'; return; }
-  $('lijst').innerHTML = mand.regels.map((r, i) => '<div class="lijn"><div><div class="naam">' + esc(r.omschrijving) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (r.slot ? '<span class="vrijk">🔒 goedkeuring</span>' : '') + '</div><div class="code">' + (r.vrij ? 'het magazijn zoekt het op' : esc(r.code)) + (r.bus ? ' · 🚐 voor de bus' : '') + '</div></div><div class="stap"><button type="button" class="busk' + (r.bus ? ' aan' : '') + '" data-bus="' + i + '" aria-label="Voor de bus" title="Voor de bus (niet voor de werf)">🚐</button><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('') +
+  $('lijst').innerHTML = mand.regels.map((r, i) => '<div class="lijn"><div><div class="naam">' + esc(r.omschrijving) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (r.slot ? '<span class="vrijk">🔒 goedkeuring</span>' : '') + '</div><div class="code">' + (r.vrij ? 'het magazijn zoekt het op' : esc(r.code)) + (r.bus ? ' · 🚐 voor de bus' : '') + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') + '</div><div class="stap"><button type="button" class="busk' + (r.bus ? ' aan' : '') + '" data-bus="' + i + '" aria-label="Voor de bus" title="Voor de bus (niet voor de werf)">🚐</button><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('') +
     (mand.regels.length && $('proj').value.trim().toLowerCase() !== 'stock bus' ? '<p class="note" style="margin-top:6px">🚐 = dit artikel is voor de bus, de rest voor de werf. Zelfde bestelling, één bon.</p>' : '');
 }
 $('lijst').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.bus != null) { const r = mand.regels[+b.dataset.bus]; r.bus = !r.bus; bewaar(); tekenLijst(); toast(r.bus ? '🚐 ' + (r.vrij ? r.omschrijving : r.code) + ' is voor de bus.' : (r.vrij ? r.omschrijving : r.code) + ' is voor de werf.'); return; }
-  if (b.dataset.p != null) { const r = mand.regels[+b.dataset.p]; r.aantal = Math.min(10000, Number(r.aantal) + 1); }
-  if (b.dataset.m != null) { const i = +b.dataset.m, r = mand.regels[i]; r.aantal = Number(r.aantal) - 1; if (r.aantal <= 0 && !confirm('"' + r.code + '" van de bestelling halen?')) r.aantal = 1; if (r.aantal <= 0) mand.regels.splice(i, 1); }
+  const stapV = r => { const e = ehVan(r); return e && e.soort === 'heel' && e.per > 0 ? e.per : 1; };
+  if (b.dataset.p != null) { const r = mand.regels[+b.dataset.p]; r.aantal = Math.min(10000, Number(r.aantal) + stapV(r)); r.gevraagd = null; }
+  if (b.dataset.m != null) { const i = +b.dataset.m, r = mand.regels[i]; r.aantal = Number(r.aantal) - stapV(r); r.gevraagd = null; if (r.aantal <= 0 && !confirm('"' + r.code + '" van de bestelling halen?')) r.aantal = 1; if (r.aantal <= 0) mand.regels.splice(i, 1); }
   bewaar(); tekenLijst();
 });
 $('lijst').addEventListener('change', e => {
   const n = e.target.dataset.n; if (n == null) return;
   let v = Number(String(e.target.value).replace(',', '.'));
   if (!(v > 0)) { if (confirm('"' + mand.regels[+n].code + '" van de bestelling halen?')) mand.regels.splice(+n, 1); }
-  else mand.regels[+n].aantal = Math.min(10000, Math.round(v * 100) / 100);
+  else { const r = mand.regels[+n]; r.aantal = Math.min(10000, Math.round(v * 100) / 100); r.gevraagd = r.aantal; rond(r); if (r.gevraagd !== r.aantal) toast(ehTekst(r, r.gevraagd)); }
   bewaar(); tekenLijst();
 });
 $('wis').addEventListener('click', () => { if (mand.regels.length && !confirm('Alle artikels van deze bestelling wissen?')) return; mand.regels = []; $('opm').value = ''; bewaar(); tekenLijst(); });
@@ -219,6 +249,7 @@ $('res').addEventListener('click', e => {
   if (al) al.aantal = Math.min(10000, Number(al.aantal) + 1); else mand.regels.push({ exact_id: r.exact_id || null, code: r.code, omschrijving: r.omschrijving, aantal: 1 });
   if (mand.regels.length > 100) { mand.regels.pop(); toast('Maximum 100 verschillende artikels per bestelling.'); return; }
   bewaar(); tekenLijst(); toast((al ? 'Eén extra: ' : 'Toegevoegd: ') + r.code);
+  laadEh([r.exact_id]).then(() => { const x = mand.regels.find(y => !y.vrij && y.code === r.code); if (x) { const v = Number(x.aantal); rond(x); if (Number(x.aantal) !== v) { x.gevraagd = v; toast('Toegevoegd: ' + r.code + ' – ' + ehTekst(x, v)); } } bewaar(); tekenLijst(); });
   $('res').innerHTML = ''; $('st').textContent = ''; $('q').value = '';
 });
 $('mic').addEventListener('click', () => {
@@ -228,6 +259,129 @@ $('mic').addEventListener('click', () => {
     klaar: t => { $('q').value = t; zoek(t); },
     niets: m => { $('st').textContent = m; } })) toast('Inspreken werkt niet in deze browser. Typ het artikel.');
 });
+// ---- 4/12: hele bestelling inspreken – WISE herhaalt hardop, jij zegt "bevestigen" of "corrigeren" ----
+const WOORD = { een: 1, één: 1, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10, elf: 11, twaalf: 12, dertien: 13, veertien: 14, vijftien: 15, zestien: 16, twintig: 20, vijfentwintig: 25, dertig: 30, veertig: 40, vijftig: 50, zestig: 60, zeventig: 70, tachtig: 80, negentig: 90, honderd: 100, honderdvijftig: 150, tweehonderd: 200 };
+const WRE = Object.keys(WOORD).sort((a, b) => b.length - a.length).join('|');
+const DAGEN = 'maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag|morgen|overmorgen|vandaag';
+function ontleedBestelling(tekst) {
+  let t = ' ' + String(tekst || '').replace(/\s+/g, ' ') + ' ', werf = '', tegen = '', m;
+  if ((m = t.match(new RegExp('\\b(?:nodig\\s+)?(?:tegen|voor|op)\\s+((?:volgende\\s+)?(?:' + DAGEN + ')|\\d{1,2}\\s*[/.-]\\s*\\d{1,2}|\\d{1,2}\\s+(?:januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december))\\b', 'i')))) { tegen = m[1].trim(); t = t.replace(m[0], ' '); }
+  if ((m = t.match(/\b(?:voor\s+)?(?:de\s+)?(?:werf|project|klant)\s+(.+?)(?=\s*[,:;.]|\s+(?:\d|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|twintig|dertig)\s)/i))) { werf = m[1].trim(); t = t.replace(m[0], ' '); }
+  if (/\b(stock\s*bus|voor\s+de\s+bus|bus\s*voorraad)\b/i.test(t) && !werf) { werf = 'Stock bus'; t = t.replace(/\b(voor\s+)?(de\s+)?(stock\s*bus|bus\s*voorraad)\b/i, ' '); }
+  t = t.replace(/^[\s,:;.]+|[\s,:;.]+$/g, '');
+  const getalStart = '(?:\\d|' + WRE + ')\\b';
+  const delen = t.split(new RegExp('\\n|;|\\.\\s|,(?!\\d)|\\s+(?:en|plus|ook nog|en dan)\\s+(?=' + getalStart + ')', 'i')).map(x => x.trim()).filter(x => x.length >= 2);
+  const regels = delen.map(d => {
+    let x = ' ' + d + ' ';
+    x = x.replace(new RegExp('^\\s(' + WRE + ')(?=\\s)', 'i'), (m0, w) => ' ' + WOORD[w.toLowerCase()]).replace(new RegExp('\\s(' + WRE + ')(?=\\s+(?:vierkant|kwadraat|mm|meter|ampère|ampere|amp|kw|kilowatt|kwh)\\b)', 'gi'), (m0, w) => ' ' + WOORD[w.toLowerCase()]);
+    x = x.replace(/(\d+)\s*(?:vierkant|kwadraat|mm2|mm²|mm 2)/gi, '$1 mm').replace(/\b(mc ?4)('?s)?\b/gi, 'mc4').replace(/\bmeters\b/gi, 'meter');
+    let aantal = null, eenheid = '', m;
+    if ((m = x.match(/^\s(\d+(?:[.,]\d+)?)\s*(meter|m|rollen|rol|dozen|doos|zakken|zak|stuks?|keer|x)?\s/i))) { aantal = Number(m[1].replace(',', '.')); eenheid = (m[2] || '').toLowerCase(); x = ' ' + x.slice(m[0].length); }
+    else if ((m = x.match(/\s(?:x|×)\s*(\d+)\s*$/i))) { aantal = Number(m[1]); x = x.replace(m[0], ' '); }
+    const zoek = x.replace(/\b(stuks?|keer|graag|ook|nog|alstublieft|aub)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    return { invoer: d, zoek, aantal: aantal > 0 ? aantal : 1, gok: !(aantal > 0), eenheid };
+  }).filter(r => r.zoek.length >= 2);
+  return { werf, tegen, regels };
+}
+const SP = { o: null, open: false };
+const pan = $('sppan'), pd = pan.firstChild;
+const naamKort = s => String(s || '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+async function spraakZoek(r) {
+  const d = await WISE.rpc('swift_zoek', { p_q: r.zoek });
+  const res = ((d && d.resultaten) || []).slice(0, 5), buitenP = ((d && d.buiten_profiel) || []).slice(0, 2);
+  if (!res.length) return Object.assign(r, { gevonden: false, twijfel: true, keuzes: [], buitenP });
+  const s0 = Number(res[0].score), s1 = res[1] ? Number(res[1].score) : NaN;
+  const zeker = res.length === 1 || String(res[0].code).toLowerCase() === r.zoek.toLowerCase() || (s0 > 0 && !(s1 >= s0 * 0.8));
+  return Object.assign(r, { gevonden: true, twijfel: !zeker, exact_id: res[0].exact_id, code: res[0].code, omschrijving: res[0].omschrijving, keuzes: res, buitenP });
+}
+function spZin() {
+  const o = SP.o, z = ['Ik herhaal.'];
+  if (o.werf) z.push('Werf ' + o.werf + '.'); else z.push('Ik hoorde geen werf.');
+  if (o.tegen) z.push('Nodig tegen ' + o.tegen + '.');
+  o.regels.forEach(r => {
+    if (r.twijfel) z.push('Bij ' + r.zoek + ' twijfel ik: kies op het scherm.');
+    else { const eh = ehZin(r, r.gevraagd); z.push(aantalTekst(r.gevraagd || r.aantal) + (r.eenheid === 'meter' || r.eenheid === 'm' ? ' meter ' : ' keer ') + naamKort(r.omschrijving) + (eh ? ', dat worden ' + eh : '') + '.'); }
+  });
+  z.push(o.regels.some(r => r.twijfel) || !o.werf ? 'Vul aan op het scherm.' : 'Zeg bevestigen of corrigeren.');
+  return z.join(' ');
+}
+function spTeken(melding) {
+  const o = SP.o; const tw = o.regels.some(r => r.twijfel);
+  pd.innerHTML = '<h3>🎙️ Ingesproken bestelling</h3><div class="zin">"' + esc(o.zin) + '"</div>' +
+    '<div class="veld" style="margin:0"><label>Werf / project</label><input id="spwerf" value="' + esc(o.werf) + '" placeholder="Welke werf?"></div>' +
+    (o.tegen ? '<div>📅 Nodig tegen <b>' + esc(o.tegen) + '</b> <small>(komt in de opmerking)</small></div>' : '') +
+    o.regels.map((r, i) => '<div class="sr' + (r.twijfel ? ' tw' : '') + '"><b>' + esc(aantalTekst(r.aantal)) + '×</b> ' + (r.gevonden && !r.twijfel ? esc(r.omschrijving) + ' <small>' + esc(r.code) + '</small>' : '⚠️ "' + esc(r.zoek) + '"') +
+      (r.gevonden && !r.twijfel && ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') +
+      (r.gok ? '<div><small>Geen aantal gehoord: 1 genomen.</small></div>' : '') +
+      (r.twijfel ? '<div class="kz">' + (r.keuzes || []).map((k, j) => '<button type="button" data-r="' + i + '" data-k="' + j + '">' + esc(k.omschrijving) + ' <small>' + esc(k.code) + '</small></button>').join('') +
+        ((r.buitenP || []).length ? '<small>🔒 Buiten je profiel gevonden: ' + esc(r.buitenP.map(x => x.code).join(', ')) + ' (zoek het gewoon, dan kan je het met reden aanvragen)</small>' : '') +
+        '<button type="button" data-r="' + i + '" data-k="vrij">➕ Zet "' + esc(r.zoek) + '" erop (het magazijn zoekt het op)</button><button type="button" data-r="' + i + '" data-k="weg">✕ Weglaten</button></div>' : '') + '</div>').join('') +
+    (melding ? '<div class="zin" style="color:#b42318">' + esc(melding) + '</div>' : '') +
+    '<div class="r3"><button type="button" class="ja" data-a="ja"' + (tw ? ' disabled style="opacity:.5"' : '') + '>✅ Bevestigen en versturen</button><button type="button" class="cor" data-a="cor">✏️ Corrigeren in mijn lijstje</button><button type="button" class="cor" data-a="opnieuw">🎙️ Opnieuw inspreken</button><button type="button" class="nee" data-a="weg">Annuleren</button></div>';
+  pan.style.display = 'flex'; SP.open = true;
+}
+function spSluit() { pan.style.display = 'none'; SP.open = false; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+function spNaarMand() {
+  const o = SP.o; const w = ($('spwerf') && $('spwerf').value.trim()) || o.werf;
+  o.regels.filter(r => !r.weg).forEach(r => {
+    const al = mand.regels.find(x => r.vrij ? x.vrij && x.omschrijving.toLowerCase() === r.zoek.toLowerCase() : !x.vrij && x.code === r.code);
+    if (al) al.aantal = Math.min(10000, Number(al.aantal) + Number(r.aantal));
+    else mand.regels.push(r.vrij ? { vrij: true, exact_id: null, code: '', omschrijving: r.zoek, aantal: r.aantal } : { exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, aantal: r.aantal, gevraagd: r.gevraagd || null });
+  });
+  if (w && !bijNr) $('proj').value = w;
+  if (o.tegen) $('opm').value = ($('opm').value ? $('opm').value + '\n' : '') + '📅 Nodig tegen ' + o.tegen;
+  bewaar(); tekenLijst(); tekenChips();
+}
+async function spLuisterAntwoord() {
+  if (!SP.open || SP.o.regels.some(r => r.twijfel) || !SP.o.werf) return;
+  window.wiseSpreek({ knop: null, luister: () => {}, tussen: () => {}, niets: () => {},
+    klaar: (t, ruw) => { const w = String(ruw || t).toLowerCase(); if (!SP.open) return;
+      if (/bevestig|klopt|ok[eé]?|ja\b|verstuur|goed zo|in orde/.test(w)) pd.querySelector('[data-a=ja]').click();
+      else if (/corrig|aanpass|nee\b|fout|wijzig/.test(w)) pd.querySelector('[data-a=cor]').click(); } });
+}
+async function spVerwerk(zin) {
+  const o = ontleedBestelling(zin); o.zin = zin;
+  if (!o.regels.length) { await window.wisePraat('Ik verstond geen artikels. Probeer opnieuw, bijvoorbeeld: werf Peeters, twee omvormers Huawei tien K.'); toast('Ik verstond geen artikels.'); return; }
+  $('st').textContent = 'Ik zoek ' + o.regels.length + ' artikel(s)…';
+  for (const r of o.regels) { try { await spraakZoek(r); } catch (e) { Object.assign(r, { gevonden: false, twijfel: true, keuzes: [] }); } }
+  await laadEh(o.regels.filter(r => r.exact_id).map(r => r.exact_id));
+  o.regels.forEach(r => { if (r.gevonden && !r.twijfel) { const v = Number(r.aantal); rond(r); if (Number(r.aantal) !== v) r.gevraagd = v; } });
+  $('st').textContent = ''; SP.o = o; spTeken();
+  await window.wisePraat(spZin()); spLuisterAntwoord();
+}
+$('spraakb').addEventListener('click', () => {
+  const b = $('spraakb');
+  const ok = window.wiseSpreek && window.wiseSpreek({ knop: b, doorlopend: true, stilte: 2500,
+    luister: () => { b.textContent = '🎙️ Ik luister… zeg werf, datum en artikels'; $('st').textContent = 'Bv. "Werf Janssens, tegen donderdag: twee omvormers Huawei 10K, dertig meter zes vierkant rood, twintig MC4." Tik nog eens als je klaar bent.'; },
+    tussen: t => { $('st').textContent = '🎙️ ' + t; },
+    klaar: t => { b.textContent = '🎙️ Hele bestelling inspreken'; spVerwerk(t); },
+    niets: m => { b.textContent = '🎙️ Hele bestelling inspreken'; $('st').textContent = m; } });
+  if (!ok) toast('Inspreken werkt niet in deze browser. Gebruik Chrome op Android of Safari op iPhone.');
+});
+pan.addEventListener('click', async e => {
+  if (e.target === pan) return spSluit();
+  const b = e.target.closest('button'); if (!b || !SP.o) return;
+  if (b.dataset.r != null) {
+    const r = SP.o.regels[+b.dataset.r];
+    if (b.dataset.k === 'weg') { SP.o.regels.splice(+b.dataset.r, 1); }
+    else if (b.dataset.k === 'vrij') Object.assign(r, { vrij: true, twijfel: false, gevonden: false });
+    else { const k = r.keuzes[+b.dataset.k]; Object.assign(r, { exact_id: k.exact_id, code: k.code, omschrijving: k.omschrijving, twijfel: false, gevonden: true }); await laadEh([k.exact_id]); const v = Number(r.aantal); rond(r); if (Number(r.aantal) !== v) r.gevraagd = v; }
+    SP.o.werf = ($('spwerf') && $('spwerf').value.trim()) || SP.o.werf; spTeken();
+    if (!SP.o.regels.some(x => x.twijfel)) { await window.wisePraat(SP.o.werf ? 'Alles is duidelijk. Zeg bevestigen of corrigeren.' : 'Alles is duidelijk. Vul nog de werf in.'); spLuisterAntwoord(); }
+    return;
+  }
+  const a = b.dataset.a;
+  if (a === 'weg') return spSluit();
+  if (a === 'opnieuw') { spSluit(); return $('spraakb').click(); }
+  if (a === 'cor') { spNaarMand(); spSluit(); toast('In je lijstje gezet. Pas aan en tik op Versturen.'); window.scrollTo({ top: $('lijst').offsetTop - 120, behavior: 'smooth' }); return; }
+  if (a === 'ja') {
+    SP.o.werf = ($('spwerf') && $('spwerf').value.trim()) || SP.o.werf;
+    if (SP.o.regels.some(r => r.twijfel)) { window.wisePraat('Kies eerst bij de artikels met een uitroepteken.'); return; }
+    if (!SP.o.werf && !bijNr) { spTeken('Vul eerst de werf in.'); window.wisePraat('Voor welke werf is het? Vul de werf in.'); return; }
+    spNaarMand(); spSluit(); window.wisePraat('Ik verstuur je bestelling.'); $('stuur').click();
+  }
+});
+pan.addEventListener('input', e => { if (e.target.id === 'spwerf' && SP.o) SP.o.werf = e.target.value.trim(); });
 $('scan').addEventListener('click', async () => { const c = await window.wiseScan(); if (c) { $('q').value = c; zoek(c); } });
 
 // ---- venster (mag ik nu bestellen?) ----
@@ -323,7 +477,7 @@ function tekenMijn() {
     else if (a.status === 'nieuw' && a.ter_goedkeuring) wie = '🛑 Het magazijn kijkt deze bestelling eerst na (' + esc(a.goedkeuring_reden || 'buiten de gewone limieten') + '). Je krijgt bericht zodra ze goedgekeurd is.';
     else if (a.status === 'nieuw') wie = (a.wacht ? 'Komt binnen op ' + esc(wanneer(a.vrij_vanaf)) : 'Nog niemand eraan begonnen') + (a.vroegst_klaar && new Date(a.vroegst_klaar) > new Date() ? ' · ⏰ ten vroegste klaar om ' + esc(UUR.format(new Date(a.vroegst_klaar))) : '');
     else if (a.status === 'in_behandeling') wie = esc(a.behandelaar || 'Het magazijn') + ' zet ze klaar';
-    else if (a.status === 'klaar') wie = 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' + esc(wanneer(a.klaargezet_op)) + (a.vroeger_klaar ? '<br>👍 Vroeger klaar dan voorzien – met dank aan ' + esc(a.klaargezet_door) + '!' : '');
+    else if (a.status === 'klaar') wie = (a.ophaalvak ? '📍 <b>Ligt in vak ' + esc(a.ophaalvak) + '</b><br>' : '') + 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' + esc(wanneer(a.klaargezet_op)) + (a.vroeger_klaar ? '<br>👍 Vroeger klaar dan voorzien – met dank aan ' + esc(a.klaargezet_door) + '!' : '');
     else if (a.status === 'opgehaald') wie = (a.klaargezet_door ? 'Klaargezet door ' + esc(a.klaargezet_door) + ' · ' : '') + 'meegegeven door <b>' + esc(a.uitgegeven_door) + '</b> · ' + esc(wanneer(a.uitgegeven_op)) +
       (a.opgehaald_door && a.opgehaald_door !== a.technieker ? '<br>⚠️ Opgehaald door <b>' + esc(a.opgehaald_door) + '</b>' : '') + (a.ontvangen_op ? '<br>✓ Ontvangen bevestigd ' + esc(wanneer(a.ontvangen_op)) : '');
     else if (a.status === 'geannuleerd') wie = 'Geannuleerd door ' + esc(a.geannuleerd_door || '');
@@ -336,6 +490,7 @@ function tekenMijn() {
       '<div class="d">' + wie + '</div>' + (a.naleveringen && a.naleveringen.length ? '<div class="d">📦 Het bestelde komt op nalevering ' + a.naleveringen.map(n => '#' + esc(n)).join(', ') + '</div>' : '') + (a.opmerking ? '<div class="d">💬 ' + esc(a.opmerking) + '</div>' : '') + '<ul>' + regels + '</ul>' +
       (a.status === 'nieuw' ? '<div class="kn">' + (!a.wacht_levering && !a.behandelaar ? '<button data-bij="' + esc(a.nr) + '" data-werf="' + esc(a.project) + '">➕ Bijbestellen</button>' : '') + '<button data-annuleer="' + esc(a.nr) + '">✕ Annuleren</button></div>' : '') +
       (a.status === 'klaar' && a.ophaalcode ? '<div class="kn"><button data-qr="' + esc(a.nr) + '" style="background:var(--blauw,#2a347c);color:#fff;border-color:var(--blauw,#2a347c)">📱 Toon ophaal-QR</button></div>' : '') +
+      ((a.regels || []).some(r => !r.door_magazijn) ? '<div class="kn"><button data-opnieuw="' + esc(a.nr) + '">🔁 Opnieuw bestellen</button></div>' : '') +
       (a.status === 'opgehaald' && !a.ontvangen_op ? '<div class="kn"><button data-ontv="' + esc(a.nr) + '" style="background:var(--ok);color:#fff;border-color:var(--ok)">✓ Ik heb het ontvangen</button></div>' : '') + '</div>';
   }).join('');
 }
@@ -344,6 +499,18 @@ async function laadMijn() {
   catch (e) { $('mijn').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 $('mijn').addEventListener('click', async e => {
+  // 4/12: vorige bestelling opnieuw in het mandje (aantallen zoals toen besteld; daarna aanpassen)
+  const bopn = e.target.closest('button[data-opnieuw]');
+  if (bopn) {
+    const a = mijn.find(x => String(x.nr) === bopn.dataset.opnieuw); if (!a) return;
+    const rs = (a.regels || []).filter(r => !r.door_magazijn);
+    if (mand.regels.length && !confirm('Je lijstje heeft al ' + mand.regels.length + ' artikel(s).\n\nDe artikels van #' + a.nr + ' erbij zetten?')) return;
+    rs.forEach(r => { const al = mand.regels.find(x => r.vrij ? x.vrij && x.omschrijving.toLowerCase() === String(r.omschrijving).toLowerCase() : !x.vrij && x.code === r.code);
+      if (al) al.aantal = Math.min(10000, Number(al.aantal) + Number(r.aantal)); else mand.regels.push({ exact_id: r.exact_id || null, code: r.code || '', omschrijving: r.omschrijving || r.code, aantal: Number(r.aantal), vrij: !!r.vrij, bus: !!r.bus }); });
+    await laadEh(rs.map(r => r.exact_id)); mand.regels.forEach(rond);
+    bewaar(); tekenLijst(); toast('🔁 ' + rs.length + ' artikel(s) van #' + a.nr + ' staan in je lijstje. Kies de werf en pas aan waar nodig.');
+    window.scrollTo({ top: $('proj').offsetTop - 80, behavior: 'smooth' }); $('proj').focus(); return;
+  }
   // 3/12: ophaal-QR groot tonen; het magazijn scant die bij het meegeven (zonder QR meegeven kan ook altijd)
   const bq = e.target.closest('button[data-qr]');
   if (bq) {
@@ -381,6 +548,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261204c"></script>
+<script src="nav.js?v=20261204d"></script>
 </body>
 </html>

@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261204c"></script>
+<script src="auth.js?v=20261204d"></script>
 </head>
 <body>
 <main>
@@ -151,7 +151,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3000); }
 const ROLLEN = [['is_technieker', '🔧 Technieker'], ['actief', '✅ Actief']];
-const RECHTEN = [['mag_aanvragen', '🧰 Aanvragen'], ['mag_voorraad_zien', '👀 Voorraad zien'], ['mag_uitgeven', '🧾 Uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['mag_afboeken_exact', '📋 Afboeken in Exact'], ['mag_inkoopbon', '🛍️ Inkoopbon (inkoper)'], ['mag_bestelverzoek', '📝 Bestelverzoek'], ['is_beheerder', '👑 Beheerder']];
+const RECHTEN = [['mag_aanvragen', '🧰 Aanvragen'], ['mag_voorraad_zien', '👀 Voorraad zien'], ['mag_uitgeven', '🧾 Uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['mag_afboeken_exact', '📋 Afboeken in Exact'], ['mag_inkoopbon', '🛍️ Inkoopbon (inkoper)'], ['mag_bestelverzoek', '📝 Bestelverzoek'], ['scan_klaarzetten', '▥ Scannen bij klaarzetten'], ['is_beheerder', '👑 Beheerder']];
 const GROEPEN = [
   // 2/12: groepen volgen uit wat iemand mag (niet apart aanduiden), zo staat niemand "verkeerd"
   ['👑 Beheerders', g => g.actief && g.is_beheerder, true],
@@ -725,6 +725,6 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261204c"></script>
+<script src="nav.js?v=20261204d"></script>
 </body>
 </html>

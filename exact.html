@@ -45,7 +45,7 @@ button,input{font:inherit;font-size:16px}
 .leeg{color:var(--mute);font-size:15px}
 .recht{background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600}
 </style>
-<script src="auth.js?v=20261204c"></script>
+<script src="auth.js?v=20261204d"></script>
 </head>
 <body>
 <main>
@@ -162,6 +162,6 @@ $('dl').addEventListener('click', () => {
 });
 WISE.klaar().then(ik => { if (!(ik.mag_afboeken || ik.is_beheerder)) { $('recht').style.display = 'block'; return; } $('werk').style.display = 'block'; laad(); }).catch(e => toast(e.message));
 </script>
-<script src="nav.js?v=20261204c"></script>
+<script src="nav.js?v=20261204d"></script>
 </body>
 </html>

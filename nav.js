@@ -195,8 +195,9 @@ window.wiseSpreek = function (o) {
   if (window.wiseSpreek._sr) { try { window.wiseSpreek._sr.stop(); } catch (e) {} return true; }
   let sr, laatste = '', fout = '';
   try { sr = new SR(); } catch (e) { return false; }
-  sr.lang = 'nl-BE'; sr.interimResults = true; sr.maxAlternatives = 1; sr.continuous = false;
+  sr.lang = 'nl-BE'; sr.interimResults = true; sr.maxAlternatives = 1; sr.continuous = !!o.doorlopend;
   sr.onresult = e => { laatste = Array.from(e.results).map(r => r[0].transcript).join(' ').trim(); if (o.tussen) o.tussen(laatste); };
+  if (o.doorlopend) { let st = null; const her = () => { clearTimeout(st); st = setTimeout(() => { try { sr.stop(); } catch (e) {} }, o.stilte || 2500); }; const r0 = sr.onresult; sr.onresult = e => { r0(e); her(); }; }
   sr.onerror = e => { fout = e.error || ''; };
   sr.onend = () => {
     window.wiseSpreek._sr = null; if (o.knop) o.knop.classList.remove('on');
@@ -908,3 +909,21 @@ window.wiseVz = function (vz) {
   const t = T[vz]; if (!t) return '';
   return '<span class="wvz" style="display:inline-block;font-size:12px;font-weight:700;color:' + t[2] + ';white-space:nowrap">' + t[0] + ' ' + t[1] + '</span>';
 };
+
+// 4/12: WISE spreekt terug (stem van het toestel zelf, Nederlands; geen n8n). Geeft een belofte die klaar is als de zin uit is.
+window.wisePraat = function (tekst) {
+  return new Promise(ok => {
+    try {
+      const ss = window.speechSynthesis; if (!ss || !window.SpeechSynthesisUtterance) return ok(false);
+      ss.cancel();
+      const u = new SpeechSynthesisUtterance(String(tekst || ''));
+      const stemmen = ss.getVoices() || [];
+      u.voice = stemmen.find(v => /nl[-_]BE/i.test(v.lang)) || stemmen.find(v => /^nl/i.test(v.lang)) || null;
+      u.lang = u.voice ? u.voice.lang : 'nl-BE'; u.rate = 1.02;
+      let klaar = false; const af = () => { if (!klaar) { klaar = true; ok(true); } };
+      u.onend = af; u.onerror = af; setTimeout(af, Math.min(60000, 1500 + String(tekst).length * 90));
+      ss.speak(u);
+    } catch (e) { ok(false); }
+  });
+};
+try { if (window.speechSynthesis) { window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices(); } } catch (e) {}
