@@ -66,6 +66,7 @@ details.a>summary::-webkit-details-marker{display:none}
 .vakb{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px}.vakb>summary{min-height:46px;display:flex;align-items:center;font-weight:800;cursor:pointer}
 .vakb .vr2{display:grid;grid-template-columns:1fr 1fr auto auto;gap:6px;align-items:center;margin:6px 0}.vakb input{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit;background:var(--bg,#fff);color:var(--ink);min-width:0}
 .vakb h4{margin:12px 0 4px}.vakb .uit{opacity:.5}.vakb small{color:var(--mut,#667085)}
+.ehv{border-top:1px solid var(--line);padding:6px 0;display:grid;grid-template-columns:28px 1fr;gap:6px;align-items:start}.ehv .ki{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.ehv select,.ehv input[type=number]{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg,#fff);color:var(--ink);font:inherit;font-size:14px}.ehv input[type=number]{width:70px}.ehv input[type=checkbox]{width:22px;height:22px;margin-top:4px}.ehvb{position:sticky;bottom:0;background:var(--card);padding:8px 0;display:flex;gap:6px;flex-wrap:wrap}
 .vak{display:inline-block;background:#e8f1ff;color:#123a7a;border-radius:8px;padding:2px 8px;font-weight:800}
 .scanbalk{margin:8px 0;padding:10px;border-radius:12px;background:#eef6ff;color:#123a7a;font-size:14px}.scanbalk b{display:block;margin-bottom:6px}
 .eh{font-size:13px;color:#7a2e05;background:#fff4e5;border-radius:8px;padding:2px 8px;display:inline-block;margin-top:3px}
@@ -99,8 +100,8 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261204e"></script>
-<script src="bon.js?v=20261204e"></script>
+<script src="auth.js?v=20261204f"></script>
+<script src="bon.js?v=20261204f"></script>
 </head>
 <body>
 <main>
@@ -300,10 +301,52 @@ async function tekenVakbeheer() {
       '<div class="vr2" data-vak=""><input placeholder="Zone (optioneel)" data-f="zone"><input placeholder="Nieuw vak, bv. K3" data-f="naam"><button type="button" class="knop" data-v="nieuw" style="grid-column:span 2">➕ Toevoegen</button></div>' +
       '<h4>📏 Wat is 1 stuk in Exact?</h4><small>Meestal is 1 stuk in Exact een hele rol of doos (bv. "koelleiding rol 20 meter"). Zeg dat hier, dan rekent WISE meters om naar rollen en vraagt het na bij ongewoon grote aantallen. Niets ingesteld? Dan leest WISE het voorzichtig uit de omschrijving (alleen om te tonen en te waarschuwen).</small>' +
       ((e || []).map(x => (naamOms[x.exact_id] = x.omschrijving, '') + '<div class="vr2" style="grid-template-columns:1fr auto"><span><b>' + esc(x.code) + '</b> ' + esc(x.omschrijving) + '<br><small>' + esc(x.soort === 'pak' ? '1 stuk in Exact = 1 ' + (x.verpakking || 'rol') + ' van ' + window.wiseEh.g(x.per) + ' ' + x.eenheid : x.soort === 'knip' ? 'Exact telt per meter – afknippen' : 'Exact telt per meter – alleen hele ' + window.wiseEh.mv(2, x.verpakking || 'rol') + ' van ' + window.wiseEh.g(x.per) + ' ' + x.eenheid) + '</small></span><button type="button" class="knop" data-eh="' + x.exact_id + '" data-ehn="' + esc(x.code) + '">✎</button></div>').join('') || '<p class="leeg" style="margin:4px 0">Nog niets ingesteld.</p>') +
-      '<div class="vr2" style="grid-template-columns:1fr auto"><input id="ehq" placeholder="🔎 Artikel zoeken (bv. koelleiding)"><button type="button" class="knop" data-v="ehzoek">Zoek</button></div><div id="ehres"></div>';
+      '<button type="button" class="knop" data-v="ehveel" style="width:100%;margin:6px 0;background:#2a347c;color:#fff;border-color:#2a347c">📋 Veel tegelijk: voorstellen uit de omschrijving</button><div id="ehveel"></div>' + '<div class="vr2" style="grid-template-columns:1fr auto"><input id="ehq" placeholder="🔎 Artikel zoeken (bv. koelleiding)"><button type="button" class="knop" data-v="ehzoek">Zoek</button></div><div id="ehres"></div>';
   } catch (er) { el.innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(er.message) + '</p>'; }
 }
 const naamOms = {};
+// 4/12: veel artikels tegelijk – WISE stelt voor uit de omschrijving, jij vinkt aan en past aan
+let EHV = [];
+async function ehVeel() {
+  const el = $('ehveel'); el.innerHTML = '<p class="leeg">Laden…</p>';
+  try {
+    const l = await WISE.rpc('swift_eenheid_kandidaten') || [];
+    EHV = l.map(x => { const v = x.ingesteld || window.wiseEh.afleiden(x.omschrijving); return Object.assign(x, { soort: v ? v.soort : '', per: v && v.per ? v.per : '', eenheid: v ? v.eenheid || 'm' : 'm', verpakking: v ? v.verpakking || (v.eenheid === 'st' ? 'pak' : 'rol') : 'rol', aan: !!(v && !x.ingesteld), voorstel: !!v }); });
+    tekenEhVeel('');
+  } catch (er) { el.innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(er.message) + '</p>'; }
+}
+function tekenEhVeel(q) {
+  const el = $('ehveel'), ql = (q || '').toLowerCase();
+  const zicht = EHV.map((x, i) => [x, i]).filter(([x]) => !ql || (x.code + ' ' + x.omschrijving + ' ' + (x.groep || '')).toLowerCase().includes(ql));
+  const opt = (v, lijst) => lijst.map(([k, t]) => '<option value="' + k + '"' + (v === k ? ' selected' : '') + '>' + t + '</option>').join('');
+  const n = EHV.filter(x => x.aan).length;
+  el.innerHTML = '<small>' + EHV.length + ' artikels met meter, rol, doos, zak of set in de naam. Aangevinkt = WISE stelt iets voor dat nog niet ingesteld is. <b>Kijk na en pas aan</b>; pas als je bewaart, wordt het gebruikt.</small>' +
+    '<input id="ehvq" placeholder="🔎 Filter (bv. koelleiding, kabel, Begetube)" value="' + esc(q || '') + '" style="width:100%;margin:6px 0">' +
+    zicht.map(([x, i]) => '<div class="ehv" data-i="' + i + '"><input type="checkbox" data-f="aan"' + (x.aan ? ' checked' : '') + '><div><b>' + esc(x.code) + '</b> ' + esc(x.omschrijving) + (x.ingesteld ? ' <span class="vak">al ingesteld</span>' : '') +
+      '<div class="ki"><select data-f="soort">' + opt(x.soort, [['', '— niets'], ['pak', '1 stuk = 1 rol/doos/set'], ['knip', 'per meter, afknippen'], ['heel', 'per meter, alleen hele rollen']]) + '</select>' +
+      (x.soort === 'pak' || x.soort === 'heel' ? '<input type="number" min="1" step="any" data-f="per" value="' + esc(x.per) + '"><select data-f="eenheid">' + opt(x.eenheid, [['m', 'meter'], ['st', 'stuks']]) + '</select><select data-f="verpakking">' + opt(x.verpakking, [['rol', 'rol'], ['haspel', 'haspel'], ['ring', 'ring'], ['doos', 'doos'], ['zak', 'zak'], ['set', 'set'], ['pak', 'pak']]) + '</select>' : '') +
+      '</div></div></div>').join('') +
+    '<div class="ehvb"><button type="button" class="knop" data-v="ehvalles">☑ Alles zichtbaar aan</button><button type="button" class="knop" data-v="ehvniets">☐ Alles uit</button><button type="button" class="knop" data-v="ehvbewaar" style="background:#079455;color:#fff;border-color:#079455">✓ ' + n + ' aangevinkte bewaren</button></div>';
+}
+$('vakin').addEventListener('change', e => {
+  const t = e.target, rij = t.closest('.ehv'); if (!rij) return;
+  const x = EHV[+rij.dataset.i], f = t.dataset.f; if (!x || !f) return;
+  if (f === 'aan') x.aan = t.checked; else { x[f] = t.value; x.aan = true; if (f === 'soort' && (t.value === 'pak' || t.value === 'heel') && !x.per) x.per = ''; }
+  tekenEhVeel($('ehvq') ? $('ehvq').value : '');
+}, true);
+$('vakin').addEventListener('input', e => { if (e.target.id === 'ehvq') { const v = e.target.value; tekenEhVeel(v); const i = $('ehvq'); i.focus(); i.setSelectionRange(v.length, v.length); } });
+async function ehVeelBewaar() {
+  const kies = EHV.filter(x => x.aan);
+  if (!kies.length) { toast('Niets aangevinkt.'); return; }
+  const fout = kies.find(x => (x.soort === 'pak' || x.soort === 'heel') && !(Number(x.per) > 0));
+  if (fout) { toast('Vul bij ' + fout.code + ' in hoeveel er in een ' + (fout.verpakking || 'rol') + ' zit.'); return; }
+  if (!(await vraag(kies.length + ' artikels bewaren?', 'Daarna gebruikt WISE deze instelling bij bestellen, inspreken en klaarzetten. Je kan alles later nog aanpassen.', '', 'geen'))) return;
+  try {
+    const d = await WISE.rpc('swift_eenheid_zet_veel', { p_items: kies.map(x => x.soort ? { exact_id: x.exact_id, soort: x.soort, per: x.soort === 'knip' ? null : Number(x.per), eenheid: x.eenheid, verpakking: x.soort === 'knip' ? null : x.verpakking } : { exact_id: x.exact_id, soort: 'knip', weg: true }) });
+    if (!d || !d.ok) throw new Error((d && d.fout) || 'niet gelukt');
+    toast('✓ ' + d.aantal + ' artikels bewaard.'); tekenVakbeheer(); laad(true);
+  } catch (er) { toast('Lukte niet: ' + er.message); }
+}
 async function ehInstellen(id, naam) {
   const k = await vraag('📏 ' + naam + ': hoe geven we uit?', 'Kies hoe dit artikel meegaat. Op de bon en in Exact blijft het in de eenheid van Exact.', '', 'geen', [{ t: '📦 1 stuk in Exact = 1 rol / haspel (met X meter)', s: 'pak', e: 'm', vp: 'rol' }, { t: '📦 1 stuk in Exact = 1 doos / zak / set (met X stuks)', s: 'pak', e: 'st', vp: 'pak' }, { t: '✂️ Exact telt per meter – we knippen af', s: 'knip', e: 'm' }, { t: '📏 Exact telt per meter – alleen hele rollen mee', s: 'heel', e: 'm', vp: 'rol' }, { t: '↩︎ Niets speciaals (wissen)', weg: true }]);
   if (!k || k === true) return;
@@ -317,6 +360,9 @@ $('vakin').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   try {
     if (b.dataset.eh) return ehInstellen(b.dataset.eh, b.dataset.ehn);
+    if (b.dataset.v === 'ehveel') return ehVeel();
+    if (b.dataset.v === 'ehvbewaar') return ehVeelBewaar();
+    if (b.dataset.v === 'ehvalles' || b.dataset.v === 'ehvniets') { const q = (($('ehvq') && $('ehvq').value) || '').toLowerCase(); EHV.forEach(x => { if (!q || (x.code + ' ' + x.omschrijving + ' ' + (x.groep || '')).toLowerCase().includes(q)) x.aan = b.dataset.v === 'ehvalles' && !!x.soort; }); return tekenEhVeel($('ehvq') ? $('ehvq').value : ''); }
     if (b.dataset.v === 'ehzoek') {
       const q = $('ehq').value.trim(); if (q.length < 2) return;
       const d = await WISE.rpc('swift_zoek', { p_q: q }); const rs = ((d && d.resultaten) || []).slice(0, 15);
@@ -557,6 +603,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261204e"></script>
+<script src="nav.js?v=20261204f"></script>
 </body>
 </html>
