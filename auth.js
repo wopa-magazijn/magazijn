@@ -88,16 +88,17 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
   async function metFotos(d) {
     try {
       const alle = [].concat(d.resultaten || [], d.buiten_profiel || []).filter(r => r && r.exact_id && !r.foto);
-      const nodig = [...new Set(alle.map(r => r.exact_id))].filter(id => !(id in FOTO)).slice(0, 60);
-      if (nodig.length) {
-        const pad = await rpcRuw('swift_hoofdfotos', { p_ids: nodig }) || {};
-        nodig.forEach(id => { FOTO[id] = null; });
+      // 4/12: zoeken toont tot 100 resultaten; vroeger kregen enkel de eerste 60 een foto. Nu alles, per pakket van 100.
+      // Artikels zonder foto worden niet onthouden, zodat een net goedgekeurde foto bij de volgende zoekopdracht verschijnt.
+      const nodig = [...new Set(alle.map(r => r.exact_id))].filter(id => !FOTO[id]).slice(0, 200);
+      for (let i = 0; i < nodig.length; i += 100) {
+        const deel = nodig.slice(i, i + 100);
+        const pad = await rpcRuw('swift_hoofdfotos', { p_ids: deel }) || {};
         const paden = Object.values(pad);
-        if (paden.length) {
-          const { data } = await sb.storage.from('artikel-fotos').createSignedUrls(paden, 6 * 3600);
-          const url = {}; (data || []).forEach(x => { if (x && x.signedUrl && !x.error) url[x.path] = x.signedUrl; });
-          Object.keys(pad).forEach(id => { FOTO[id] = url[pad[id]] || null; });
-        }
+        if (!paden.length) continue;
+        const { data } = await sb.storage.from('artikel-fotos').createSignedUrls(paden, 6 * 3600);
+        const url = {}; (data || []).forEach(x => { if (x && x.signedUrl && !x.error) url[x.path] = x.signedUrl; });
+        Object.keys(pad).forEach(id => { if (url[pad[id]]) FOTO[id] = url[pad[id]]; });
       }
       alle.forEach(r => { if (FOTO[r.exact_id]) r.foto = FOTO[r.exact_id]; });
     } catch (e) { /* zonder foto gewoon verder */ }
