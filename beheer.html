@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261204m"></script>
+<script src="auth.js?v=20261204n"></script>
 </head>
 <body>
 <main>
@@ -135,6 +135,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <details class="groep" id="geluidgroep"><summary>🔔 Belletjes op de tv<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="gel"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="pgroep"><summary>🖨️ Bonprinter<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="prt"><p class="sub">Laden…</p></div></details>
 <h2 class="vak" id="v-systeem">🧹 Systeem</h2>
+<details class="groep" id="systeemgroep"><summary>🩺 Systeemstatus (wordt elke 5 min nagekeken)<span class="n" id="sysn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sys"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="schoongroep"><summary>🧹 Schone start (alles terug op 0)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="schoon"><p class="sub">Laden…</p></div></details>
 
 
@@ -577,6 +578,25 @@ $('klaar').addEventListener('click', e => {
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 laadKlaar();
+// 4/12 laat: 🩺 systeemstatus (de databank kijkt elke 5 minuten zelf na: app, Exact-sync, back-up, hersteltest, push; 0 n8n)
+async function laadSys() {
+  const el = document.getElementById('sys'); if (!el) return;
+  try {
+    const l = await WISE.rpc('swift_systeemstatus') || [];
+    const slecht = l.filter(x => x.ok === false), n = document.getElementById('sysn');
+    if (n) { n.textContent = slecht.length; n.style.visibility = slecht.length ? 'visible' : 'hidden'; }
+    const tijd = t => t ? new Intl.DateTimeFormat('nl-BE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Brussels' }).format(new Date(t)) : '';
+    el.innerHTML = '<p class="sub">De databank kijkt dit zelf na, elke 5 minuten. Bij een probleem krijgen de beheerders één melding op hun gsm (niet tussen 22:00 en 07:00) en één als het opgelost is. Valt de databank zelf weg, dan kan ze niets melden: daarvoor is een kleine externe controle nodig (zie handboek).</p>' +
+      (l.length ? l.map(x => '<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)"><span style="font-size:20px">' + (x.ok ? '🟢' : '🔴') + '</span><div><b>' + esc(x.naam || x.controle) + '</b><div class="sub" style="margin:2px 0 0">' + esc(x.detail || '') + (x.ok ? '' : ' · probleem sinds ' + esc(tijd(x.sinds))) + '</div></div></div>').join('') : '<p class="sub">Nog geen controle gedaan.</p>');
+    if (slecht.length && !document.getElementById('sysband')) {
+      const bnd = document.createElement('div'); bnd.id = 'sysband'; bnd.className = 'band dicht'; bnd.style.cssText = 'margin:0 0 10px;cursor:pointer';
+      bnd.textContent = '⚠️ Systeemstatus: ' + slecht.map(x => x.naam).join(', ') + ' – tik voor details';
+      bnd.onclick = () => { const g = document.getElementById('systeemgroep'); g.open = true; g.scrollIntoView({ behavior: 'smooth' }); };
+      const k = document.getElementById('klaargroep'); if (k) k.parentNode.insertBefore(bnd, k);
+    }
+  } catch (e) { el.innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+laadSys();
 // 4/12: beheer.html#<groep> opent meteen die groep (vanuit 🧭 of de WISE-hulp)
 if (location.hash && /^#[a-z-]+$/.test(location.hash)) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { if (el.tagName === 'DETAILS') { el.open = true; el.dispatchEvent(new Event('toggle')); } el.scrollIntoView({ block: 'start' }); } }, 600);
 // 4/12: tweestapsverificatie – overzicht, verplicht aan/uit, terugzetten bij een verloren gsm
@@ -772,6 +792,6 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261204m"></script>
+<script src="nav.js?v=20261204n"></script>
 </body>
 </html>
