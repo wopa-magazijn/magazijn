@@ -58,8 +58,9 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
         const { error } = await sb.auth.signInWithPassword({ email: mail(f.m.value), password: f.p.value });
         if (error) throw new Error(error.message === 'Invalid login credentials' ? 'gebruikersnaam of wachtwoord klopt niet' : error.message);
         f.p.value = '';
-        const r = await rpcRuw('swift_ik');
-        if (!r || !r.ok) { await sb.auth.signOut(); throw new Error((r && r.fout) || 'geen toegang'); }
+        o.style.display = 'none';
+        const r = await ikMet2fa();
+        if (!r || !r.ok) { o.style.display = 'flex'; await sb.auth.signOut(); throw new Error((r && r.fout) || 'geen toegang'); }
         ik = r; o.style.display = 'none'; wachters.splice(0).forEach(w => w(ik)); toonNaam();
       } catch (err) { fout.textContent = 'Aanmelden lukte niet: ' + err.message; }
       finally { b.disabled = false; }
@@ -101,6 +102,91 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
       alle.forEach(r => { if (FOTO[r.exact_id]) r.foto = FOTO[r.exact_id]; });
     } catch (e) { /* zonder foto gewoon verder */ }
   }
+  // 4/12: tweestapsverificatie (authenticator-app). modus: 'code' (6 cijfers ingeven), 'instellen' (verplicht instellen),
+  // 'vrijwillig' (zelf aanzetten via ⚙️ Ik) of 'extra' (reservetoestel toevoegen). Geeft true (gelukt) of false (geannuleerd).
+  function tweefa(modus) {
+    return new Promise(klaarTf => {
+      let o = document.getElementById('swtfa');
+      if (!o) {
+        o = document.createElement('div'); o.id = 'swtfa';
+        o.innerHTML = '<style>#swtfa{position:fixed;inset:0;z-index:2147483600;background:#eef0f4;display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif;overflow:auto}' +
+          '#swtfa form{background:#fff;color:#14181f;border-radius:16px;max-width:380px;width:100%;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 30px rgba(0,0,0,.12)}' +
+          '#swtfa h2{margin:0;color:#2a347c;font-size:21px}#swtfa p{margin:0;font-size:15px;color:#5b6472;line-height:1.4}#swtfa ol{margin:0;padding-left:20px;font-size:15px;color:#14181f;line-height:1.5}' +
+          '#swtfa img{width:200px;height:200px;align-self:center;background:#fff}#swtfa code{display:block;font-size:13px;word-break:break-all;background:#f3f4f7;padding:8px;border-radius:8px;user-select:all}' +
+          '#swtfa input{font-size:28px;letter-spacing:.3em;text-align:center;padding:10px;border:2px solid #d0d5dd;border-radius:12px;width:100%;box-sizing:border-box}' +
+          '#swtfa button{min-height:48px;border:0;border-radius:12px;font:inherit;font-size:17px;font-weight:700;cursor:pointer}#swtfa .ja{background:#2a347c;color:#fff}#swtfa .nee{background:#eef0f4;color:#14181f}' +
+          '#swtfa .f{color:#b42318;font-weight:700;font-size:15px;min-height:1em}</style><form autocomplete="off"></form>';
+        document.body.appendChild(o);
+      }
+      const f = o.querySelector('form'); o.style.display = 'flex';
+      let factorId = null;
+      const codeVeld = '<input name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>';
+      const knoppen = (ja, nee) => '<button class="ja">' + ja + '</button><div class="f"></div><button type="button" class="nee">' + nee + '</button>';
+      const sluit = ok => { o.style.display = 'none'; f.innerHTML = ''; f.onsubmit = null; klaarTf(ok); };
+      const fout = t => { const e = f.querySelector('.f'); if (e) e.textContent = t; };
+      async function toonCode() {
+        f.innerHTML = '<h2>🔐 Code ingeven</h2><p>Open je authenticator-app (bv. Google Authenticator of Microsoft Authenticator) en typ de 6 cijfers bij <b>WISE by WOPA</b>.</p>' + codeVeld +
+          knoppen('Bevestigen', 'Afmelden') + '<p style="font-size:13px">Gsm kwijt of nieuwe gsm? Vraag een beheerder om je tweestapsverificatie terug te zetten.</p>';
+        f.c.focus();
+      }
+      async function toonInstellen() {
+        f.innerHTML = '<h2>🔐 Tweestapsverificatie</h2><p>Even geduld…</p>';
+        try {
+          const l = await sb.auth.mfa.listFactors();
+          for (const x of ((l.data && l.data.all) || []).filter(x => x.status !== 'verified')) { try { await sb.auth.mfa.unenroll({ factorId: x.id }); } catch (e) {} }
+          const n = new Date(), naam = 'WISE ' + n.toLocaleDateString('nl-BE') + ' ' + n.toTimeString().slice(0, 8);
+          const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: naam, issuer: 'WISE by WOPA' });
+          if (error) throw error;
+          factorId = data.id;
+          const titel = modus === 'extra' ? '➕ Reservetoestel toevoegen' : '🔐 Tweestapsverificatie instellen';
+          const uitleg = modus === 'instellen' ? '<p>Voor jouw rol is dit <b>verplicht</b>: het beschermt de voorraad, prijzen en rechten. Het duurt 1 minuut.</p>'
+            : modus === 'extra' ? '<p>Scan deze code met een <b>tweede</b> gsm of tablet. Ben je je gewone gsm kwijt, dan kan je daarmee toch nog binnen.</p>'
+            : '<p>Na elke nieuwe aanmelding vraagt WISE dan ook een code van 6 cijfers uit je gsm. Zo geraakt niemand binnen met alleen je wachtwoord.</p>';
+          f.innerHTML = '<h2>' + titel + '</h2>' + uitleg +
+            '<ol><li>Installeer <b>Google Authenticator</b> of <b>Microsoft Authenticator</b> op je gsm (als je die nog niet hebt).</li><li>Tik daar op <b>+</b> en scan deze QR-code.</li><li>Typ de 6 cijfers die de app toont.</li></ol>' +
+            '<img alt="QR-code" src="' + data.totp.qr_code + '"><p style="font-size:13px">Scannen lukt niet? Typ deze sleutel in de app:</p><code>' + String(data.totp.secret).replace(/[<>&]/g, '') + '</code>' +
+            codeVeld + knoppen('Bevestigen', modus === 'instellen' ? 'Afmelden' : 'Annuleren');
+        } catch (e) {
+          f.innerHTML = '<h2>🔐 Tweestapsverificatie</h2><p>Dit lukte niet: ' + String(e.message || e).replace(/[<>&]/g, '') + '</p>' + knoppen('Opnieuw proberen', modus === 'instellen' ? 'Afmelden' : 'Annuleren');
+          f.onsubmit = ev => { ev.preventDefault(); toonInstellen(); };
+          return;
+        }
+        f.onsubmit = verstuur; f.c.focus();
+      }
+      async function verstuur(ev) {
+        ev.preventDefault();
+        const b = f.querySelector('button.ja'), code = (f.c.value || '').replace(/\D/g, '');
+        if (code.length !== 6) { fout('Typ de 6 cijfers uit de app.'); return; }
+        b.disabled = true; fout('');
+        try {
+          let gelukt = false, laatste = null;
+          if (factorId) { const r = await sb.auth.mfa.challengeAndVerify({ factorId, code }); if (r.error) laatste = r.error; else gelukt = true; }
+          else {
+            const l = await sb.auth.mfa.listFactors();
+            for (const x of ((l.data && l.data.totp) || []).filter(x => x.status === 'verified')) {
+              const r = await sb.auth.mfa.challengeAndVerify({ factorId: x.id, code }); if (!r.error) { gelukt = true; break; } laatste = r.error;
+            }
+          }
+          if (!gelukt) throw new Error(laatste && /invalid|expired/i.test(laatste.message) ? 'de code klopt niet (of is net verlopen). Probeer de volgende code.' : (laatste ? laatste.message : 'geen authenticator gevonden'));
+          if (factorId) { try { await rpcRuw('swift_2fa_gemeld'); } catch (e) {} }
+          sluit(true);
+        } catch (e) { fout('Lukte niet: ' + e.message); f.c.value = ''; f.c.focus(); }
+        finally { b.disabled = false; }
+      }
+      f.onclick = ev => { if (ev.target.closest('button.nee')) { ev.preventDefault(); if (factorId) { sb.auth.mfa.unenroll({ factorId }).catch(() => {}); } sluit(false); } };
+      if (modus === 'code') { toonCode(); f.onsubmit = verstuur; } else toonInstellen();
+    });
+  }
+  // swift_ik met 2FA: vraagt zo nodig de code of het instellen; geeft het ik-object of null (dan afgemeld)
+  async function ikMet2fa() {
+    let r = await rpcRuw('swift_ik');
+    for (let i = 0; r && !r.ok && r.tweefa && i < 3; i++) {
+      const ok = await tweefa(r.tweefa);
+      if (!ok) { await sb.auth.signOut(); return { ok: false, fout: 'Afgemeld.' }; }
+      r = await rpcRuw('swift_ik');
+    }
+    return r;
+  }
   async function rpcRuw(fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; }
   function toonNaam() { document.querySelectorAll('[data-swift-naam]').forEach(el => el.textContent = ik ? ik.naam : ''); document.dispatchEvent(new CustomEvent('swift-ik', { detail: ik })); if (ik) kZorg(); }
   // Oude n8n-pagina's (werklijst, fotos, ronde, ...) hebben de team-code nodig. Ingelogd? Dan haalt WISE die zelf op,
@@ -131,7 +217,7 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
         toonWelkom(wk); return new Promise(res => wachters.push(res));
       }
       if (data.session) {
-        try { const r = await rpcRuw('swift_ik'); if (r && r.ok) { ik = r; toonNaam(); return ik; } await sb.auth.signOut(); toonLogin(r && r.fout); }
+        try { const r = await ikMet2fa(); if (r && r.ok) { ik = r; toonNaam(); return ik; } await sb.auth.signOut(); toonLogin(r && r.fout); }
         catch (e) { toonLogin('Opnieuw aanmelden a.u.b.'); }
       } else toonLogin();
       return new Promise(res => wachters.push(res));
@@ -147,8 +233,9 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
     async rpc(fn, args) {
       await klaar();
       try { const d = await rpcRuw(fn, args); if (fn === 'swift_zoek' && d) await metFotos(d); return d; }
-      catch (e) { if (/JWT|token|geen toegang/i.test(e.message)) { ik = null; klaarBelofte = null; toonLogin('Je sessie is verlopen. Meld je opnieuw aan.'); } throw e; }
+      catch (e) { if (/JWT|token|geen toegang/i.test(e.message)) { ik = null; klaarBelofte = null; klaar().catch(() => {}); } throw e; }
     },
+    async tweefa(modus) { await klaar(); const ok = await tweefa(modus); if (ok) { try { const r = await rpcRuw('swift_ik'); if (r && r.ok) { ik = r; toonNaam(); } } catch (e) {} } return ok; },
     async afmelden() { try { await klaar(); await sb.auth.signOut(); } catch (e) {} ik = null; klaarBelofte = null; try { localStorage.removeItem('wopa_k'); sessionStorage.removeItem('wopa_k_herlaad'); } catch (e) {} toonNaam(); toonLogin('Je bent afgemeld.'); }
   };
   // geen team-code op dit toestel? meteen aanmelden/ophalen

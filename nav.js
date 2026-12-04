@@ -237,6 +237,9 @@ window.wiseSpreek = function (o) {
       '<div class="l">Thema</div>' + knoppen('wise_thema', [['auto', '🌗 Auto'], ['licht', '☀️ Licht'], ['donker', '🌙 Donker']]) +
       '<div class="l">Tekstgrootte</div>' + knoppen('wise_tekst', [['1', 'Normaal'], ['1.15', 'Groot'], ['1.3', 'Extra groot']]) +
       '<p>Deze keuze geldt voor dit toestel.</p>' + (window.WISE ? '<button type="button" class="push" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">📳 Meldingen op je gsm</button>' : '') + (ik && ik.mag_uitgeven ? '<button type="button" class="meld" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔔 Mijn meldingsuren</button>' : '') +
+      (window.WISE && window.WISE.tweefa && ik ? '<div class="l">Tweestapsverificatie</div>' + (ik.tweefa_aan
+          ? '<p>🔐 <b>Aan</b>: bij elke nieuwe aanmelding vraagt WISE een code uit je authenticator-app.</p><button type="button" data-tf="extra" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">➕ Reservetoestel toevoegen</button>'
+          : '<p>' + (ik.tweefa_rol && ik.tweefa_verplicht ? '⚠️ Voor jouw rol is dit verplicht.' : ik.tweefa_rol ? 'Aangeraden voor jouw rol (je ziet voorraad, prijzen of rechten).' : 'Extra beveiliging: naast je wachtwoord ook een code uit je gsm.') + '</p><button type="button" data-tf="vrijwillig" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔐 Tweestapsverificatie aanzetten</button>') : '') +
       '<div class="r">' + (window.WISE ? '<button type="button" class="uit">Afmelden</button>' : '') + '<button type="button" class="dicht">Sluiten</button></div>';
     pan.style.display = 'flex';
   }
@@ -244,6 +247,7 @@ window.wiseSpreek = function (o) {
     const b = e.target.closest('button');
     if (e.target === pan || (b && b.classList.contains('dicht'))) { pan.style.display = 'none'; return; }
     if (b && b.dataset.k) { schrijf(b.dataset.k, b.dataset.v); pas(); toon(); return; }
+    if (b && b.dataset.tf) { pan.style.display = 'none'; window.WISE.tweefa(b.dataset.tf).then(ok => { toon(); if (ok) alert(b.dataset.tf === 'extra' ? '✓ Reservetoestel toegevoegd.' : '✓ Tweestapsverificatie staat aan. Bewaar je gsm goed; zet eventueel ook een reservetoestel.'); }).catch(er => alert('Lukte niet: ' + er.message)); return; }
     if (b && b.classList.contains('meld')) { pan.style.display = 'none'; window.wiseMeldingen(); return; }
     if (b && b.classList.contains('push')) { toonPush(false); return; }
     if (b && b.dataset.p === 'test') { b.disabled = true; window.WISE.rpc('swift_push_test', {}).then(r => { b.disabled = false; b.textContent = r && r.ok ? '✓ Verstuurd – kijk op je gsm' : 'Lukte niet – zet de meldingen eerst aan'; }).catch(er => { b.disabled = false; alert('Lukte niet: ' + er.message); }); return; }

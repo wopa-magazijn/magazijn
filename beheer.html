@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261203o"></script>
+<script src="auth.js?v=20261204a"></script>
 </head>
 <body>
 <main>
@@ -117,6 +117,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <button>Toevoegen</button>
 <p class="sub" style="margin:0">Standaard mag een nieuwe persoon alleen materiaal aanvragen. Extra rechten zet je daarna aan.</p></form></details>
 <details class="groep" id="uitgroep"><summary>🚀 Uitrol en uitnodigen (wie kan er al in?)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="uit"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="tfgroep"><summary>🔐 Tweestapsverificatie (2FA)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="tf"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="rgroep"><summary>👥 Rechten per groep<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
 <p class="sub" style="margin:0 0 8px">Zet één recht in één keer aan of uit voor iedereen van een groep. Daarna kan je per persoon nog uitzonderingen maken.</p>
 <label class="keuze"><span>Groep</span><select id="rg-g"><option value="beheerders">👑 Beheerders</option><option value="magazijn">📦 Magazijn (mag uitgeven)</option><option value="techniekers">🔧 Techniekers</option><option value="bureau">🏢 Bureau (geen technieker, geen magazijn)</option><option value="iedereen">Iedereen (actief)</option></select></label>
@@ -543,6 +544,40 @@ function tekenVz() {
     hoofd.filter(past).map(h => { const k = kind(h.id); return '<details class="vzh"' + (q || k.some(x => x.eigen) || h.eigen ? ' open' : '') + '><summary>' + esc(h.naam) + (h.geldt && h.geldt.aan ? ' 🟢' : k.some(x => x.geldt && x.geldt.aan) ? ' ◐' : '') + '</summary>' + vzRij(h, false) + k.filter(x => !q || x.naam.toLowerCase().includes(q) || h.naam.toLowerCase().includes(q)).map(x => vzRij(x, true)).join('') + '</details>'; }).join('');
   const i = $('vz-q'); if (i && q) { i.focus(); i.setSelectionRange(q.length, q.length); }
 }
+// 4/12: tweestapsverificatie – overzicht, verplicht aan/uit, terugzetten bij een verloren gsm
+async function laadTf() {
+  try {
+    const r = await WISE.rpc('swift_2fa_overzicht'); if (!r.ok) throw new Error('geen recht');
+    const rol = r.mensen.filter(m => m.rol), rest = r.mensen.filter(m => !m.rol && m.aan);
+    const rij = m => '<div class="tfr" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--lijn,#e4e7ec)"><span style="flex:1">' + esc(m.naam) + (m.ik ? ' <i>(jij)</i>' : '') + '</span>' +
+      '<span>' + (!m.login ? '⚪ nog geen login' : m.aan ? '🔐 aan' : '— nog niet') + '</span>' +
+      (m.aan && !m.ik ? '<button type="button" class="knop2" data-tfreset="' + m.id + '" data-n="' + esc(m.naam) + '" style="width:auto;padding:0 10px">↩︎ Terugzetten</button>' : '') + '</div>';
+    const nAan = rol.filter(m => m.aan).length;
+    $('tf').innerHTML = '<p class="sub" style="margin:0 0 6px">Met 2FA geeft iemand na het wachtwoord ook een code van 6 cijfers uit een authenticator-app in. Techniekers hoeven dit niet; voor wie voorraad, prijzen of rechten ziet is het sterk aangeraden.</p>' +
+      '<label class="tg"><span>🔐 Verplicht voor beheerders, magazijn, voorraad zien, afboeken en inkoop</span><input type="checkbox" id="tf-v"' + (r.verplicht ? ' checked' : '') + '></label>' +
+      (!r.ik_heb ? '<p class="sub" style="margin:6px 0;color:#b54708">⚠️ Zet eerst zelf 2FA aan (⚙️ Ik → 🔐) voor je dit verplicht maakt. Zo sluit je jezelf nooit buiten.</p>' : '') +
+      '<p class="sub" style="margin:6px 0">Is het verplicht, dan krijgt wie het nog niet heeft bij de volgende aanmelding het instelscherm (QR-code). Niemand wordt buitengesloten: met het wachtwoord geraak je altijd tot dat scherm.</p>' +
+      '<p class="sub" style="margin:8px 0 2px"><b>Met een rol die 2FA nodig heeft</b> (' + nAan + ' van ' + rol.length + ' aan)</p>' + rol.map(rij).join('') +
+      (rest.length ? '<p class="sub" style="margin:10px 0 2px"><b>Vrijwillig aangezet</b></p>' + rest.map(rij).join('') : '') +
+      '<p class="sub" style="margin:10px 0 0">Gsm kwijt? <b>↩︎ Terugzetten</b> wist de 2FA van die persoon en meldt hem op alle toestellen af. Bij de volgende aanmelding stelt hij het opnieuw in. Je eigen 2FA kan alleen een andere beheerder terugzetten.</p>';
+  } catch (e) { $('tf').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('tfgroep').addEventListener('toggle', () => { if ($('tfgroep').open) laadTf(); });
+$('tf').addEventListener('change', async e => {
+  if (e.target.id !== 'tf-v') return;
+  const aan = e.target.checked;
+  if (aan && !confirm('2FA verplicht maken voor beheerders, magazijn, voorraad zien, afboeken en inkoop?\n\nWie het nog niet heeft, moet het bij de volgende aanmelding instellen.')) { e.target.checked = false; return; }
+  try { const r = await WISE.rpc('swift_2fa_verplicht', { p_aan: aan }); if (!r.ok) throw new Error(r.fout); toast(aan ? '2FA is nu verplicht.' : '2FA is niet meer verplicht.'); }
+  catch (er) { toast('Lukte niet: ' + er.message); }
+  laadTf();
+});
+$('tf').addEventListener('click', async e => {
+  const b = e.target.closest('[data-tfreset]'); if (!b) return;
+  if (!confirm('De tweestapsverificatie van ' + b.dataset.n + ' terugzetten?\n\nDoe dit alleen als die persoon zijn gsm kwijt is of een nieuwe heeft. Hij wordt overal afgemeld en stelt 2FA opnieuw in bij de volgende aanmelding.')) return;
+  try { const r = await WISE.rpc('swift_2fa_reset', { p_id: b.dataset.tfreset }); if (!r.ok) throw new Error(r.fout); toast('Teruggezet voor ' + b.dataset.n + '.'); }
+  catch (er) { toast('Lukte niet: ' + er.message); }
+  laadTf();
+});
 async function laadVz() {
   try { const r = await WISE.rpc('swift_cat_voorraad'); if (!r.ok) throw new Error(r.reden); VZ = r; tekenVz(); }
   catch (e) { $('vz').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
@@ -690,6 +725,6 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261203o"></script>
+<script src="nav.js?v=20261204a"></script>
 </body>
 </html>
