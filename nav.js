@@ -1014,10 +1014,17 @@ window.wiseEh = (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let gesprek = []; try { gesprek = JSON.parse(sessionStorage.getItem('wise_ai') || '[]') || []; } catch (e) {}
   const bewaar = () => { try { sessionStorage.setItem('wise_ai', JSON.stringify(gesprek.slice(-20))); } catch (e) {} };
-  const TIPS = ['Wat moet ik nog doen voor 4/1?', 'Welke techniekers hebben nog geen meldingen?', 'Hoe stel ik de koelleidingen in als rol?', 'Waarom staat er een bestelling ter goedkeuring?'];
+  // 4/12: WISE-hulp per rol (aan/uit per persoon in Beheer). Voorbeelden volgens wie het gebruikt.
+  const rol = () => { const ik = window.WISE && WISE.ik && WISE.ik(); return !ik ? 'technieker' : ik.is_beheerder ? 'beheer' : (ik.mag_uitgeven || ik.mag_ontvangen || ik.mag_tellen) ? 'magazijn' : 'technieker'; };
+  const TIPSR = {
+    beheer: ['Wat moet ik nog doen voor 4/1?', 'Welke techniekers hebben nog geen meldingen?', 'Hoe stel ik de koelleidingen in als rol?', 'Waarom staat er een bestelling ter goedkeuring?'],
+    magazijn: ['Hoe maak ik ophaalvakken?', 'Wat doe ik als iets niet op voorraad is?', 'Hoe werkt een nalevering?', 'Hoe boek ik de uitgiftes in Exact?'],
+    technieker: ['Staat mijn bestelling al klaar?', 'Hoe bestel ik kabel per meter?', 'Wat betekent 🚚 besteld?', 'Hoe bestel ik zonder bereik?']
+  };
+  const TIPS = { map: f => (TIPSR[rol()] || TIPSR.technieker).map(f) };
   const GROEPEN = ['klaargroep', 'v-mensen', 'uitgroep', 'tfgroep', 'rgroep', 'mpgroep', 'mrgroep', 'instgroep', 'vzgroep', 'sgroep', 'tgroep', 'geluidgroep', 'pgroep', 'schoongroep', 'v-magazijn', 'v-toestellen', 'v-systeem'];
   function teken() {
-    log.innerHTML = (gesprek.length ? '' : '<div class="m hulp">Dag! Ik ken WISE en kijk mee naar de stand van vandaag. Vraag gerust iets, of tik op een voorbeeld. Ik verander zelf niets: een voorstel voer je zelf uit met ✓.</div><div class="tips">' + TIPS.map(t => '<button type="button" data-tip="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>') +
+    log.innerHTML = (gesprek.length ? '' : '<div class="m hulp">Dag! Ik ken WISE en kijk mee naar de stand van vandaag. Vraag gerust iets, of tik op een voorbeeld. ' + (rol() === 'beheer' ? 'Ik verander zelf niets: een voorstel voer je zelf uit met ✓.' : 'Ik verander zelf niets.') + '</div><div class="tips">' + TIPS.map(t => '<button type="button" data-tip="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>') +
       gesprek.map((g, i) => '<div class="m ' + (g.rol === 'ik' ? 'ik' : g.fout ? 'hulp mf' : 'hulp') + '">' + esc(g.tekst) +
         ((g.ga_naar || []).length ? '<div class="kn">' + g.ga_naar.map(x => '<button type="button" data-ga="' + esc(x.doel) + '">➜ ' + esc(x.titel) + '</button>').join('') + '</div>' : '') +
         (g.voorstel || []).map((v, j) => '<div class="vs">💡 ' + esc(v.uitleg) + (v.gedaan ? '<br><b>' + esc(v.gedaan) + '</b>' : '<div class="kn"><button type="button" class="ja" data-vs="' + i + ':' + j + '">✓ Doe het</button></div>') + '</div>').join('') + '</div>').join('');
@@ -1043,7 +1050,7 @@ window.wiseEh = (function () {
     const plek = gesprek.length - 1;
     try {
       const r = await WISE.rpc('swift_ai_vraag', { p_vraag: t, p_eerder: gesprek.slice(0, -2).filter(g => !g.fout).map(g => ({ rol: g.rol, tekst: g.tekst })) });
-      if (!r || !r.ok) throw new Error(r && r.reden === 'geen_sleutel' ? 'Nog niet gekoppeld: zet de Gemini-sleutel in de Supabase Vault (naam gemini_api_key).' : r && r.reden === 'te_veel' ? 'Even rustig: maximaal 60 vragen per uur.' : 'Dat lukte niet (' + ((r && r.reden) || 'onbekend') + ').');
+      if (!r || !r.ok) throw new Error(r && r.reden === 'geen_sleutel' ? (rol() === 'beheer' ? 'Nog niet gekoppeld: zet de Gemini-sleutel in de Supabase Vault (naam gemini_api_key).' : 'WISE-hulp is nog niet gekoppeld. Vraag het aan de beheerder.') : r && r.reden === 'te_veel' ? 'Even rustig: maximaal 60 vragen per uur.' : 'Dat lukte niet (' + ((r && r.reden) || 'onbekend') + ').');
       let a = null;
       for (let i = 0; i < 60; i++) { await wacht(i < 5 ? 800 : 1500); a = await WISE.rpc('swift_ai_antwoord', { p_id: r.id }); if (a && a.klaar) break; }
       if (!a || !a.klaar) throw new Error('Geen antwoord gekregen. Probeer opnieuw.');
