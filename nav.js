@@ -905,7 +905,7 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
 
 // 3/12 laat: voorraadkleur voor techniekers (enkel de stand, nooit een aantal)
 window.wiseVz = function (vz) {
-  const T = { ruim: ['🟢', 'Ruim op voorraad', '#1b7f3b'], beperkt: ['🟠', 'Beperkt', '#b45309'], bijna_op: ['🔴', 'Bijna op', '#b91c1c'], geen: ['⚪', 'Niet op voorraad', '#6b7280'] };
+  const T = { ruim: ['🟢', 'Op voorraad', '#1b7f3b'], beperkt: ['🟡', 'Beperkt', '#8a6a00'], bijna_op: ['🟠', 'Bijna op', '#b45309'], geen: ['🔴', 'Niet op voorraad', '#b91c1c'] };
   const t = T[vz]; if (!t) return '';
   return '<span class="wvz" style="display:inline-block;font-size:12px;font-weight:700;color:' + t[2] + ';white-space:nowrap">' + t[0] + ' ' + t[1] + '</span>';
 };

@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261204h"></script>
+<script src="auth.js?v=20261204j"></script>
 </head>
 <body>
 <main>
@@ -527,21 +527,29 @@ $('mp').addEventListener('submit', async e => {
 });
 // ===== 3/12 laat: voorraadkleur voor techniekers, per categorie (geen aantallen, geen prijzen) =====
 let VZ = null;
-function vzTekst(g) { return '🔴 bijna op ≤ ' + g.bijna_op + ' · 🟠 beperkt ≤ ' + g.beperkt + ' · 🟢 ruim daarboven · ⚪ 0 = niet op voorraad'; }
+function vzTekst(g) { return '🔴 0 · 🟠 t.e.m. ' + g.bijna_op + ' · 🟡 t.e.m. ' + g.beperkt + ' · 🟢 meer'; }
+// 4/12: per categorie een uitzondering op de algemene regel (of niets: dan volgt ze de algemene regel)
 function vzRij(c, sub) {
-  const g = c.geldt, eigen = c.eigen, aan = !!(g && g.aan), erft = g && g.categorie_id !== c.id;
-  const st = !g ? '<span class="sub">uit</span>' : !g.aan ? '<span class="sub">uit' + (eigen ? '' : ' (volgt hoofdgroep)') + '</span>' : '<span class="sub">' + (erft ? 'volgt hoofdgroep: ' : '') + '≤ ' + g.bijna_op + ' rood · ≤ ' + g.beperkt + ' oranje</span>';
-  return '<div class="vzr' + (sub ? ' vzs' : '') + '"><label class="tg"><span><b>' + esc(c.naam) + '</b> <span class="sub">(' + c.artikels + ')</span><br>' + st + '</span><input type="checkbox" data-vzaan="' + c.id + '"' + (aan ? ' checked' : '') + '></label>' +
-    (aan && !erft ? '<div class="vzg"><label>🔴 bijna op tot en met <input type="number" min="0" inputmode="numeric" data-vzb="' + c.id + '" value="' + g.bijna_op + '"></label><label>🟠 beperkt tot en met <input type="number" min="0" inputmode="numeric" data-vzp="' + c.id + '" value="' + g.beperkt + '"></label></div>' : '') +
-    (eigen && sub ? '<button type="button" class="knop2 vzvolg" data-vzweg="' + c.id + '">↩︎ Volg de hoofdgroep</button>' : '') + '</div>';
+  const g = c.geldt, eigen = c.eigen, erft = g && g.categorie_id !== c.id, al = VZ.algemeen || { bijna_op: 5, beperkt: 15 };
+  const modus = !g ? 'volg' : !g.aan ? 'geen' : 'eigen';
+  const st = modus === 'volg' ? 'volgt de algemene regel' : modus === 'geen' ? '🚫 geen kleur' + (erft ? ' (van de hoofdgroep)' : '') : (erft ? 'van de hoofdgroep: ' : 'eigen: ') + vzTekst(g);
+  return '<div class="vzr' + (sub ? ' vzs' : '') + '"><div style="display:flex;gap:8px;align-items:center"><span style="flex:1"><b>' + esc(c.naam) + '</b> <span class="sub">(' + c.artikels + ')</span><br><span class="sub">' + esc(st) + '</span></span>' +
+    '<select data-vzmodus="' + c.id + '"' + (erft ? ' disabled title="Wordt geregeld door de hoofdgroep"' : '') + '><option value="volg"' + (modus === 'volg' || erft ? ' selected' : '') + '>Algemeen</option><option value="eigen"' + (modus === 'eigen' && !erft ? ' selected' : '') + '>Eigen grenzen</option><option value="geen"' + (modus === 'geen' && !erft ? ' selected' : '') + '>Geen kleur</option></select></div>' +
+    (modus === 'eigen' && !erft ? '<div class="vzg"><label>🟠 bijna op t.e.m. <input type="number" min="0" inputmode="numeric" data-vzb="' + c.id + '" value="' + g.bijna_op + '"></label><label>🟡 beperkt t.e.m. <input type="number" min="0" inputmode="numeric" data-vzp="' + c.id + '" value="' + g.beperkt + '"></label></div>' : '') + '</div>';
 }
 function tekenVz() {
   const cs = VZ.categorieen, hoofd = cs.filter(c => !c.ouder_id), q = ($('vz-q') && $('vz-q').value || '').toLowerCase();
   const kind = id => cs.filter(c => c.ouder_id === id);
   const past = c => !q || c.naam.toLowerCase().includes(q) || kind(c.id).some(k => k.naam.toLowerCase().includes(q));
   const aanN = cs.filter(c => c.geldt && c.geldt.aan).length;
-  $('vz').innerHTML = '<p class="sub" style="margin:0 0 6px">Techniekers zien nooit aantallen of prijzen. Zet je een categorie aan, dan zien ze bij Bestellen enkel een kleur: <b>🟢 ruim</b>, <b>🟠 beperkt</b>, <b>🔴 bijna op</b> of <b>⚪ niet op voorraad</b>. De grenzen zijn aantallen per categorie. WISE trekt af wat al besteld of meegegeven is maar nog niet in Exact afgeboekt. Een hoofdgroep aan = alles eronder, tenzij je een subgroep apart instelt.</p>' +
-    '<p class="sub" style="margin:0 0 6px">Nu aan: <b>' + aanN + '</b> categorieën.</p><input id="vz-q" placeholder="🔎 Zoek een categorie…" value="' + esc(q) + '" style="width:100%;margin-bottom:8px">' +
+  const al = VZ.algemeen || { aan: true, bijna_op: 5, beperkt: 15 };
+  $('vz').innerHTML = '<p class="sub" style="margin:0 0 6px">Techniekers zien nooit aantallen of prijzen, alleen een kleur bij Bestellen. WISE trekt af wat al besteld of meegegeven is maar nog niet in Exact afgeboekt. Telt in de eenheid van Exact (stuks, rollen, of meter).</p>' +
+    '<div style="border:1px solid var(--lijn,#e4e7ec);border-radius:12px;padding:10px;margin-bottom:10px"><b>Voor alle artikels</b>' +
+    '<label class="tg" style="margin-top:6px"><span>Kleuren tonen aan techniekers</span><input type="checkbox" id="vza-aan"' + (al.aan ? ' checked' : '') + '></label>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><label class="keuze"><span>🟠 Bijna op t.e.m.</span><input type="number" min="0" id="vza-b" value="' + al.bijna_op + '"></label><label class="keuze"><span>🟡 Beperkt t.e.m.</span><input type="number" min="0" id="vza-p" value="' + al.beperkt + '"></label></div>' +
+    '<p class="sub" style="margin:6px 0">🔴 0 = niet op voorraad · 🟠 1 t.e.m. ' + al.bijna_op + ' · 🟡 t.e.m. ' + al.beperkt + ' · 🟢 meer</p><button type="button" class="knop2" id="vza-bewaar">Bewaren</button></div>' +
+    '<p class="sub" style="margin:0 0 6px"><b>Uitzonderingen per categorie</b> (mag leeg blijven): bv. kabel per meter andere grenzen, of een categorie zonder kleur.</p>' +
+    '<p class="sub" style="margin:0 0 6px">Uitzonderingen: <b>' + cs.filter(c => c.eigen).length + '</b>.</p><input id="vz-q" placeholder="🔎 Zoek een categorie…" value="' + esc(q) + '" style="width:100%;margin-bottom:8px">' +
     hoofd.filter(past).map(h => { const k = kind(h.id); return '<details class="vzh"' + (q || k.some(x => x.eigen) || h.eigen ? ' open' : '') + '><summary>' + esc(h.naam) + (h.geldt && h.geldt.aan ? ' 🟢' : k.some(x => x.geldt && x.geldt.aan) ? ' ◐' : '') + '</summary>' + vzRij(h, false) + k.filter(x => !q || x.naam.toLowerCase().includes(q) || h.naam.toLowerCase().includes(q)).map(x => vzRij(x, true)).join('') + '</details>'; }).join('');
   const i = $('vz-q'); if (i && q) { i.focus(); i.setSelectionRange(q.length, q.length); }
 }
@@ -616,6 +624,18 @@ async function zetVz(id, o) {
   laadVz();
 }
 $('vzgroep').addEventListener('toggle', () => { if ($('vzgroep').open) laadVz(); });
+$('vz').addEventListener('change', e => {
+  const t = e.target; if (!t.dataset.vzmodus) return; e.stopImmediatePropagation();
+  const id = +t.dataset.vzmodus, al = VZ.algemeen || { bijna_op: 5, beperkt: 15 };
+  if (t.value === 'volg') zetVz(id, { p_weg: true });
+  else if (t.value === 'geen') zetVz(id, { p_aan: false, p_bijna: al.bijna_op, p_beperkt: al.beperkt });
+  else zetVz(id, { p_aan: true, p_bijna: al.bijna_op, p_beperkt: al.beperkt });
+}, true);
+$('vz').addEventListener('click', async e => {
+  if (e.target.id !== 'vza-bewaar') return;
+  try { const r = await WISE.rpc('swift_vz_algemeen_zet', { p_aan: $('vza-aan').checked, p_bijna: +$('vza-b').value, p_beperkt: +$('vza-p').value }); if (!r.ok) throw new Error(r.fout); toast('Bewaard.'); laadVz(); }
+  catch (er) { toast('Lukte niet: ' + er.message); }
+});
 $('vz').addEventListener('input', e => { if (e.target.id === 'vz-q') tekenVz(); });
 $('vz').addEventListener('change', e => {
   const t = e.target, c = VZ && VZ.categorieen.find(x => x.id === +(t.dataset.vzaan || t.dataset.vzb || t.dataset.vzp)); if (!c) return;
@@ -752,6 +772,6 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261204h"></script>
+<script src="nav.js?v=20261204j"></script>
 </body>
 </html>

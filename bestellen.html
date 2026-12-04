@@ -89,7 +89,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk b{font-size:18px}.qrb{display:flex;justify-content:center}.qrb svg{width:min(78vw,300px);height:min(78vw,300px)}.qrvk p{margin:0;font-size:15px;color:#5b6472}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 </style>
-<script src="auth.js?v=20261204h"></script>
+<script src="auth.js?v=20261204j"></script>
 </head>
 <body>
 <main>
@@ -274,24 +274,57 @@ $('mic').addEventListener('click', () => {
 const WOORD = { een: 1, één: 1, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, zeven: 7, acht: 8, negen: 9, tien: 10, elf: 11, twaalf: 12, dertien: 13, veertien: 14, vijftien: 15, zestien: 16, twintig: 20, vijfentwintig: 25, dertig: 30, veertig: 40, vijftig: 50, zestig: 60, zeventig: 70, tachtig: 80, negentig: 90, honderd: 100, honderdvijftig: 150, tweehonderd: 200 };
 const WRE = Object.keys(WOORD).sort((a, b) => b.length - a.length).join('|');
 const DAGEN = 'maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag|morgen|overmorgen|vandaag';
+// Ingesproken tekst heeft meestal geen komma's ("werf janssens tegen donderdag twee omvormers huawei 10k dertig meter 6 mm rood twintig mc4").
+// Daarom splitsen we op de aantallen: een getal start een nieuw artikel als er een woord op volgt (geen eenheid zoals mm, ampère, kW).
+const TELEENH = /^(meter|meters|m|mtr|rol|rollen|doos|dozen|zak|zakken|stuk|stuks|st|keer|x|×|set|sets|pak|pakken|haspel|haspels|paar)$/i;
+const SPECEENH = /^(vierkant|kwadraat|mm|mm2|mm²|cm|a|amp|ampère|ampere|milliampère|ma|k|kw|kilowatt|kwh|kva|wp|watt|w|v|volt|polig|p|fasig|fase|fasen|procent|%|graden|bar|liter|l|inch|duim|m3|m³|ah|kg|meter\/seconde)$/i;
+const VULWOORD = /^(ik|heb|nodig|graag|wil|ook|nog|en|plus|dan|de|het|een|voor|van|met|aub|alstublieft|ajuseb|bestelling|bestellen|alsjeblieft|zet|maar|euh|eh|uh|dus|ja|ok|oké|oke)$/i;
+const isGetal = w => /^\d+(?:[.,]\d+)?$/.test(w) || (w.toLowerCase() in WOORD);
+const getal = w => /^\d/.test(w) ? Number(w.replace(',', '.')) : WOORD[w.toLowerCase()];
 function ontleedBestelling(tekst) {
-  let t = ' ' + String(tekst || '').replace(/\s+/g, ' ') + ' ', werf = '', tegen = '', m;
-  if ((m = t.match(new RegExp('\\b(?:nodig\\s+)?(?:tegen|voor|op)\\s+((?:volgende\\s+)?(?:' + DAGEN + ')|\\d{1,2}\\s*[/.-]\\s*\\d{1,2}|\\d{1,2}\\s+(?:januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december))\\b', 'i')))) { tegen = m[1].trim(); t = t.replace(m[0], ' '); }
-  if ((m = t.match(/\b(?:voor\s+)?(?:de\s+)?(?:werf|project|klant)\s+(.+?)(?=\s*[,:;.]|\s+(?:\d|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|twintig|dertig)\s)/i))) { werf = m[1].trim(); t = t.replace(m[0], ' '); }
-  if (/\b(stock\s*bus|voor\s+de\s+bus|bus\s*voorraad)\b/i.test(t) && !werf) { werf = 'Stock bus'; t = t.replace(/\b(voor\s+)?(de\s+)?(stock\s*bus|bus\s*voorraad)\b/i, ' '); }
-  t = t.replace(/^[\s,:;.]+|[\s,:;.]+$/g, '');
-  const getalStart = '(?:\\d|' + WRE + ')\\b';
-  const delen = t.split(new RegExp('\\n|;|\\.\\s|,(?!\\d)|\\s+(?:en|plus|ook nog|en dan)\\s+(?=' + getalStart + ')', 'i')).map(x => x.trim()).filter(x => x.length >= 2);
-  const regels = delen.map(d => {
-    let x = ' ' + d + ' ';
-    x = x.replace(new RegExp('^\\s(' + WRE + ')(?=\\s)', 'i'), (m0, w) => ' ' + WOORD[w.toLowerCase()]).replace(new RegExp('\\s(' + WRE + ')(?=\\s+(?:vierkant|kwadraat|mm|meter|ampère|ampere|amp|kw|kilowatt|kwh)\\b)', 'gi'), (m0, w) => ' ' + WOORD[w.toLowerCase()]);
-    x = x.replace(/(\d+)\s*(?:vierkant|kwadraat|mm2|mm²|mm 2)/gi, '$1 mm').replace(/\b(mc ?4)('?s)?\b/gi, 'mc4').replace(/\bmeters\b/gi, 'meter');
-    let aantal = null, eenheid = '', m;
-    if ((m = x.match(/^\s(\d+(?:[.,]\d+)?)\s*(meter|m|rollen|rol|dozen|doos|zakken|zak|stuks?|keer|x)?\s/i))) { aantal = Number(m[1].replace(',', '.')); eenheid = (m[2] || '').toLowerCase(); x = ' ' + x.slice(m[0].length); }
-    else if ((m = x.match(/\s(?:x|×)\s*(\d+)\s*$/i))) { aantal = Number(m[1]); x = x.replace(m[0], ' '); }
-    const zoek = x.replace(/\b(stuks?|keer|graag|ook|nog|alstublieft|aub)\b/gi, ' ').replace(/\s+/g, ' ').trim();
-    return { invoer: d, zoek, aantal: aantal > 0 ? aantal : 1, gok: !(aantal > 0), eenheid };
-  }).filter(r => r.zoek.length >= 2);
+  let t = ' ' + String(tekst || '').replace(/[“”"]/g, ' ').replace(/\s+/g, ' ') + ' ', werf = '', tegen = '', m;
+  if ((m = t.match(new RegExp('\\b(?:nodig\\s+)?(?:tegen|voor|op)\\s+((?:volgende\\s+)?(?:' + DAGEN + ')|\\d{1,2}\\s*[/.-]\\s*\\d{1,2}|\\d{1,2}\\s+(?:januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december))\\b', 'i')))) { tegen = m[1].trim(); t = t.replace(m[0], ' , '); }
+  if (/\b(stock\s*bus|voor\s+de\s+bus|bus\s*voorraad|voor\s+mijn\s+bus)\b/i.test(t)) { werf = 'Stock bus'; t = t.replace(/\b(voor\s+)?(de\s+|mijn\s+)?(stock\s*bus|bus\s*voorraad|bus)\b/i, ' , '); }
+  t = t.replace(new RegExp('\\b(' + WRE + ')\\s+(?=vierkant|kwadraat|mm\\b)', 'gi'), (m0, x) => WOORD[x.toLowerCase()] + ' ');
+  t = t.replace(/(\d+)\s*(?:vierkant|kwadraat|mm2|mm²|mm 2)/gi, '$1 mm').replace(/\b(mc ?4)('?s)?\b/gi, 'mc4').replace(/(\d),(\d)/g, '$1.$2');
+  // woorden (komma's/puntkomma's blijven harde grenzen)
+  const w = t.split(/\s+|(?=[,;])|(?<=[,;])/).map(x => x.trim()).filter(Boolean);
+  const start = i => {
+    if (!isGetal(w[i])) return false;
+    const n = w[i + 1];
+    if (!n || /^[,;]$/.test(n) || isGetal(n) || SPECEENH.test(n) || /^\d+\/\d+$/.test(n)) return false;
+    const v = (w[i - 1] || '').toLowerCase();
+    if (/^(type|model|nummer|nr|serie|maat|reeks|sun|versie)$/.test(v)) return false;
+    return true;
+  };
+  // in stukken knippen: bij een komma of bij een getal dat een artikel start
+  const stukken = []; let cur = [];
+  w.forEach((x, i) => {
+    if (/^[,;]$/.test(x)) { if (cur.length) stukken.push(cur); cur = []; return; }
+    if (start(i) && cur.length) { stukken.push(cur); cur = []; }
+    cur.push(x);
+  });
+  if (cur.length) stukken.push(cur);
+  const regels = [];
+  stukken.forEach(st => {
+    // werf uit een stuk dat met "werf/project/klant" begint (zonder aantal ervoor)
+    const wi = st.findIndex(x => /^(werf|project|klant)$/i.test(x));
+    if (wi >= 0 && !(wi > 0 && isGetal(st[0]))) {
+      let r = st.slice(wi + 1); const s2 = r.findIndex((x, k) => k > 0 && isGetal(x) && r[k + 1] && !SPECEENH.test(r[k + 1]));
+      let wn = s2 > 0 ? r.slice(0, s2) : r;
+      const dg = wn.findIndex(x => new RegExp('^(' + DAGEN + ')$', 'i').test(x));
+      if (dg >= 0) { if (!tegen) tegen = wn[dg]; wn = wn.slice(0, dg).concat(wn.slice(dg + 1)); }
+      if (!werf) werf = wn.join(' ').trim();
+      st = s2 > 0 ? r.slice(s2) : []; if (!st.length) return;
+    }
+    let aantal = null, eenheid = '', k = 0;
+    if (isGetal(st[0]) && st.length > 1) { aantal = getal(st[0]); k = 1; if (TELEENH.test(st[1] || '')) { eenheid = st[1].toLowerCase().replace(/^meters$/, 'meter').replace(/^mtr$/, 'meter'); k = 2; } }
+    let woorden = st.slice(k);
+    if (aantal == null) woorden = woorden.filter((x, n2) => !(n2 === 0 && VULWOORD.test(x)));
+    const zoek = woorden.filter(x => !/^(stuks?|keer|graag|ook|nog|alstublieft|aub|en|plus)$/i.test(x)).join(' ').replace(/\s+/g, ' ').trim();
+    if (zoek.length < 2 || woorden.every(x => VULWOORD.test(x))) return;
+    regels.push({ invoer: st.join(' '), zoek, aantal: aantal > 0 ? aantal : 1, gok: !(aantal > 0), eenheid });
+  });
   return { werf, tegen, regels };
 }
 const SP = { o: null, open: false };
@@ -369,8 +402,29 @@ async function spLuisterAntwoord() {
       if (/bevestig|klopt|ok[eé]?|ja\b|verstuur|goed zo|in orde/.test(w)) pd.querySelector('[data-a=ja]').click();
       else if (/corrig|aanpass|nee\b|fout|wijzig/.test(w)) pd.querySelector('[data-a=cor]').click(); } });
 }
+// eerst de AI (Gemini via de databank, 0 n8n) laten lezen; lukt dat niet binnen ±8 s, dan de eigen opsplitsing
+async function spOntleed(zin) {
+  try {
+    const r = await WISE.rpc('swift_spraak_ontleed', { p_tekst: zin });
+    if (r && r.ok && r.id) {
+      $('st').textContent = '🤖 Ik lees je bestelling…';
+      for (let i = 0; i < 14; i++) {
+        await new Promise(x => setTimeout(x, i < 4 ? 400 : 700));
+        const a = await WISE.rpc('swift_spraak_resultaat', { p_id: r.id });
+        if (a && a.klaar) {
+          if (a.ok && a.resultaat && (a.resultaat.regels || []).length) {
+            const d = a.resultaat;
+            return { werf: d.werf || '', tegen: d.tegen || '', ai: true, regels: d.regels.map(x => ({ invoer: x.zoek, zoek: x.zoek, aantal: Number(x.aantal) > 0 ? Number(x.aantal) : 1, gok: !(Number(x.aantal) > 0), eenheid: x.eenheid === 'rol' ? 'rollen' : x.eenheid === 'doos' ? 'dozen' : x.eenheid || '' })) };
+          }
+          break;
+        }
+      }
+    }
+  } catch (e) {}
+  return ontleedBestelling(zin);
+}
 async function spVerwerk(zin) {
-  const o = ontleedBestelling(zin); o.zin = zin;
+  const o = await spOntleed(zin); o.zin = zin;
   if (!o.regels.length) { await window.wisePraat('Ik verstond geen artikels. Probeer opnieuw, bijvoorbeeld: werf Peeters, twee omvormers Huawei tien K.'); toast('Ik verstond geen artikels.'); return; }
   $('st').textContent = 'Ik zoek ' + o.regels.length + ' artikel(s)…';
   for (const r of o.regels) { try { await spraakZoek(r); } catch (e) { Object.assign(r, { gevonden: false, twijfel: true, keuzes: [] }); } }
@@ -586,6 +640,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261204h"></script>
+<script src="nav.js?v=20261204j"></script>
 </body>
 </html>
