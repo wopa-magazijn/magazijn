@@ -99,8 +99,8 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261204d"></script>
-<script src="bon.js?v=20261204d"></script>
+<script src="auth.js?v=20261204e"></script>
+<script src="bon.js?v=20261204e"></script>
 </head>
 <body>
 <main>
@@ -167,13 +167,9 @@ async function kiesVak(a) {
   if (k == null) return null;
   return typeof k === 'object' ? k.v : k;
 }
-// "30 m → 2 rollen" voor een regel met een uitgifte-eenheid
-function ehTekst(r, n) {
-  const e = r.eenheid; if (!e) return '';
-  const aantal = Number(n != null ? n : r.aantal);
-  if (e.soort === 'heel' && e.per > 0) { const st = Math.ceil(aantal / e.per); const vp = e.verpakking || 'verpakking'; return '📦 ' + st + ' ' + (st === 1 ? vp : vp === 'doos' ? 'dozen' : vp === 'zak' ? 'zakken' : vp === 'rol' ? 'rollen' : vp + 's') + ' van ' + getal(e.per) + ' ' + e.eenheid + ' = ' + getal(st * e.per) + ' ' + e.eenheid; }
-  return '✂️ per ' + (e.eenheid === 'm' ? 'meter' : e.eenheid) + ' (afknippen)';
-}
+// uitgifte-eenheid van een regel (ingesteld, of afgeleid uit de omschrijving) – zie wiseEh in nav.js
+const ehVan = r => r.vrij || !window.wiseEh ? null : (r.eenheid || window.wiseEh.afleiden(r.omschrijving));
+function ehTekst(r, n) { return window.wiseEh.tekst(ehVan(r), n != null ? n : r.aantal); }
 const KNOPPEN = [['klaar', '✓ Klaar'], ['deels', 'Deels'], ['backorder', 'Besteld'], ['alternatief', 'Ander'], ['geweigerd', 'Niet']];
 const RUITLEG = { deels: 'deels mee', backorder: 'besteld', alternatief: 'ander artikel', geweigerd: 'niet mee' };
 // Vaste redenen: tikken in plaats van telkens typen. n = de rest later naleveren (nalevering)?
@@ -229,7 +225,7 @@ function kaart(a) {
   h += regels.map(r => {
     const aantal = r.status === 'deels' ? getal(r.aantal_klaar) + '<small>/' + getal(r.aantal) + '</small>' : getal(r.aantal);
     const uitleg = [RUITLEG[r.status], r.opmerking].filter(Boolean).join(': ') + (r.nalevering && !/nalevering/i.test(r.opmerking || '') ? ' → nalevering' : '');
-    return '<div class="r ' + (r.status === 'klaar' ? 'klaar' : '') + '" data-id="' + r.id + '"><div class="t"><div class="aa">' + aantal + '×</div><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + (r.vrij ? '' : esc(r.code)) + (r.bus ? '<span class="bus">🚐 voor de bus</span>' : '') + '</div>' + (r.eenheid ? '<div class="eh">' + esc(ehTekst(r)) + '</div>' : '') + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + (r.exact_id ? ' <button type="button" class="locin locw" data-loc="1" aria-label="Locatie wijzigen">✎</button>' : '') + '</div>' : (!r.vrij && r.exact_id ? '<button type="button" class="locin" data-loc="1">📍 Geen locatie – ingeven</button>' : '')) +
+    return '<div class="r ' + (r.status === 'klaar' ? 'klaar' : '') + '" data-id="' + r.id + '"><div class="t"><div class="aa">' + aantal + '×</div><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + (r.vrij ? '' : esc(r.code)) + (r.bus ? '<span class="bus">🚐 voor de bus</span>' : '') + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r)) + (window.wiseEh.verdacht(ehVan(r), r.aantal) ? '<br>⚠️ Dat is veel – klopt het? Vraag het eventueel na bij ' + esc(a.technieker) + '.' : '') + '</div>' : '') + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + (r.exact_id ? ' <button type="button" class="locin locw" data-loc="1" aria-label="Locatie wijzigen">✎</button>' : '') + '</div>' : (!r.vrij && r.exact_id ? '<button type="button" class="locin" data-loc="1">📍 Geen locatie – ingeven</button>' : '')) +
       (r.voorraad != null ? '<div class="vr">Exact: <b>' + esc(getal(r.voorraad)) + '</b>' + (r.voorraad_op ? ' (stand ' + esc(wanneer(r.voorraad_op)) + ')' : '') + (Number(r.in_wise) > 0 ? ' · al weg in WISE: ' + esc(getal(r.in_wise)) + ' → <b>± ' + esc(getal(Number(r.voorraad) - Number(r.in_wise))) + '</b>' : '') + '</div>' : '') +
       (r.vrij ? '<div class="vrijw">⚠️ Niet in Exact – zo ingegeven door de technieker. Zoek het juiste artikel en voeg het toe met ➕, en zet deze regel op "Ander" of "Niet".</div>' : '') +
       (r.door_magazijn ? '<div class="ro">➕ ' + esc(r.opmerking || 'toegevoegd door het magazijn') + (knoppenAan ? ' <button type="button" class="knop" data-weg="' + r.id + '" style="min-height:34px;margin-left:6px">✕ Weg</button>' : '') + '</div>' : uitleg ? '<div class="ro">' + esc(uitleg) + '</div>' : '') + '</div></div>' +
@@ -291,7 +287,7 @@ async function scanKlaar(a) {
     const d = await metOvername('swift_aanvraag_regel', { p_id: r.id, p_status: 'klaar', p_aantal_klaar: null, p_opmerking: null, p_nalevering: null }, a);
     if (d && !d.ok) { fout(d); return laad(true); }
     r.status = 'klaar'; if (navigator.vibrate) navigator.vibrate(60);
-    toast('✅ ' + getal(r.aantal) + '× ' + (r.omschrijving || r.code) + (r.eenheid && r.eenheid.soort === 'heel' ? ' – ' + ehTekst(r) : ''));
+    toast('✅ ' + getal(r.aantal) + '× ' + (r.omschrijving || r.code) + (ehVan(r) ? ' – ' + ehTekst(r) : ''));
   }
 }
 // Ophaalvakken en uitgifte-eenheden instellen (iedereen van het team)
@@ -302,16 +298,17 @@ async function tekenVakbeheer() {
     el.innerHTML = '<h4>📍 Ophaalvakken</h4><small>Waar je klaargezette bestellingen neerlegt. Een zone is optioneel (bv. "Toonbank" of "Rek A"). De technieker ziet het vak in zijn melding.</small>' +
       v.map(x => '<div class="vr2' + (x.actief ? '' : ' uit') + '" data-vak="' + x.id + '"><input value="' + esc(x.zone) + '" placeholder="Zone" data-f="zone"><input value="' + esc(x.naam) + '" placeholder="Vak" data-f="naam"><button type="button" class="knop" data-v="aan">' + (x.actief ? '✓' : '⏸') + '</button><button type="button" class="knop" data-v="weg">✕</button></div>').join('') +
       '<div class="vr2" data-vak=""><input placeholder="Zone (optioneel)" data-f="zone"><input placeholder="Nieuw vak, bv. K3" data-f="naam"><button type="button" class="knop" data-v="nieuw" style="grid-column:span 2">➕ Toevoegen</button></div>' +
-      '<h4>📏 Zo geven we uit</h4><small>Voor kabel, leiding en artikels per doos. "Per meter" = afknippen; "hele rol" = WISE rondt een bestelling af naar hele rollen/dozen (de technieker ziet dat vóór hij bestelt).</small>' +
-      ((e || []).map(x => '<div class="vr2" style="grid-template-columns:1fr auto"><span><b>' + esc(x.code) + '</b> ' + esc(x.omschrijving) + '<br><small>' + esc(ehTekst({ eenheid: x }, x.per || 1)) + '</small></span><button type="button" class="knop" data-eh="' + x.exact_id + '" data-ehn="' + esc(x.code) + '">✎</button></div>').join('') || '<p class="leeg" style="margin:4px 0">Nog niets ingesteld.</p>') +
+      '<h4>📏 Wat is 1 stuk in Exact?</h4><small>Meestal is 1 stuk in Exact een hele rol of doos (bv. "koelleiding rol 20 meter"). Zeg dat hier, dan rekent WISE meters om naar rollen en vraagt het na bij ongewoon grote aantallen. Niets ingesteld? Dan leest WISE het voorzichtig uit de omschrijving (alleen om te tonen en te waarschuwen).</small>' +
+      ((e || []).map(x => (naamOms[x.exact_id] = x.omschrijving, '') + '<div class="vr2" style="grid-template-columns:1fr auto"><span><b>' + esc(x.code) + '</b> ' + esc(x.omschrijving) + '<br><small>' + esc(x.soort === 'pak' ? '1 stuk in Exact = 1 ' + (x.verpakking || 'rol') + ' van ' + window.wiseEh.g(x.per) + ' ' + x.eenheid : x.soort === 'knip' ? 'Exact telt per meter – afknippen' : 'Exact telt per meter – alleen hele ' + window.wiseEh.mv(2, x.verpakking || 'rol') + ' van ' + window.wiseEh.g(x.per) + ' ' + x.eenheid) + '</small></span><button type="button" class="knop" data-eh="' + x.exact_id + '" data-ehn="' + esc(x.code) + '">✎</button></div>').join('') || '<p class="leeg" style="margin:4px 0">Nog niets ingesteld.</p>') +
       '<div class="vr2" style="grid-template-columns:1fr auto"><input id="ehq" placeholder="🔎 Artikel zoeken (bv. koelleiding)"><button type="button" class="knop" data-v="ehzoek">Zoek</button></div><div id="ehres"></div>';
   } catch (er) { el.innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(er.message) + '</p>'; }
 }
+const naamOms = {};
 async function ehInstellen(id, naam) {
-  const k = await vraag('📏 ' + naam + ': hoe geven we uit?', 'Kies hoe dit artikel meegaat. Op de bon en in Exact blijft het in de eenheid van Exact.', '', 'geen', [{ t: '✂️ Per meter (afknippen)', s: 'knip', e: 'm' }, { t: '📦 Alleen hele rol', s: 'heel', e: 'm', vp: 'rol' }, { t: '📦 Alleen hele doos / zak', s: 'heel', e: 'st', vp: 'doos' }, { t: '↩︎ Niets speciaals (wissen)', weg: true }]);
+  const k = await vraag('📏 ' + naam + ': hoe geven we uit?', 'Kies hoe dit artikel meegaat. Op de bon en in Exact blijft het in de eenheid van Exact.', '', 'geen', [{ t: '📦 1 stuk in Exact = 1 rol / haspel (met X meter)', s: 'pak', e: 'm', vp: 'rol' }, { t: '📦 1 stuk in Exact = 1 doos / zak / set (met X stuks)', s: 'pak', e: 'st', vp: 'pak' }, { t: '✂️ Exact telt per meter – we knippen af', s: 'knip', e: 'm' }, { t: '📏 Exact telt per meter – alleen hele rollen mee', s: 'heel', e: 'm', vp: 'rol' }, { t: '↩︎ Niets speciaals (wissen)', weg: true }]);
   if (!k || k === true) return;
   let per = null;
-  if (k.s === 'heel') { const v = await vraag('Hoeveel ' + (k.e === 'm' ? 'meter per rol' : 'stuks per ' + k.vp) + '?', 'Bv. 15 voor een rol van 15 m, 10 voor een zak van 10.', '', 'getal'); if (v == null) return; per = Number(String(v).replace(',', '.')); if (!(per > 0)) { toast('Geef een getal groter dan 0.'); return; } }
+  if (k.s === 'heel' || k.s === 'pak') { const af = window.wiseEh.afleiden(naamOms[id] || ''); const v = await vraag('Hoeveel ' + (k.e === 'm' ? 'meter op één rol' : 'stuks in één ' + (k.vp === 'pak' ? 'doos/zak/set' : k.vp)) + '?', 'Bv. 20 voor een rol van 20 m, 5 voor een zakje van 5.', af && af.per ? String(af.per) : '', 'getal'); if (v == null) return; per = Number(String(v).replace(',', '.')); if (!(per > 0)) { toast('Geef een getal groter dan 0.'); return; } }
   const d = await WISE.rpc('swift_eenheid_zet', { p_exact_id: id, p_soort: k.s || 'knip', p_per: per, p_verpakking: k.vp || null, p_eenheid: k.e || 'm', p_weg: !!k.weg });
   if (d && !d.ok) toast(d.fout || 'Lukte niet.'); else toast('Bewaard.'); tekenVakbeheer(); laad(true);
 }
@@ -323,7 +320,7 @@ $('vakin').addEventListener('click', async e => {
     if (b.dataset.v === 'ehzoek') {
       const q = $('ehq').value.trim(); if (q.length < 2) return;
       const d = await WISE.rpc('swift_zoek', { p_q: q }); const rs = ((d && d.resultaten) || []).slice(0, 15);
-      $('ehres').innerHTML = rs.map(r => '<div class="vr2" style="grid-template-columns:1fr auto"><span><b>' + esc(r.code) + '</b> ' + esc(r.omschrijving) + '</span><button type="button" class="knop" data-eh="' + r.exact_id + '" data-ehn="' + esc(r.code) + '">📏</button></div>').join('') || '<p class="leeg">Niets gevonden.</p>'; return;
+      $('ehres').innerHTML = rs.map(r => (naamOms[r.exact_id] = r.omschrijving, '') + '<div class="vr2" style="grid-template-columns:1fr auto"><span><b>' + esc(r.code) + '</b> ' + esc(r.omschrijving) + '</span><button type="button" class="knop" data-eh="' + r.exact_id + '" data-ehn="' + esc(r.code) + '">📏</button></div>').join('') || '<p class="leeg">Niets gevonden.</p>'; return;
     }
     const rij = b.closest('[data-vak]'); if (!rij) return;
     const id = rij.dataset.vak ? +rij.dataset.vak : null, x = VAKKEN && VAKKEN.find(v => v.id === id);
@@ -560,6 +557,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261204d"></script>
+<script src="nav.js?v=20261204e"></script>
 </body>
 </html>

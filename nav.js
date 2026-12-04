@@ -927,3 +927,55 @@ window.wisePraat = function (tekst) {
   });
 };
 try { if (window.speechSynthesis) { window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices(); } } catch (e) {}
+
+// 4/12: uitgifte-eenheden – wat is "1 stuk" in Exact? Drie soorten:
+//   pak  = 1 stuk in Exact is een rol/doos/set met `per` meter of stuks (de meeste artikels: "koelleiding rol 20 meter")
+//   knip = Exact telt per meter, het magazijn knipt af
+//   heel = Exact telt per meter, maar alleen hele rollen van `per` meter gaan mee
+// Is er niets ingesteld, dan leidt WISE het voorzichtig af uit de omschrijving (afgeleid: true) – alleen om te waarschuwen en om te tonen.
+window.wiseEh = (function () {
+  const MV = { rol: 'rollen', doos: 'dozen', zak: 'zakken', set: 'sets', pak: 'pakken', haspel: 'haspels', ring: 'ringen', verpakking: 'verpakkingen' };
+  const mv = (n, vp) => Number(n) === 1 ? vp : (MV[vp] || vp + 's');
+  const g = n => { const v = Number(n); return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100).replace('.', ','); };
+  const num = s => Number(String(s).replace(',', '.'));
+  function afleiden(oms) {
+    const o = String(oms || '');
+    if (/per\s*(?:lopende\s*)?meter\b|\/\s*m\b|\bper\s*m\b|\bper\s*mtr\b/i.test(o)) return { soort: 'knip', eenheid: 'm', afgeleid: true };
+    let m = o.match(/\b(rol|haspel|ring)\s*(?:van\s*)?(\d+(?:[.,]\d+)?)\s*(?:m|meter|mtr)\b/i);
+    if (m) return { soort: 'pak', eenheid: 'm', per: num(m[2]), verpakking: m[1].toLowerCase(), afgeleid: true };
+    m = o.match(/\b(\d+(?:[.,]\d+)?)\s*(?:m|meter|mtr)\s*(?:op\s*)?(rol|haspel|ring)\b/i);
+    if (m) return { soort: 'pak', eenheid: 'm', per: num(m[1]), verpakking: m[2].toLowerCase(), afgeleid: true };
+    m = o.match(/\b(\d+(?:[.,]\d+)?)\s*m(?:eter|tr)?\.?\s*$/i);
+    if (m && /kabel|vobs|xvb|xgb|exvb|draad|slang|leiding|buis|tape|koord/i.test(o) && num(m[1]) >= 5) return { soort: 'pak', eenheid: 'm', per: num(m[1]), verpakking: 'rol', afgeleid: true };
+    m = o.match(/\b(?:per|set\s*van|zak\s*van|doos\s*van|pak\s*van|pak)\s*(\d+)\s*(?:stuks?|st)?\b/i);
+    if (m && num(m[1]) > 1) return { soort: 'pak', eenheid: 'st', per: num(m[1]), verpakking: /set/i.test(o) ? 'set' : /zak/i.test(o) ? 'zak' : /doos/i.test(o) ? 'doos' : 'pak', afgeleid: true };
+    return null;
+  }
+  const eenheidWoord = (e, n) => e === 'm' ? (n === 1 ? 'meter' : 'meter') : e === 'st' ? (Number(n) === 1 ? 'stuk' : 'stuks') : e;
+  // korte uitleg bij een aantal (in de eenheid van Exact)
+  function tekst(e, aantal, gevraagd) {
+    if (!e) return '';
+    const a = Number(aantal), vp = e.verpakking || (e.eenheid === 'm' ? 'rol' : 'pak'), q = e.afgeleid ? ' (uit de omschrijving)' : '';
+    if (e.soort === 'pak' && e.per > 0) return (gevraagd ? g(gevraagd) + ' ' + e.eenheid + ' → ' : '') + '📦 ' + g(a) + ' ' + mv(a, vp) + ' van ' + g(e.per) + ' ' + e.eenheid + ' = ' + g(a * e.per) + ' ' + e.eenheid + q;
+    if (e.soort === 'heel' && e.per > 0) { const st = Math.ceil(a / e.per); return (gevraagd && gevraagd !== a ? g(gevraagd) + ' ' + e.eenheid + ' → ' : '') + '📦 ' + st + ' ' + mv(st, vp) + ' van ' + g(e.per) + ' ' + e.eenheid + ' = ' + g(st * e.per) + ' ' + e.eenheid + q; }
+    if (e.soort === 'knip') return '✂️ ' + g(a) + ' ' + (e.eenheid || 'm') + ' (afknippen)' + q;
+    return '';
+  }
+  // hetzelfde, om voor te lezen
+  function zin(e, aantal, gevraagd) {
+    if (!e) return '';
+    const a = Number(aantal), vp = e.verpakking || (e.eenheid === 'm' ? 'rol' : 'pak'), w = eenheidWoord(e.eenheid, 2);
+    if (e.soort === 'pak' && e.per > 0) return g(a) + ' ' + mv(a, vp) + ' van ' + g(e.per) + ' ' + w + (gevraagd ? ', samen ' + g(a * e.per) + ' ' + w : '');
+    if (e.soort === 'heel' && e.per > 0) { const st = Math.ceil(a / e.per); return st + ' ' + mv(st, vp) + ' van ' + g(e.per) + ' ' + w + ', samen ' + g(st * e.per) + ' ' + w; }
+    return '';
+  }
+  // ongewoon veel? (bv. 20 rollen koelleiding = 400 m) → vragen of het meters/stuks waren
+  function verdacht(e, aantal) {
+    if (!e || e.soort !== 'pak' || !(e.per > 1)) return false;
+    const a = Number(aantal);
+    return e.eenheid === 'm' ? a >= 4 && a * e.per >= 60 : a >= 5 && a * e.per >= 25;
+  }
+  // x meter/stuks gevraagd → aantal verpakkingen (naar boven)
+  const naarPak = (e, n) => Math.max(1, Math.ceil(Number(n) / e.per));
+  return { afleiden, tekst, zin, verdacht, naarPak, mv, g, eenheidWoord };
+})();

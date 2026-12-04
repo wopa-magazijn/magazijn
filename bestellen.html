@@ -89,7 +89,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk b{font-size:18px}.qrb{display:flex;justify-content:center}.qrb svg{width:min(78vw,300px);height:min(78vw,300px)}.qrvk p{margin:0;font-size:15px;color:#5b6472}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 </style>
-<script src="auth.js?v=20261204d"></script>
+<script src="auth.js?v=20261204e"></script>
 </head>
 <body>
 <main>
@@ -149,22 +149,33 @@ $('proj').value = mand.proj || ''; $('opm').value = mand.opm || '';
 $('proj').addEventListener('input', () => { bewaar(); tekenChips(); });
 $('opm').addEventListener('input', bewaar);
 
-// 4/12: uitgifte-eenheid per artikel ("per meter" of "alleen hele rol/doos"); de databank rondt ook zelf af.
+// 4/12: uitgifte-eenheid per artikel (zie wiseEh in nav.js). Niets ingesteld → afgeleid uit de omschrijving (alleen tonen en waarschuwen).
 let EH = {};
 try { EH = JSON.parse(sessionStorage.getItem('wise_eh') || '{}') || {}; } catch (e) {}
 async function laadEh(ids) {
   const nodig = [...new Set(ids.filter(id => id && !(id in EH)))]; if (!nodig.length) return;
   try { const d = await WISE.rpc('swift_eenheid_lees', { p_ids: nodig }) || {}; nodig.forEach(id => { EH[id] = d[id] || null; }); sessionStorage.setItem('wise_eh', JSON.stringify(EH)); } catch (e) {}
 }
-const ehVan = r => r && r.exact_id ? EH[r.exact_id] : null;
-function rond(r) { const e = ehVan(r); if (e && e.soort === 'heel' && e.per > 0) r.aantal = Math.ceil(Number(r.aantal) / e.per) * e.per; return r; }
-function ehTekst(r, gevraagd) {
-  const e = ehVan(r); if (!e) return '';
-  if (e.soort === 'heel' && e.per > 0) { const st = Math.ceil(Number(r.aantal) / e.per), vp = e.verpakking || 'verpakking'; return (gevraagd && gevraagd !== Number(r.aantal) ? aantalTekst(gevraagd) + ' ' + e.eenheid + ' → ' : '') + '📦 ' + st + ' ' + meervoud(st, vp) + ' van ' + aantalTekst(e.per) + ' ' + e.eenheid + ' = ' + aantalTekst(st * e.per) + ' ' + e.eenheid; }
-  return '✂️ per ' + (e.eenheid === 'm' ? 'meter' : e.eenheid);
+window.addEventListener('load', () => { try { tekenLijst(); } catch (e) {} });
+const ehVan = r => !r || r.vrij || !window.wiseEh ? null : (r.exact_id && EH[r.exact_id]) || window.wiseEh.afleiden(r.omschrijving);
+function rond(r) { const e = ehVan(r); if (e && !e.afgeleid && e.soort === 'heel' && e.per > 0) r.aantal = Math.ceil(Number(r.aantal) / e.per) * e.per; return r; }
+const ehTekst = (r, gevraagd) => window.wiseEh.tekst(ehVan(r), r.aantal, gevraagd);
+const ehZin = (r, gevraagd) => window.wiseEh.zin(ehVan(r), r.aantal, gevraagd);
+// keuzevenster: "bedoel je 20 rollen (400 m) of 20 meter (= 1 rol)?"
+function kiesBedoeling(r) {
+  const e = ehVan(r), a = Number(r.aantal), W = window.wiseEh, vp = e.verpakking || 'rol', ew = W.eenheidWoord(e.eenheid, 2), k = W.naarPak(e, a);
+  return new Promise(ok => {
+    const o = document.createElement('div'); o.id = 'ehvraag';
+    o.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML = '<div style="background:var(--bg);color:var(--ink);border-radius:16px;max-width:420px;width:100%;padding:16px;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0">🤔 Klopt het aantal?</h3>' +
+      '<p style="margin:0"><b>' + esc(r.omschrijving) + '</b><br>gaat per ' + esc(vp) + ' van ' + esc(W.g(e.per)) + ' ' + esc(e.eenheid) + '.</p>' +
+      '<button type="button" data-b="pak" class="btn" style="background:var(--blauw);color:#fff">' + esc(W.g(a)) + ' ' + esc(W.mv(a, vp)) + ' = ' + esc(W.g(a * e.per)) + ' ' + esc(e.eenheid) + '</button>' +
+      '<button type="button" data-b="los" class="btn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Ik bedoelde ' + esc(W.g(a)) + ' ' + esc(ew) + ' → ' + k + ' ' + esc(W.mv(k, vp)) + '</button>' +
+      '<button type="button" data-b="" class="btn" style="background:transparent;color:var(--mute)">Terug</button></div>';
+    o.addEventListener('click', ev => { const b = ev.target.closest('button[data-b]'); if (!b) return; o.remove(); ok(b.dataset.b || null); });
+    document.body.appendChild(o);
+  });
 }
-function meervoud(n, vp) { return n === 1 ? vp : vp === 'doos' ? 'dozen' : vp === 'zak' ? 'zakken' : vp === 'rol' ? 'rollen' : vp + 's'; }
-function ehZin(r, gevraagd) { const e = ehVan(r); if (!e || e.soort !== 'heel' || !(e.per > 0)) return ''; const st = Math.ceil(Number(r.aantal) / e.per), vp = e.verpakking || 'verpakking'; return st + ' ' + meervoud(st, vp) + ' van ' + aantalTekst(e.per) + ' ' + (e.eenheid === 'm' ? 'meter' : e.eenheid) + (gevraagd && gevraagd !== Number(r.aantal) ? ', samen ' + aantalTekst(r.aantal) + (e.eenheid === 'm' ? ' meter' : '') : ''); }
 function tekenLijst() {
   const n = mand.regels.length;
   $('tel').textContent = n + (n === 1 ? ' artikel' : ' artikels');
@@ -175,16 +186,16 @@ function tekenLijst() {
 $('lijst').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.bus != null) { const r = mand.regels[+b.dataset.bus]; r.bus = !r.bus; bewaar(); tekenLijst(); toast(r.bus ? '🚐 ' + (r.vrij ? r.omschrijving : r.code) + ' is voor de bus.' : (r.vrij ? r.omschrijving : r.code) + ' is voor de werf.'); return; }
-  const stapV = r => { const e = ehVan(r); return e && e.soort === 'heel' && e.per > 0 ? e.per : 1; };
-  if (b.dataset.p != null) { const r = mand.regels[+b.dataset.p]; r.aantal = Math.min(10000, Number(r.aantal) + stapV(r)); r.gevraagd = null; }
-  if (b.dataset.m != null) { const i = +b.dataset.m, r = mand.regels[i]; r.aantal = Number(r.aantal) - stapV(r); r.gevraagd = null; if (r.aantal <= 0 && !confirm('"' + r.code + '" van de bestelling halen?')) r.aantal = 1; if (r.aantal <= 0) mand.regels.splice(i, 1); }
+  const stapV = r => { const e = ehVan(r); return e && !e.afgeleid && e.soort === 'heel' && e.per > 0 ? e.per : 1; };
+  if (b.dataset.p != null) { const r = mand.regels[+b.dataset.p]; r.aantal = Math.min(10000, Number(r.aantal) + stapV(r)); r.gevraagd = null; r.aantalOk = false; }
+  if (b.dataset.m != null) { const i = +b.dataset.m, r = mand.regels[i]; r.aantal = Number(r.aantal) - stapV(r); r.gevraagd = null; r.aantalOk = false; if (r.aantal <= 0 && !confirm('"' + r.code + '" van de bestelling halen?')) r.aantal = 1; if (r.aantal <= 0) mand.regels.splice(i, 1); }
   bewaar(); tekenLijst();
 });
 $('lijst').addEventListener('change', e => {
   const n = e.target.dataset.n; if (n == null) return;
   let v = Number(String(e.target.value).replace(',', '.'));
   if (!(v > 0)) { if (confirm('"' + mand.regels[+n].code + '" van de bestelling halen?')) mand.regels.splice(+n, 1); }
-  else { const r = mand.regels[+n]; r.aantal = Math.min(10000, Math.round(v * 100) / 100); r.gevraagd = r.aantal; rond(r); if (r.gevraagd !== r.aantal) toast(ehTekst(r, r.gevraagd)); }
+  else { const r = mand.regels[+n]; r.aantal = Math.min(10000, Math.round(v * 100) / 100); r.gevraagd = null; r.aantalOk = false; const voor = r.aantal; rond(r); if (r.aantal !== voor) { r.gevraagd = voor; toast(ehTekst(r, voor)); } }
   bewaar(); tekenLijst();
 });
 $('wis').addEventListener('click', () => { if (mand.regels.length && !confirm('Alle artikels van deze bestelling wissen?')) return; mand.regels = []; $('opm').value = ''; bewaar(); tekenLijst(); });
@@ -294,25 +305,44 @@ async function spraakZoek(r) {
   const zeker = res.length === 1 || String(res[0].code).toLowerCase() === r.zoek.toLowerCase() || (s0 > 0 && !(s1 >= s0 * 0.8));
   return Object.assign(r, { gevonden: true, twijfel: !zeker, exact_id: res[0].exact_id, code: res[0].code, omschrijving: res[0].omschrijving, keuzes: res, buitenP });
 }
+// gesproken eenheid toepassen: "30 meter" bij een artikel per rol van 20 m → 2 rollen; geen eenheid en ongewoon veel → vragen
+function spEenheid(r) {
+  r.gevraagd = null; r.twijfelA = false; r.letop = '';
+  if (!r.gevonden || r.twijfel) return;
+  const e = ehVan(r), meter = /^(meter|m)$/.test(r.eenheid || ''), rolW = /^(rol|rollen|doos|dozen|zak|zakken)$/.test(r.eenheid || '');
+  if (e && e.soort === 'pak' && e.per > 0) {
+    if (meter && e.eenheid === 'm') { r.gevraagd = r.aantal; r.aantal = window.wiseEh.naarPak(e, r.aantal); r.aantalOk = true; }
+    else if (!rolW && window.wiseEh.verdacht(e, r.aantal)) r.twijfelA = true;
+    else r.aantalOk = true;
+  } else if (e && e.soort === 'heel' && e.per > 0) {
+    if (rolW) r.aantal = r.aantal * e.per; const v = Number(r.aantal); rond(r); if (Number(r.aantal) !== v) r.gevraagd = v;
+  } else if (meter && !e) r.letop = 'Je zei meter, maar ik weet niet hoe dit artikel meegaat: kijk het aantal na.';
+}
 function spZin() {
   const o = SP.o, z = ['Ik herhaal.'];
   if (o.werf) z.push('Werf ' + o.werf + '.'); else z.push('Ik hoorde geen werf.');
   if (o.tegen) z.push('Nodig tegen ' + o.tegen + '.');
   o.regels.forEach(r => {
     if (r.twijfel) z.push('Bij ' + r.zoek + ' twijfel ik: kies op het scherm.');
-    else { const eh = ehZin(r, r.gevraagd); z.push(aantalTekst(r.gevraagd || r.aantal) + (r.eenheid === 'meter' || r.eenheid === 'm' ? ' meter ' : ' keer ') + naamKort(r.omschrijving) + (eh ? ', dat worden ' + eh : '') + '.'); }
+    else if (r.twijfelA) { const e = ehVan(r); z.push('Bij ' + naamKort(r.omschrijving) + ': bedoel je ' + aantalTekst(r.aantal) + ' ' + window.wiseEh.mv(r.aantal, e.verpakking || 'rol') + ' of ' + aantalTekst(r.aantal) + ' ' + window.wiseEh.eenheidWoord(e.eenheid, 2) + '? Kies op het scherm.'); }
+    else { const e = ehVan(r), eh = ehZin(r, r.gevraagd);
+      if (e && e.soort === 'pak' && r.gevraagd) z.push(aantalTekst(r.gevraagd) + ' meter ' + naamKort(r.omschrijving) + ', dat worden ' + eh + '.');
+      else if (e && e.soort === 'pak') z.push(eh + ' ' + naamKort(r.omschrijving) + '.');
+      else z.push(aantalTekst(r.gevraagd || r.aantal) + (r.eenheid === 'meter' || r.eenheid === 'm' || (e && (e.soort === 'knip' || e.soort === 'heel')) ? ' meter ' : ' keer ') + naamKort(r.omschrijving) + (eh ? ', dat worden ' + eh : '') + '.' + (r.letop ? ' Kijk het aantal na.' : '')); }
   });
-  z.push(o.regels.some(r => r.twijfel) || !o.werf ? 'Vul aan op het scherm.' : 'Zeg bevestigen of corrigeren.');
+  z.push(o.regels.some(r => r.twijfel || r.twijfelA) || !o.werf ? 'Vul aan op het scherm.' : 'Zeg bevestigen of corrigeren.');
   return z.join(' ');
 }
 function spTeken(melding) {
-  const o = SP.o; const tw = o.regels.some(r => r.twijfel);
+  const o = SP.o; const tw = o.regels.some(r => r.twijfel || r.twijfelA);
   pd.innerHTML = '<h3>🎙️ Ingesproken bestelling</h3><div class="zin">"' + esc(o.zin) + '"</div>' +
     '<div class="veld" style="margin:0"><label>Werf / project</label><input id="spwerf" value="' + esc(o.werf) + '" placeholder="Welke werf?"></div>' +
     (o.tegen ? '<div>📅 Nodig tegen <b>' + esc(o.tegen) + '</b> <small>(komt in de opmerking)</small></div>' : '') +
     o.regels.map((r, i) => '<div class="sr' + (r.twijfel ? ' tw' : '') + '"><b>' + esc(aantalTekst(r.aantal)) + '×</b> ' + (r.gevonden && !r.twijfel ? esc(r.omschrijving) + ' <small>' + esc(r.code) + '</small>' : '⚠️ "' + esc(r.zoek) + '"') +
-      (r.gevonden && !r.twijfel && ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') +
+      (r.gevonden && !r.twijfel && !r.twijfelA && ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') +
       (r.gok ? '<div><small>Geen aantal gehoord: 1 genomen.</small></div>' : '') +
+      (r.letop ? '<div class="eh">⚠️ ' + esc(r.letop) + '</div>' : '') +
+      (r.twijfelA ? (e2 => '<div class="kz"><b>Bedoel je…</b><button type="button" data-r="' + i + '" data-ta="pak">' + esc(aantalTekst(r.aantal)) + ' ' + esc(window.wiseEh.mv(r.aantal, e2.verpakking || 'rol')) + ' = ' + esc(aantalTekst(r.aantal * e2.per)) + ' ' + esc(e2.eenheid) + '</button><button type="button" data-r="' + i + '" data-ta="los">' + esc(aantalTekst(r.aantal)) + ' ' + esc(window.wiseEh.eenheidWoord(e2.eenheid, 2)) + ' → ' + window.wiseEh.naarPak(e2, r.aantal) + ' ' + esc(window.wiseEh.mv(window.wiseEh.naarPak(e2, r.aantal), e2.verpakking || 'rol')) + '</button></div>')(ehVan(r)) : '') +
       (r.twijfel ? '<div class="kz">' + (r.keuzes || []).map((k, j) => '<button type="button" data-r="' + i + '" data-k="' + j + '">' + esc(k.omschrijving) + ' <small>' + esc(k.code) + '</small></button>').join('') +
         ((r.buitenP || []).length ? '<small>🔒 Buiten je profiel gevonden: ' + esc(r.buitenP.map(x => x.code).join(', ')) + ' (zoek het gewoon, dan kan je het met reden aanvragen)</small>' : '') +
         '<button type="button" data-r="' + i + '" data-k="vrij">➕ Zet "' + esc(r.zoek) + '" erop (het magazijn zoekt het op)</button><button type="button" data-r="' + i + '" data-k="weg">✕ Weglaten</button></div>' : '') + '</div>').join('') +
@@ -326,14 +356,14 @@ function spNaarMand() {
   o.regels.filter(r => !r.weg).forEach(r => {
     const al = mand.regels.find(x => r.vrij ? x.vrij && x.omschrijving.toLowerCase() === r.zoek.toLowerCase() : !x.vrij && x.code === r.code);
     if (al) al.aantal = Math.min(10000, Number(al.aantal) + Number(r.aantal));
-    else mand.regels.push(r.vrij ? { vrij: true, exact_id: null, code: '', omschrijving: r.zoek, aantal: r.aantal } : { exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, aantal: r.aantal, gevraagd: r.gevraagd || null });
+    else mand.regels.push(r.vrij ? { vrij: true, exact_id: null, code: '', omschrijving: r.zoek, aantal: r.aantal } : { exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, aantal: r.aantal, gevraagd: r.gevraagd || null, aantalOk: !!r.aantalOk });
   });
   if (w && !bijNr) $('proj').value = w;
   if (o.tegen) $('opm').value = ($('opm').value ? $('opm').value + '\n' : '') + '📅 Nodig tegen ' + o.tegen;
   bewaar(); tekenLijst(); tekenChips();
 }
 async function spLuisterAntwoord() {
-  if (!SP.open || SP.o.regels.some(r => r.twijfel) || !SP.o.werf) return;
+  if (!SP.open || SP.o.regels.some(r => r.twijfel || r.twijfelA) || !SP.o.werf) return;
   window.wiseSpreek({ knop: null, luister: () => {}, tussen: () => {}, niets: () => {},
     klaar: (t, ruw) => { const w = String(ruw || t).toLowerCase(); if (!SP.open) return;
       if (/bevestig|klopt|ok[eé]?|ja\b|verstuur|goed zo|in orde/.test(w)) pd.querySelector('[data-a=ja]').click();
@@ -345,7 +375,7 @@ async function spVerwerk(zin) {
   $('st').textContent = 'Ik zoek ' + o.regels.length + ' artikel(s)…';
   for (const r of o.regels) { try { await spraakZoek(r); } catch (e) { Object.assign(r, { gevonden: false, twijfel: true, keuzes: [] }); } }
   await laadEh(o.regels.filter(r => r.exact_id).map(r => r.exact_id));
-  o.regels.forEach(r => { if (r.gevonden && !r.twijfel) { const v = Number(r.aantal); rond(r); if (Number(r.aantal) !== v) r.gevraagd = v; } });
+  o.regels.forEach(spEenheid);
   $('st').textContent = ''; SP.o = o; spTeken();
   await window.wisePraat(spZin()); spLuisterAntwoord();
 }
@@ -363,11 +393,12 @@ pan.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || !SP.o) return;
   if (b.dataset.r != null) {
     const r = SP.o.regels[+b.dataset.r];
+    if (b.dataset.ta) { if (b.dataset.ta === 'los') { r.gevraagd = r.aantal; r.aantal = window.wiseEh.naarPak(ehVan(r), r.aantal); } r.twijfelA = false; r.aantalOk = true; SP.o.werf = ($('spwerf') && $('spwerf').value.trim()) || SP.o.werf; spTeken(); if (!SP.o.regels.some(x => x.twijfel || x.twijfelA)) { await window.wisePraat(SP.o.werf ? 'Alles is duidelijk. Zeg bevestigen of corrigeren.' : 'Alles is duidelijk. Vul nog de werf in.'); spLuisterAntwoord(); } return; }
     if (b.dataset.k === 'weg') { SP.o.regels.splice(+b.dataset.r, 1); }
     else if (b.dataset.k === 'vrij') Object.assign(r, { vrij: true, twijfel: false, gevonden: false });
-    else { const k = r.keuzes[+b.dataset.k]; Object.assign(r, { exact_id: k.exact_id, code: k.code, omschrijving: k.omschrijving, twijfel: false, gevonden: true }); await laadEh([k.exact_id]); const v = Number(r.aantal); rond(r); if (Number(r.aantal) !== v) r.gevraagd = v; }
+    else { const k = r.keuzes[+b.dataset.k]; Object.assign(r, { exact_id: k.exact_id, code: k.code, omschrijving: k.omschrijving, twijfel: false, gevonden: true }); await laadEh([k.exact_id]); if (r.gevraagd) { r.aantal = r.gevraagd; } spEenheid(r); }
     SP.o.werf = ($('spwerf') && $('spwerf').value.trim()) || SP.o.werf; spTeken();
-    if (!SP.o.regels.some(x => x.twijfel)) { await window.wisePraat(SP.o.werf ? 'Alles is duidelijk. Zeg bevestigen of corrigeren.' : 'Alles is duidelijk. Vul nog de werf in.'); spLuisterAntwoord(); }
+    if (!SP.o.regels.some(x => x.twijfel || x.twijfelA)) { await window.wisePraat(SP.o.werf ? 'Alles is duidelijk. Zeg bevestigen of corrigeren.' : 'Alles is duidelijk. Vul nog de werf in.'); spLuisterAntwoord(); }
     return;
   }
   const a = b.dataset.a;
@@ -376,7 +407,7 @@ pan.addEventListener('click', async e => {
   if (a === 'cor') { spNaarMand(); spSluit(); toast('In je lijstje gezet. Pas aan en tik op Versturen.'); window.scrollTo({ top: $('lijst').offsetTop - 120, behavior: 'smooth' }); return; }
   if (a === 'ja') {
     SP.o.werf = ($('spwerf') && $('spwerf').value.trim()) || SP.o.werf;
-    if (SP.o.regels.some(r => r.twijfel)) { window.wisePraat('Kies eerst bij de artikels met een uitroepteken.'); return; }
+    if (SP.o.regels.some(r => r.twijfel || r.twijfelA)) { window.wisePraat('Kies eerst op het scherm waar ik twijfel.'); return; }
     if (!SP.o.werf && !bijNr) { spTeken('Vul eerst de werf in.'); window.wisePraat('Voor welke werf is het? Vul de werf in.'); return; }
     spNaarMand(); spSluit(); window.wisePraat('Ik verstuur je bestelling.'); $('stuur').click();
   }
@@ -432,6 +463,13 @@ $('stuur').addEventListener('click', async () => {
     const sl = l => l.map(r => (r.exact_id || String(r.omschrijving || '').toLowerCase()) + 'x' + Number(r.aantal)).sort().join(',');
     const nu = sl(mand.regels), al = mijn.find(a => a.status !== 'geannuleerd' && Date.now() - new Date(a.gemaakt).getTime() < 2 * 3600e3 && sl((a.regels || []).filter(r => !r.door_magazijn)) === nu);
     if (al && !confirm('Je bestelde precies hetzelfde al in #' + al.nr + ' (' + al.project + ').\n\nToch nog eens bestellen? Dan kijkt het magazijn ze eerst na.')) return;
+  }
+  // 4/12: vangnet meter/rol – ongewoon veel rollen/dozen? eerst vragen wat bedoeld is
+  for (const r of mand.regels) {
+    if (r.aantalOk || !window.wiseEh.verdacht(ehVan(r), r.aantal)) continue;
+    const k = await kiesBedoeling(r); if (!k) return;
+    if (k === 'los') r.aantal = window.wiseEh.naarPak(ehVan(r), r.aantal);
+    r.aantalOk = true; bewaar(); tekenLijst();
   }
   bezig = true; $('stuur').disabled = true; $('stuur').textContent = 'Versturen…';
   bewaar();
@@ -548,6 +586,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261204d"></script>
+<script src="nav.js?v=20261204e"></script>
 </body>
 </html>
