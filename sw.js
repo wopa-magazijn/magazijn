@@ -1,14 +1,29 @@
 // WISE service worker: maakt installeren als app mogelijk en toont meldingen (Web Push).
-// Pagina's komen altijd vers van het net (geen cache).
+// Pagina's komen altijd vers van het net; zonder verbinding de laatst bewaarde versie (offline bestellen).
 // Meldingen: de push zelf is leeg (geen inhoud onderweg). Bij een push haalt dit toestel de melding op
 // met zijn eigen geheime toestelsleutel (bewaard in IndexedDB op dit toestel, nooit in de repo).
 const SB_URL = 'https://huixfplyxwxwwluxjsdu.supabase.co';
 const SB_KEY = 'sb_publishable_Mjad2893nbrxQ-4mn_UcTw_0ZGILPxC'; // publieke sleutel (mag in de app)
 const BASIS = self.registration.scope;
 
-self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open('wise-app-1').then(k => Promise.all(['bestellen.html', 'index.html', 'nav.js', 'auth.js', 'manifest.webmanifest', 'icon-192.png', 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'].map(u => k.add(u).catch(() => {})))).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', () => {});
+// 4/12: offline bestellen. Online komt alles vers van het net (zoals altijd); elke geslaagde pagina wordt ook
+// bewaard, zodat WISE zonder verbinding toch opent. Databankverkeer (Supabase) wordt nooit bewaard.
+const CACHE = 'wise-app-1';
+const BEWAAR = u => (u.origin === self.location.origin && !u.pathname.endsWith('/sw.js')) ||
+  (u.hostname === 'cdn.jsdelivr.net' && u.pathname.includes('supabase-js')) || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
+self.addEventListener('fetch', e => {
+  const req = e.request; if (req.method !== 'GET') return;
+  let u; try { u = new URL(req.url); } catch (x) { return; }
+  if (!BEWAAR(u)) return;
+  e.respondWith(fetch(req).then(res => {
+    if (res && (res.ok || res.type === 'opaque')) { const c = res.clone(); caches.open(CACHE).then(k => k.put(req, c)).catch(() => {}); }
+    return res;
+  }).catch(() => caches.open(CACHE).then(k => k.match(req, { ignoreSearch: true })).then(r => r || (req.mode === 'navigate'
+    ? caches.open(CACHE).then(k => k.match('bestellen.html', { ignoreSearch: true })).then(r2 => r2 || Response.error())
+    : Response.error()))));
+});
 
 // kleine sleutel-waardeopslag, gedeeld met de pagina (nav.js)
 function kv(modus, sleutel, waarde) {

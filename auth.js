@@ -203,6 +203,11 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
     } catch (e) {}
   }
 
+  // 4/12: offline – laatst gekende gebruiker op dit toestel (max. 14 dagen), alleen om de app zonder verbinding te openen
+  let offline = false;
+  const netFout = e => !navigator.onLine || /fetch|network|load failed|timed? ?out|ERR_INTERNET/i.test(String(e && e.message || e));
+  function bewaarIk(uid, r) { try { localStorage.setItem('wise_ik_offline', JSON.stringify({ uid, t: Date.now(), ik: r })); } catch (e) {} }
+  function oudIk(uid) { try { const o = JSON.parse(localStorage.getItem('wise_ik_offline') || 'null'); return o && o.uid === uid && Date.now() - o.t < 14 * 864e5 ? Object.assign({}, o.ik, { offline: true }) : null; } catch (e) { return null; } }
   function klaar() {
     if (klaarBelofte) return klaarBelofte;
     klaarBelofte = (async () => {
@@ -218,8 +223,13 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
         toonWelkom(wk); return new Promise(res => wachters.push(res));
       }
       if (data.session) {
-        try { const r = await ikMet2fa(); if (r && r.ok) { ik = r; toonNaam(); return ik; } await sb.auth.signOut(); toonLogin(r && r.fout); }
-        catch (e) { toonLogin('Opnieuw aanmelden a.u.b.'); }
+        try { const r = await ikMet2fa(); if (r && r.ok) { ik = r; offline = false; bewaarIk((data.session.user || {}).id, r); toonNaam(); return ik; } await sb.auth.signOut(); toonLogin(r && r.fout); }
+        catch (e) {
+          // 4/12: geen verbinding? Dan blijft wie al aangemeld was aangemeld (alleen om offline te bestellen; de databank controleert alles bij het versturen)
+          const c = netFout(e) && oudIk((data.session.user || {}).id);
+          if (c) { ik = c; offline = true; toonNaam(); return ik; }
+          toonLogin(netFout(e) ? 'Geen verbinding. Probeer opnieuw zodra je bereik hebt.' : 'Opnieuw aanmelden a.u.b.');
+        }
       } else toonLogin();
       return new Promise(res => wachters.push(res));
     })();
@@ -230,14 +240,20 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
   window.WISE = {
     klaar,
     ik: () => ik,
+    offline: () => offline || !navigator.onLine,
+    netFout,
     client: () => sb,
     async rpc(fn, args) {
+      if (offline && navigator.onLine) { offline = false; klaarBelofte = null; }
       await klaar();
       try { const d = await rpcRuw(fn, args); if (fn === 'swift_zoek' && d) await metFotos(d); return d; }
       catch (e) { if (/JWT|token|geen toegang/i.test(e.message)) { ik = null; klaarBelofte = null; klaar().catch(() => {}); } throw e; }
     },
     async tweefa(modus) { await klaar(); const ok = await tweefa(modus); if (ok) { try { const r = await rpcRuw('swift_ik'); if (r && r.ok) { ik = r; toonNaam(); } } catch (e) {} } return ok; },
-    async afmelden() { try { await klaar(); await sb.auth.signOut(); } catch (e) {} ik = null; klaarBelofte = null; try { localStorage.removeItem('wopa_k'); sessionStorage.removeItem('wopa_k_herlaad'); } catch (e) {} toonNaam(); toonLogin('Je bent afgemeld.'); }
+    async afmelden() {
+      let wacht = 0; try { wacht = (JSON.parse(localStorage.getItem('wise_wachtrij') || '[]') || []).length; } catch (e) {}
+      if (wacht && !confirm('Er wacht nog ' + wacht + (wacht === 1 ? ' bestelling' : ' bestellingen') + ' op verbinding. Afmelden wist die van deze gsm.\n\nToch afmelden?')) return;
+      try { await klaar(); await sb.auth.signOut(); } catch (e) {} ik = null; klaarBelofte = null; try { localStorage.removeItem('wopa_k'); sessionStorage.removeItem('wopa_k_herlaad'); ['wise_ik_offline', 'wise_cat', 'wise_wachtrij'].forEach(k => localStorage.removeItem(k)); } catch (e) {} toonNaam(); toonLogin('Je bent afgemeld.'); }
   };
   // geen team-code op dit toestel? meteen aanmelden/ophalen
   try { if (!localStorage.getItem('wopa_k') || /welkom=/.test(location.hash)) { const go = () => klaar().catch(() => {}); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); } } catch (e) {}

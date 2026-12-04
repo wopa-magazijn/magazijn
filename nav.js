@@ -813,7 +813,7 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
 (function () {
   const HULP = {
     'index.html': ['🔍 Zoeken in de voorraad', 'Typ een stukje van de naam, de code of scan een barcode met 📷.', 'Je ziet hoeveel er in het magazijn ligt en waar het ligt.', 'Bovenaan in de balk vind je de schermen die jij gebruikt. ☰ Meer toont de rest.'],
-    'bestellen.html': ['🧰 Materiaal bestellen', 'Kies de werf en zoek het materiaal: typ, spreek in met 🎤 of scan de barcode met ▥. Tik + Toevoegen.', 'Tik 📨 Bestelling versturen. Het magazijn zet het klaar en je krijgt een melding als het klaar staat.', 'Staat je bestelling op "Klaar"? Tik 📱 Toon ophaal-QR en laat het magazijn scannen. Zonder QR kan ook: zeg gewoon je naam.', 'Onder "Mijn bestellingen" volg je alles op en bevestig je dat je het ontvangen hebt.'],
+    'bestellen.html': ['🧰 Materiaal bestellen', 'Kies de werf en zoek het materiaal: typ, spreek in met 🎤 of scan de barcode met ▥. Tik + Toevoegen.', 'Tik 📨 Bestelling versturen. Het magazijn zet het klaar en je krijgt een melding als het klaar staat.', 'Staat je bestelling op "Klaar"? Tik 📱 Toon ophaal-QR en laat het magazijn scannen. Zonder QR kan ook: zeg gewoon je naam.', 'Onder "Mijn bestellingen" volg je alles op en bevestig je dat je het ontvangen hebt.', 'Geen bereik? Bestel gewoon: WISE vraagt of je bestelling tijdelijk op je gsm bewaard mag worden en verstuurt ze vanzelf zodra je verbinding hebt.'],
     'aanvragen.html': ['📦 Bestellingen klaarzetten', 'Tik een bestelling open en tik ▶ Ik zet deze klaar, zodat de collega\'s weten dat jij ermee bezig bent.', 'Duid per artikel aan wat er klaarligt (of niet, of deels). Tik daarna ✅ Staat klaar: de technieker krijgt een melding.', 'Komt hij het halen? Scan zijn ophaal-QR met 📷 Scan ophaal-QR, of tik 📦 Meegeven. De bon komt dan op Te boeken.', 'Moet je overdag even weg? Tik ⏸️ Even weg en kies tot wanneer. Is er dan geen andere uitgever, dan nemen de vervangers meteen over. Op je terug-uur sta je vanzelf terug op dienst. Ook helpers kunnen ⏸️ Even weg tikken: dan nemen zij niet over en gaan de meldingen naar de andere helpers.'],
     'uitgifte.html': ['🧾 Uitgifte aan de toog', 'Voor materiaal dat iemand meeneemt zonder bestelling. Kies wie het meeneemt, scan of zoek de artikels en tik Bewaar.', 'Brengt iemand iets terug? Kies bovenaan ↩️ Retour. Het komt dan bij Te boeken om terug op voorraad te zetten in Exact.', 'Elke bon kan je afdrukken op de bonprinter van het magazijn of op A4.'],
     'ontvangen.html': ['🚚 Levering binnen', 'Zoek de leverancier of scan een artikel van de levering.', 'Vink af wat er binnen is en tik Bewaar. Het komt bij Te boeken zodat het in Exact ingeboekt wordt.'],
@@ -907,10 +907,16 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
 (function () { const s = document.createElement('style'); s.textContent = 'main h1,main .kop>b{color:light-dark(#2a347c,#c9d0ff)!important}'; document.head.appendChild(s); })();
 
 // 3/12 laat: voorraadkleur voor techniekers (enkel de stand, nooit een aantal)
-window.wiseVz = function (vz) {
+window.wiseVz = function (vz, verwacht) {
   const T = { ruim: ['🟢', 'Op voorraad', '#1b7f3b'], beperkt: ['🟡', 'Beperkt', '#8a6a00'], bijna_op: ['🟠', 'Bijna op', '#b45309'], geen: ['🔴', 'Niet op voorraad', '#b91c1c'] };
   const t = T[vz]; if (!t) return '';
-  return '<span class="wvz" style="display:inline-block;font-size:12px;font-weight:700;color:' + t[2] + ';white-space:nowrap">' + t[0] + ' ' + t[1] + '</span>';
+  // 4/12: staat het besteld bij de leverancier (open inkooporder in Exact, alleen gelezen)? Dan ook wanneer het verwacht wordt.
+  let w = '';
+  if (verwacht && (vz === 'geen' || vz === 'bijna_op')) {
+    let d = null; try { if (verwacht.datum && verwacht.datum >= new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' })) d = new Intl.DateTimeFormat('nl-BE', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'Europe/Brussels' }).format(new Date(verwacht.datum + 'T12:00:00')); } catch (e) {}
+    w = '<span class="wvw" style="display:block;font-size:12px;font-weight:600;color:var(--mute,#5b6472);white-space:normal">🚚 Besteld bij de leverancier' + (d ? ', verwacht ' + d : '') + '</span>';
+  }
+  return '<span class="wvz" style="display:inline-block;font-size:12px;font-weight:700;color:' + t[2] + ';white-space:nowrap">' + t[0] + ' ' + t[1] + '</span>' + w;
 };
 
 // 4/12: WISE spreekt terug (stem van het toestel zelf, Nederlands; geen n8n). Geeft een belofte die klaar is als de zin uit is.
@@ -1068,4 +1074,61 @@ window.wiseEh = (function () {
   const toonKnop = ik => { knop.style.display = ik && ik.ai_hulp ? 'block' : 'none'; };
   document.addEventListener('swift-ik', e => toonKnop(e.detail));
   try { toonKnop(WISE.ik && WISE.ik()); } catch (e) {}
+})();
+// ---- 4/12: offline bestellen – wachtrij op deze gsm ----
+// Een bestelling zonder verbinding blijft (met toestemming van de technieker) op de gsm staan en vertrekt vanzelf
+// zodra er weer verbinding is, op eender welke WISE-pagina. Elke bestelling heeft een vaste sleutel: dubbel versturen kan niet.
+(function () {
+  const K = 'wise_wachtrij';
+  const lees = () => { try { const l = JSON.parse(localStorage.getItem(K) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+  const schrijf = l => { try { if (l.length) localStorage.setItem(K, JSON.stringify(l)); else localStorage.removeItem(K); } catch (e) {} teken(); document.dispatchEvent(new CustomEvent('wise-wachtrij', { detail: l })); };
+  const st = document.createElement('style');
+  st.textContent = '#swwacht{position:fixed;left:8px;right:8px;bottom:8px;z-index:60;max-width:520px;margin:0 auto;border-radius:12px;padding:10px 12px;font:600 14px/1.35 "Hanken Grotesk",system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.25);display:none}' +
+    '#swwacht.w{background:#fff4d6;color:#5a3d00}#swwacht.f{background:#fde2e1;color:#7a1410}#swwacht a{color:inherit;text-decoration:underline;margin-left:6px}';
+  document.head.appendChild(st);
+  let bal = null;
+  function teken() {
+    const l = lees(); if (!document.body) return;
+    if (!bal) { bal = document.createElement('div'); bal.id = 'swwacht'; bal.setAttribute('role', 'status'); document.body.appendChild(bal); }
+    const fout = l.filter(x => x.fout), ophier = /bestellen\.html$/i.test(location.pathname);
+    if (!l.length || ophier) { bal.style.display = 'none'; return; } // op Bestellen staat het al bovenaan de pagina
+    bal.className = fout.length ? 'f' : 'w'; bal.style.display = 'block';
+    bal.innerHTML = fout.length
+      ? '⚠️ ' + (fout.length === 1 ? 'Een offline bestelling kon niet vertrekken' : fout.length + ' offline bestellingen konden niet vertrekken') + ': ' + esc(fout[0].fout) + (ophier ? '' : '<a href="bestellen.html">Bekijk</a>')
+      : '📴 ' + (l.length === 1 ? '1 bestelling' : l.length + ' bestellingen') + ' (' + esc(l.map(x => x.werf).join(', ')) + ') ' + (l.length === 1 ? 'staat' : 'staan') + ' op je gsm en ' + (l.length === 1 ? 'vertrekt' : 'vertrekken') + ' vanzelf zodra je verbinding hebt' + (l.some(x => x.dicht) ? ' en bestellen open is' : '') + '.';
+  }
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let bezig = false;
+  async function stuur() {
+    if (bezig || !navigator.onLine || !window.WISE) return; const l = lees(); if (!l.some(x => !x.fout)) return;
+    bezig = true;
+    try {
+      const ik = await WISE.klaar().catch(() => null); if (!ik || ik.offline) return;
+      for (const x of lees()) {
+        if (x.fout) continue;
+        if (x.van && x.van !== ik.id) continue; // bestelling van iemand anders op dit toestel: niet onder deze naam versturen
+        let d;
+        try { d = await WISE.rpc('swift_aanvraag_nieuw', x.args); }
+        catch (e) { if (WISE.netFout(e)) break; const n = lees(); const y = n.find(z => z.sleutel === x.sleutel); if (y) { y.fout = e.message; schrijf(n); } continue; }
+        const n = lees(), i = n.findIndex(z => z.sleutel === x.sleutel); if (i < 0) continue;
+        if (d && d.ok) {
+          n.splice(i, 1); schrijf(n);
+          const t = '📨 Je offline bestelling voor ' + x.werf + ' is verstuurd (#' + d.nr + ').';
+          if (window.toast) window.toast(t); try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+        } else if (d && d.reden === 'dicht') { if (!n[i].dicht) { n[i].dicht = true; schrijf(n); } }
+        else { n[i].fout = d && d.reden === 'project' ? 'geen werf gekozen' : 'niet aanvaard (' + ((d && d.reden) || 'onbekend') + ')'; schrijf(n); }
+      }
+    } finally { bezig = false; }
+  }
+  window.wiseWachtrij = {
+    lijst: lees,
+    zet(x) { const l = lees(); if (!l.find(z => z.sleutel === x.sleutel)) l.push(x); schrijf(l); },
+    weg(sleutel) { schrijf(lees().filter(z => z.sleutel !== sleutel)); },
+    stuur
+  };
+  const start = () => { teken(); if (lees().length) setTimeout(stuur, 1500); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  addEventListener('online', () => setTimeout(stuur, 1500));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') stuur(); });
+  setInterval(() => { if (lees().some(x => !x.fout)) stuur(); }, 60000);
 })();

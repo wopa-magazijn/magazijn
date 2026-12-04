@@ -89,11 +89,12 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk b{font-size:18px}.qrb{display:flex;justify-content:center}.qrb svg{width:min(78vw,300px);height:min(78vw,300px)}.qrvk p{margin:0;font-size:15px;color:#5b6472}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 </style>
-<script src="auth.js?v=20261204k"></script>
+<script src="auth.js?v=20261204l"></script>
 </head>
 <body>
 <main>
 <div class="kop"><b>WISE</b><span>BY WOPA · BESTELLEN</span></div>
+<div id="wachtfout"></div>
 <div id="venster" class="band later">Even kijken of het magazijn bestellingen aanneemt…</div>
 <div id="recht" class="band dicht" style="display:none">Je hebt (nog) geen recht om materiaal te bestellen. Vraag het aan een beheerder.</div>
 
@@ -221,16 +222,44 @@ function toon() {
   if (!laatste.length) { $('st').textContent = buiten.length ? 'Niets in jouw monteurprofiel voor "' + vraag + '".' : 'Niets gevonden voor "' + vraag + '". Probeer een ander woord, het merk of de code – of zet het er toch op, dan zoekt het magazijn het op.'; $('res').innerHTML = slot + toch; return; }
   const n = toonAlles ? laatste.length : Math.min(10, laatste.length);
   $('st').textContent = laatste.length + ' gevonden voor "' + vraag + '"' + (laatste.length > 10 ? ' – tip: zeg er het merk of vermogen bij' : '');
-  $('res').innerHTML = laatste.slice(0, n).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</div>' + (r.vz && window.wiseVz ? '<div>' + wiseVz(r.vz) + '</div>' : '') + '</div><button class="plus" data-i="' + i + '">+ Toevoegen</button></div>').join('') +
+  $('res').innerHTML = laatste.slice(0, n).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</div>' + (r.vz && window.wiseVz ? '<div>' + wiseVz(r.vz, r.verwacht) + '</div>' : '') + '</div><button class="plus" data-i="' + i + '">+ Toevoegen</button></div>').join('') +
     (n < laatste.length ? '<button class="btn" id="meer" style="width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line)">Toon alle ' + laatste.length + '</button>' : '') + slot + toch;
 }
 let zoekNr = 0;
+// ---- 4/12: offline – artikellijst op de gsm (alleen wat jij mag bestellen; max. 12 uur oud, ververst vanzelf met verbinding) ----
+let CAT = null;
+function catLees() {
+  if (CAT) return CAT;
+  try { const c = JSON.parse(localStorage.getItem('wise_cat') || 'null'); const ik = WISE.ik && WISE.ik(); if (c && Array.isArray(c.a) && (!ik || c.uid === ik.id)) CAT = c; } catch (e) {}
+  return CAT;
+}
+async function laadCat() {
+  const ik = WISE.ik && WISE.ik(); if (!ik || WISE.offline()) return;
+  const c = catLees(); if (c && c.uid === ik.id && Date.now() - c.t < 12 * 3600e3) return;
+  try { const d = await WISE.rpc('swift_bestel_catalogus'); if (!d || !d.ok) return; CAT = { uid: ik.id, t: Date.now(), a: d.artikels || [] }; localStorage.setItem('wise_cat', JSON.stringify(CAT)); } catch (e) {}
+}
+const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9/.+]+/g, ' ').trim();
+function zoekLokaal(q) {
+  const c = catLees(); if (!c) return [];
+  const w = norm(q).split(' ').filter(Boolean); if (!w.length) return [];
+  const uit = [];
+  for (const [id, code, oms, vz, eh] of c.a) {
+    const h = ' ' + norm(code + ' ' + oms) + ' ';
+    if (!w.every(x => h.includes(x))) continue;
+    let sc = 0; for (const x of w) { if (norm(code).startsWith(x)) sc += 5; if (h.includes(' ' + x + ' ')) sc += 2; else if (h.includes(' ' + x)) sc += 1; }
+    if (eh) EH[id] = eh;
+    uit.push({ exact_id: id, code, omschrijving: oms, vz: vz || undefined, foto: null, sc });
+  }
+  return uit.sort((a, b) => b.sc - a.sc || a.code.localeCompare(b.code)).slice(0, 60);
+}
 async function zoek(q) {
   q = (q || '').trim(); if (q.length < 2) return;
   const mijnNr = ++zoekNr; vraag = q;
   $('st').textContent = 'Zoeken…'; $('res').innerHTML = '';
+  const lokaal = () => { laatste = zoekLokaal(q); buiten = []; toonAlles = false; toonBuiten = false; toon(); $('st').textContent = '📴 Geen verbinding – gezocht in de artikellijst op je gsm (' + laatste.length + ' gevonden, zonder foto\'s).'; };
+  if (WISE.offline() && catLees()) { lokaal(); return; }
   try { const d = await WISE.rpc('swift_zoek', { p_q: q }); if (mijnNr !== zoekNr) return; laatste = (d && d.resultaten) || []; buiten = (d && d.buiten_profiel) || []; toonAlles = false; toonBuiten = false; toon(); }
-  catch (e) { if (mijnNr === zoekNr) $('st').textContent = 'Zoeken lukte niet: ' + e.message; }
+  catch (e) { if (mijnNr !== zoekNr) return; if (WISE.netFout(e) && catLees()) lokaal(); else $('st').textContent = WISE.netFout(e) ? '📴 Geen verbinding. Zoeken zonder verbinding lukt zodra je één keer met verbinding in Bestellen was.' : 'Zoeken lukte niet: ' + e.message; }
 }
 $('f').addEventListener('submit', e => { e.preventDefault(); $('q').blur(); zoek($('q').value); });
 $('res').addEventListener('click', e => {
@@ -494,7 +523,8 @@ function tekenVenster() {
 }
 async function laadInfo() {
   try { info = await WISE.rpc('swift_bestel_info'); projecten = info.projecten || []; tekenChips(); tekenVenster(); }
-  catch (e) { $('venster').className = 'band dicht'; $('venster').textContent = 'Kon niet nagaan of bestellen open is: ' + e.message; }
+  catch (e) { if (WISE.netFout(e)) { $('venster').className = 'band later'; $('venster').textContent = '📴 Geen verbinding. Je kan toch bestellen: je bestelling wordt op je gsm bewaard en vertrekt zodra je verbinding hebt.'; } else { $('venster').className = 'band dicht'; $('venster').textContent = 'Kon niet nagaan of bestellen open is: ' + e.message; } }
+  laadCat();
   // 3/12: monteurprofiel – zonder profiel staat alles op slot (enkel met goedkeuring)
   WISE.rpc('swift_monteur_mijn').then(m => {
     if (!m || !m.beperkt || (m.profielen || []).length) return;
@@ -525,8 +555,10 @@ $('stuur').addEventListener('click', async () => {
     if (k === 'los') r.aantal = window.wiseEh.naarPak(ehVan(r), r.aantal);
     r.aantalOk = true; bewaar(); tekenLijst();
   }
+  if (WISE.offline()) { await offlineBewaar(proj, tijd); return; }
   bezig = true; $('stuur').disabled = true; $('stuur').textContent = 'Versturen…';
   bewaar();
+  let netweg = false;
   try {
     const d = await WISE.rpc('swift_aanvraag_nieuw', { p_project: proj, p_regels: mand.regels.map(r => ({ exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, aantal: Number(r.aantal), vrij: !!r.vrij, bus: !!r.bus })), p_opmerking: $('opm').value, p_sleutel: mand.sleutel, p_tijd: tijd, p_bij_nr: bijNr || null });
     if (!d || !d.ok) {
@@ -541,8 +573,53 @@ $('stuur').addEventListener('click', async () => {
     zetBij(null);
     laadInfo(); laadMijn();
     window.scrollTo({ top: $('mijn').offsetTop - 80, behavior: 'smooth' });
-  } catch (e) { toast(/tijdelijk uit/i.test(e.message) ? '🚫 ' + e.message.replace(/^.*?(Bestellen staat)/, '$1') : 'Versturen lukte niet (' + e.message + '). Je lijstje blijft staan; probeer opnieuw – dubbel versturen kan niet.'); }
-  finally { bezig = false; if (info) tekenVenster(); else { $('stuur').disabled = false; $('stuur').textContent = '📨 Bestelling versturen'; } }
+  } catch (e) { if (WISE.netFout(e)) { netweg = true; return; } toast(/tijdelijk uit/i.test(e.message) ? '🚫 ' + e.message.replace(/^.*?(Bestellen staat)/, '$1') : 'Versturen lukte niet (' + e.message + '). Je lijstje blijft staan; probeer opnieuw – dubbel versturen kan niet.'); }
+  finally { bezig = false; if (info) tekenVenster(); else { $('stuur').disabled = false; $('stuur').textContent = bijNr ? '➕ Toevoegen aan #' + bijNr : '📨 Bestelling versturen'; } if (netweg) offlineBewaar(proj, tijd); }
+});
+// 4/12: geen verbinding → met toestemming op de gsm bewaren en vanzelf versturen zodra er verbinding is (zie wiseWachtrij in nav.js)
+function offlineBewaar(proj, tijd) {
+  if (bijNr) { toast('📴 Geen verbinding. Bijbestellen bij #' + bijNr + ' kan alleen met verbinding; je lijstje blijft staan.'); return Promise.resolve(); }
+  if (!window.wiseWachtrij) { toast('📴 Geen verbinding. Je lijstje blijft staan; probeer opnieuw.'); return Promise.resolve(); }
+  return new Promise(ok => {
+    const o = document.createElement('div'); o.id = 'offvraag';
+    o.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML = '<div role="dialog" aria-label="Geen verbinding" style="background:var(--bg);color:var(--ink);border-radius:16px;max-width:420px;width:100%;padding:16px;display:flex;flex-direction:column;gap:10px">' +
+      '<h3 style="margin:0">📴 Geen verbinding</h3>' +
+      '<p style="margin:0">Je bestelling voor <b>' + esc(proj) + '</b> (' + mand.regels.length + (mand.regels.length === 1 ? ' artikel' : ' artikels') + ') kan nu niet vertrekken.</p>' +
+      '<p style="margin:0">Als je verdergaat, wordt ze <b>tijdelijk op deze gsm bewaard</b> (werf, artikels en opmerking) en <b>vanzelf verstuurd</b> zodra je weer verbinding hebt. Daarna wordt ze van je gsm gewist. Het magazijn ziet ze pas als ze verstuurd is.</p>' +
+      '<button type="button" data-b="ja" class="btn" style="background:var(--blauw);color:#fff">📲 Bewaar op mijn gsm en verstuur later</button>' +
+      '<button type="button" data-b="" class="btn" style="background:transparent;color:var(--mute)">Nee, ik probeer straks zelf opnieuw</button></div>';
+    o.addEventListener('click', ev => {
+      const b = ev.target.closest('button[data-b]'); if (!b) return; o.remove();
+      if (b.dataset.b) {
+        const ik = WISE.ik && WISE.ik();
+        window.wiseWachtrij.zet({ sleutel: mand.sleutel, van: ik && ik.id, werf: proj, t: tijd, args: { p_project: proj, p_regels: mand.regels.map(r => ({ exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, aantal: Number(r.aantal), vrij: !!r.vrij, bus: !!r.bus })), p_opmerking: $('opm').value, p_sleutel: mand.sleutel, p_tijd: tijd, p_bij_nr: null } });
+        mand = { regels: [], proj: '', opm: '', sleutel: nieuweSleutel() }; $('proj').value = ''; $('opm').value = ''; bewaar(); tekenLijst(); tekenChips();
+        toast('📲 Bewaard op je gsm. Ze vertrekt vanzelf zodra je verbinding hebt.');
+        tekenWacht();
+      }
+      ok();
+    });
+    document.body.appendChild(o);
+  });
+}
+// offline bestellingen die niet aanvaard werden: terug in het mandje of wissen
+function tekenWacht() {
+  const el = $('wachtfout'); if (!el || !window.wiseWachtrij) return;
+  const l = window.wiseWachtrij.lijst();
+  el.innerHTML = l.map(x => '<div class="band ' + (x.fout ? 'dicht' : 'later') + '" style="margin:0 0 8px">' + (x.fout ? '⚠️ Offline bestelling voor <b>' + esc(x.werf) + '</b> niet verstuurd: ' + esc(x.fout) + '.' : '📴 Bestelling voor <b>' + esc(x.werf) + '</b> (' + x.args.p_regels.length + (x.args.p_regels.length === 1 ? ' artikel' : ' artikels') + ') wacht op verbinding' + (x.dicht ? ' en tot bestellen weer open is' : '') + '.') +
+    '<div class="kn" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" data-wterug="' + esc(x.sleutel) + '" style="padding:6px 10px;min-height:0">↩️ Terug in mijn mandje</button>' + (x.fout ? '<button type="button" class="btn" data-wweg="' + esc(x.sleutel) + '" style="padding:6px 10px;min-height:0;background:transparent;color:var(--mute)">Wissen</button>' : '') + '</div></div>').join('');
+}
+document.addEventListener('wise-wachtrij', () => tekenWacht());
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-wterug],[data-wweg]'); if (!t || !window.wiseWachtrij) return;
+  const x = window.wiseWachtrij.lijst().find(z => z.sleutel === (t.dataset.wterug || t.dataset.wweg)); if (!x) return;
+  if (t.dataset.wweg != null) { if (confirm('Deze offline bestelling wissen?')) window.wiseWachtrij.weg(x.sleutel); return; }
+  if (mand.regels.length && !confirm('Je mandje is niet leeg. De artikels van de offline bestelling erbij zetten?')) return;
+  window.wiseWachtrij.weg(x.sleutel);
+  x.args.p_regels.forEach(r => mand.regels.push(Object.assign({}, r)));
+  if (!$('proj').value) $('proj').value = x.werf; if (x.args.p_opmerking && !$('opm').value) $('opm').value = x.args.p_opmerking;
+  mand.sleutel = nieuweSleutel(); bewaar(); tekenLijst(); tekenChips(); toast('↩️ Terug in je mandje. Pas aan en verstuur opnieuw.');
 });
 
 // ---- bijbestellen: je lijstje toevoegen aan een bestelling waar nog niemand aan begon ----
@@ -588,7 +665,7 @@ function tekenMijn() {
 }
 async function laadMijn() {
   try { mijn = (await WISE.rpc('swift_mijn_aanvragen')) || []; tekenMijn(); }
-  catch (e) { $('mijn').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+  catch (e) { $('mijn').innerHTML = '<p class="leeg">' + (WISE.netFout(e) ? '📴 Je bestellingen verschijnen hier zodra je verbinding hebt.' : 'Laden lukte niet: ' + esc(e.message)) + '</p>'; }
 }
 $('mijn').addEventListener('click', async e => {
   // 4/12: vorige bestelling opnieuw in het mandje (aantallen zoals toen besteld; daarna aanpassen)
@@ -634,12 +711,12 @@ $('mijn').addEventListener('click', async e => {
 tekenLijst(); tekenChips();
 document.addEventListener('swift-ik', e => { const ik = e.detail; if (ik) $('recht').style.display = ik.mag_aanvragen ? 'none' : 'block'; });
 WISE.klaar().then(ik => { if (ik && mand.van && mand.van !== ik.id) { try { localStorage.removeItem('wise_bestel'); } catch (e) {} location.reload(); return; } // mandje van iemand anders op dit toestel
-  if (ik) $('recht').style.display = ik.mag_aanvragen ? 'none' : 'block'; laadInfo(); laadMijn(); }).catch(e => toast(e.message));
+  if (ik) $('recht').style.display = ik.mag_aanvragen ? 'none' : 'block'; laadInfo(); laadMijn(); tekenWacht(); }).catch(e => toast(e.message));
 // status van mijn bestellingen en het venster af en toe verversen (alleen als de pagina zichtbaar is)
 setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261204k"></script>
+<script src="nav.js?v=20261204l"></script>
 </body>
 </html>
