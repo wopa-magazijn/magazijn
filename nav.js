@@ -789,7 +789,7 @@ window.wiseLocatie = function (art) {
 };
 
 // 2/12 (rust): de uitlegtekst bovenaan een pagina is handig de eerste keer, daarna ruis.
-// Eerste keer: tekst + "Begrepen ✓". Daarna ingeklapt tot een klein "ℹ️ Uitleg".
+// Eerste keer: tekst + "Begrepen ✓". Daarna ingeklapt tot een klein "ℹ️ Uitleg". 5/12: vanaf het 3e bezoek vanzelf ingeklapt.
 (function () {
   const pag = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   const sleutel = 'wise_uitleg_' + pag;
@@ -802,11 +802,11 @@ window.wiseLocatie = function (art) {
     const knop = document.createElement('button'); knop.type = 'button'; knop.className = 'uitlegknop'; knop.textContent = 'ℹ️ Uitleg';
     const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'uitlegok'; ok.textContent = 'Begrepen ✓';
     p.appendChild(ok); p.parentNode.insertBefore(knop, p.nextSibling);
-    let weg = false; try { weg = localStorage.getItem(sleutel) === 'weg'; } catch (e) {}
+    let weg = false; try { const v = localStorage.getItem(sleutel); weg = v === 'weg'; if (!weg && v !== 'open') { const n = (+localStorage.getItem(sleutel + '_n') || 0) + 1; localStorage.setItem(sleutel + '_n', n); if (n >= 3) { weg = true; localStorage.setItem(sleutel, 'weg'); } } } catch (e) {}
     const zet = w => { p.style.display = w ? 'none' : ''; knop.style.display = w ? '' : 'none'; };
     zet(weg);
     ok.addEventListener('click', () => { try { localStorage.setItem(sleutel, 'weg'); } catch (e) {} zet(true); });
-    knop.addEventListener('click', () => { try { localStorage.removeItem(sleutel); } catch (e) {} zet(false); });
+    knop.addEventListener('click', () => { try { localStorage.setItem(sleutel, 'open'); } catch (e) {} zet(false); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', doe); else doe();
 })();

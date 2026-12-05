@@ -94,7 +94,7 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .regels th{text-align:left;font-size:10px;text-transform:uppercase;border-bottom:1.5px solid #000;padding:.8mm 0}
   #bon .regels td{padding:1.2mm 0;border-bottom:1px dotted #000;vertical-align:top}
   #bon .regels td.a{font-size:15px;font-weight:800;text-align:right;width:12mm;padding-right:2mm}
-  #bon .regels .c{font-weight:800}#bon .regels .loc{font-size:10px}
+  #bon .regels .c{font-weight:800}#bon .regels .loc{font-size:10px}#bon .regels .werf{font-size:11px;font-weight:900;border:1px solid #000;display:inline-block;padding:0 1.5mm;margin-top:.5mm}
   #bon .lijn{display:flex;gap:2mm;margin-top:3mm;font-size:10px}#bon .lijn span{flex:1;border-bottom:1px solid #000;height:7mm}
   #bon .qr{display:flex;flex-direction:column;align-items:center;margin-top:3mm;font-size:9px}#bon .qr svg{width:26mm;height:26mm}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
@@ -103,8 +103,8 @@ details.a>summary::-webkit-details-marker{display:none}
 .aa img.rf{display:block;width:56px;height:56px;object-fit:contain;background:#fff;border:1px solid #e3e6ec;border-radius:8px;margin-top:6px;cursor:zoom-in}.fotogroot{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}.fotogroot img{max-width:100%;max-height:100%;background:#fff;border-radius:12px}
 .extra .res img.zf{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:6px;flex:none;margin-right:8px}
 </style>
-<script src="auth.js?v=20261205r"></script>
-<script src="bon.js?v=20261205r"></script>
+<script src="auth.js?v=20261205s"></script>
+<script src="bon.js?v=20261205s"></script>
 </head>
 <body>
 <main>
@@ -118,7 +118,7 @@ details.a>summary::-webkit-details-marker{display:none}
   <button type="button" id="scanqr" title="Scan de ophaal-QR op de gsm van de technieker of op de bon">📷 Scan ophaal-QR</button>
   <span class="st" id="st"></span>
 </div>
-<details id="vakbeheer" class="vakb"><summary>📍 Ophaalvakken en 📏 eenheden instellen</summary><div id="vakin"><p class="leeg">Laden…</p></div></details>
+<details id="vakbeheer" class="vakb"><summary>🗄️ Ophaalvakken en 📏 eenheden instellen</summary><div id="vakin"><p class="leeg">Laden…</p></div></details>
 <div id="lijst"><p class="leeg">Laden…</p></div>
 </main>
 <div id="vraag"><div role="dialog"><h3></h3><p></p><div class="kz"></div><input><div class="r2"><button type="button" class="nee">Annuleer</button><button type="button" class="ja">OK</button></div></div></div>
@@ -165,7 +165,7 @@ async function laadVakken() { try { const r = await WISE.rpc('swift_ophaalvakken
 async function kiesVak(a) {
   const v = (VAKKEN || await laadVakken()).filter(x => x.actief);
   if (!v.length) return '';
-  const keuzes = v.map(x => { const bez = (x.bezet || []).filter(b => b.nr !== a.nr); return { t: '📍 ' + x.tekst + (bez.length ? '  (al: #' + bez.map(b => b.nr).join(', #') + ')' : ''), v: x.tekst }; });
+  const keuzes = v.map(x => { const bez = (x.bezet || []).filter(b => b.nr !== a.nr); return { t: '🗄️ ' + x.tekst + (bez.length ? '  (al: #' + bez.map(b => b.nr).join(', #') + ')' : ''), v: x.tekst }; });
   keuzes.push({ t: '— Geen vak', v: '' });
   const k = await vraag('In welk vak leg je het?', 'De technieker krijgt in zijn melding te zien waar het ligt.', '', 'tekst', keuzes);
   if (k == null) return null;
@@ -220,7 +220,7 @@ function kaart(a) {
   } else {
     h += '<div class="wie">' + (a.klaargezet_door ? 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' : '') + (a.uitgegeven_door ? 'meegegeven door <b>' + esc(a.uitgegeven_door) + '</b> ' + esc(wanneer(a.uitgegeven_op)) + (a.uitgifte_nr ? ' · bon #' + a.uitgifte_nr + ' staat op Te boeken' : '') + (a.opgehaald_door && a.opgehaald_door !== a.technieker ? '<br>⚠️ opgehaald door <b>' + esc(a.opgehaald_door) + '</b>' : '') + '<br>' + (a.ontvangen_op ? '✓ ' + esc(a.technieker) + ' bevestigde ontvangst ' + esc(wanneer(a.ontvangen_op)) : '⏳ ' + esc(a.technieker) + ' bevestigde nog niet') : '') + (a.geannuleerd_door ? 'Geannuleerd door ' + esc(a.geannuleerd_door) : '') + '</div>';
   }
-  if (a.ophaalvak && (a.status === 'klaar' || a.status === 'opgehaald')) h += '<div class="wie">📍 Ligt in vak <span class="vak">' + esc(a.ophaalvak) + '</span></div>';
+  if (a.ophaalvak && (a.status === 'klaar' || a.status === 'opgehaald')) h += '<div class="wie">🗄️ Ligt in vak <span class="vak">' + esc(a.ophaalvak) + '</span></div>';
   if (a.naleveringen && a.naleveringen.length) h += '<div class="wie">📦 Nalevering: ' + a.naleveringen.map(n => '#' + esc(n)).join(', ') + '</div>';
   if (a.opmerking) h += '<div class="opm">💬 ' + esc(a.opmerking) + '</div>';
   const knoppenAan = !af && !a.wacht_levering && !eigen;
@@ -229,7 +229,7 @@ function kaart(a) {
   h += regels.map(r => {
     const aantal = r.status === 'deels' ? getal(r.aantal_klaar) + '<small>/' + getal(r.aantal) + '</small>' : getal(r.aantal);
     const uitleg = [RUITLEG[r.status], r.opmerking].filter(Boolean).join(': ') + (r.nalevering && !/nalevering/i.test(r.opmerking || '') ? ' → nalevering' : '');
-    return '<div class="r ' + (r.status === 'klaar' ? 'klaar' : '') + '" data-id="' + r.id + '"><div class="t"><div class="aa">' + aantal + '×' + (r.exact_id ? '<img class="rf" data-fid="' + esc(r.exact_id) + '" alt="" hidden>' : '') + '</div><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + (r.vrij ? '' : esc(r.code)) + (r.werf ? '<span class="bus">📍 ' + esc(r.werf) + '</span>' : r.bus ? '<span class="bus">🚐 voor de bus</span>' : '') + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r)) + (window.wiseEh.verdacht(ehVan(r), r.aantal) ? '<br>⚠️ Dat is veel – klopt het? Vraag het eventueel na bij ' + esc(a.technieker) + '.' : '') + '</div>' : '') + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + (r.exact_id ? ' <button type="button" class="locin locw" data-loc="1" aria-label="Locatie wijzigen">✎</button>' : '') + '</div>' : (!r.vrij && r.exact_id ? '<button type="button" class="locin" data-loc="1">📍 Geen locatie – ingeven</button>' : '')) +
+    return '<div class="r ' + (r.status === 'klaar' ? 'klaar' : '') + '" data-id="' + r.id + '"><div class="t"><div class="aa">' + aantal + '×' + (r.exact_id ? '<img class="rf" data-fid="' + esc(r.exact_id) + '" alt="" hidden>' : '') + '</div><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + (r.vrij ? '' : esc(r.code)) + (r.werf ? '<span class="bus">📍 ' + esc(r.werf) + '</span>' : r.bus ? '<span class="bus">🚐 voor de bus</span>' : '') + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r)) + (window.wiseEh.verdacht(ehVan(r), r.aantal) ? '<br>⚠️ Dat is veel – klopt het? Vraag het eventueel na bij ' + esc(a.technieker) + '.' : '') + '</div>' : '') + (r.locatie ? '<div class="loc">🗄️ ' + esc(r.locatie) + (r.exact_id ? ' <button type="button" class="locin locw" data-loc="1" aria-label="Locatie wijzigen">✎</button>' : '') + '</div>' : (!r.vrij && r.exact_id ? '<button type="button" class="locin" data-loc="1">🗄️ Geen locatie – ingeven</button>' : '')) +
       (r.voorraad != null ? '<div class="vr">Exact: <b>' + esc(getal(r.voorraad)) + '</b>' + (r.voorraad_op ? ' (stand ' + esc(wanneer(r.voorraad_op)) + ')' : '') + (Number(r.in_wise) > 0 ? ' · al weg in WISE: ' + esc(getal(r.in_wise)) + ' → <b>± ' + esc(getal(Number(r.voorraad) - Number(r.in_wise))) + '</b>' : '') + '</div>' : '') +
       (r.vrij ? '<div class="vrijw">⚠️ Niet in Exact – zo ingegeven door de technieker.' + (r.status === 'alternatief' || r.status === 'geweigerd' ? '' : knoppenAan ? '<button type="button" class="knop vrijzoek" data-vrijzoek="' + r.id + '">🔎 Zoek het juiste artikel</button><small>Kies het, en WISE zet het in de plaats van deze regel.</small>' : '<br><small>Tik eerst <b>▶ Ik zet deze klaar</b>; daarna kan je hier het juiste artikel zoeken.</small>') + '</div>' : '') +
       (r.door_magazijn ? '<div class="ro">➕ ' + esc(r.opmerking || 'toegevoegd door het magazijn') + (knoppenAan ? ' <button type="button" class="knop" data-weg="' + r.id + '" style="min-height:34px;margin-left:6px">✕ Weg</button>' : '') + '</div>' : uitleg ? '<div class="ro">' + esc(uitleg) + '</div>' : '') + '</div></div>' +
@@ -248,7 +248,7 @@ function kaart(a) {
       else if (!nMee) h += '<button type="button" class="b-klaar" disabled>Er gaat niets mee – annuleer met een reden</button>';
       else h += '<button type="button" class="b-klaar" data-act="klaar">✅ Staat klaar – technieker verwittigen</button>';
     }
-    h += '</div><div class="klein"><button type="button" class="knop" data-act="print">🖨️ Bon afdrukken</button>' + (a.status === 'klaar' ? '<button type="button" class="knop" data-act="vak">📍 ' + (a.ophaalvak ? 'Ander vak' : 'Vak kiezen') + '</button>' : '') + '<button type="button" class="knop" data-act="annuleer">✕ Annuleren</button></div>';
+    h += '</div><div class="klein"><button type="button" class="knop" data-act="print">🖨️ Bon afdrukken</button>' + (a.status === 'klaar' ? '<button type="button" class="knop" data-act="vak">🗄️ ' + (a.ophaalvak ? 'Ander vak' : 'Vak kiezen') + '</button>' : '') + '<button type="button" class="knop" data-act="annuleer">✕ Annuleren</button></div>';
     if (a.exact_klant_ok === false) h += '<div class="opm">⚠️ ' + esc(a.technieker) + ' heeft nog geen klant in Exact. Meegeven kan, maar afboeken wordt moeilijk – vraag een beheerder om de Exact-klant in te vullen bij Beheer.</div>';
   } else {
     h += '<div class="klein"><button type="button" class="knop" data-act="print">🖨️ Bon afdrukken</button></div>';
@@ -299,7 +299,7 @@ async function tekenVakbeheer() {
   const el = $('vakin'); el.innerHTML = '<p class="leeg">Laden…</p>';
   try {
     const [v, e] = await Promise.all([laadVakken(), WISE.rpc('swift_eenheid_lijst')]);
-    el.innerHTML = '<h4>📍 Ophaalvakken</h4><small>Waar je klaargezette bestellingen neerlegt. Een zone is optioneel (bv. "Toonbank" of "Rek A"). De technieker ziet het vak in zijn melding.</small>' +
+    el.innerHTML = '<h4>🗄️ Ophaalvakken</h4><small>Waar je klaargezette bestellingen neerlegt. Een zone is optioneel (bv. "Toonbank" of "Rek A"). De technieker ziet het vak in zijn melding.</small>' +
       v.map(x => '<div class="vr2' + (x.actief ? '' : ' uit') + '" data-vak="' + x.id + '"><input value="' + esc(x.zone) + '" placeholder="Zone" data-f="zone"><input value="' + esc(x.naam) + '" placeholder="Vak" data-f="naam"><button type="button" class="knop" data-v="aan">' + (x.actief ? '✓' : '⏸') + '</button><button type="button" class="knop" data-v="weg">✕</button></div>').join('') +
       '<div class="vr2" data-vak=""><input placeholder="Zone (optioneel)" data-f="zone"><input placeholder="Nieuw vak, bv. K3" data-f="naam"><button type="button" class="knop" data-v="nieuw" style="grid-column:span 2">➕ Toevoegen</button></div>' +
       '<h4>📏 Wat is 1 stuk in Exact?</h4><small>Meestal is 1 stuk in Exact een hele rol of doos (bv. "koelleiding rol 20 meter"). Zeg dat hier, dan rekent WISE meters om naar rollen en vraagt het na bij ongewoon grote aantallen. Niets ingesteld? Dan leest WISE het voorzichtig uit de omschrijving (alleen om te tonen en te waarschuwen).</small>' +
@@ -447,7 +447,7 @@ $('lijst').addEventListener('click', async e => {
       const r = (a.regels || []).find(x => x.id === +b.closest('.r').dataset.id); if (!r || !window.wiseLocatie) return;
       const v = await window.wiseLocatie(r); if (!v) return;
       lijst.forEach(x => (x.regels || []).forEach(y => { if (y.exact_id === r.exact_id) y.locatie = v.tekst || null; }));
-      toast(v.terug ? 'Terug de locatie van Exact.' : '📍 ' + v.tekst + ' bewaard. Staat nu op "Te boeken" om in Exact te zetten.'); teken(); return;
+      toast(v.terug ? 'Terug de locatie van Exact.' : '🗄️ ' + v.tekst + ' bewaard. Staat nu op "Te boeken" om in Exact te zetten.'); teken(); return;
     }
     // regelstatus
     if (b.dataset.s) {
@@ -484,8 +484,8 @@ $('lijst').addEventListener('click', async e => {
     }
     if (act === 'vak') {
       const v = await kiesVak(a); if (v == null) return;
-      if (VAKKEN && !VAKKEN.length) { toast('Er zijn nog geen ophaalvakken. Stel ze in bovenaan (📍 Ophaalvakken).'); return; }
-      const d = await WISE.rpc('swift_aanvraag_vak', { p_nr: nr, p_vak: v || null }); if (d && !d.ok) fout(d); else toast(v ? '📍 #' + nr + ' ligt in ' + v + '. ' + a.technieker + ' krijgt een melding.' : 'Geen vak meer.'); VAKKEN = null; return laad(true);
+      if (VAKKEN && !VAKKEN.length) { toast('Er zijn nog geen ophaalvakken. Stel ze in bovenaan (🗄️ Ophaalvakken).'); return; }
+      const d = await WISE.rpc('swift_aanvraag_vak', { p_nr: nr, p_vak: v || null }); if (d && !d.ok) fout(d); else toast(v ? '🗄️ #' + nr + ' ligt in ' + v + '. ' + a.technieker + ' krijgt een melding.' : 'Geen vak meer.'); VAKKEN = null; return laad(true);
     }
     if (act === 'scan') return scanKlaar(a);
     if (act === 'klaar') {
@@ -611,7 +611,7 @@ async function drukBon(a) {
     '<table class="info"><tr><td class="l">Technieker</td><td class="w big">' + esc(a.technieker) + '</td></tr><tr><td class="l">Werf</td><td class="w">' + esc(a.project) + '</td></tr>' + '<tr><td class="l">Besteld</td><td class="w">' + esc(KORT.format(new Date(a.gemaakt))) + '</td></tr>' + (a.vroegst_klaar ? '<tr><td class="l">Ten vroegste</td><td class="w">' + esc(KORT.format(new Date(a.vroegst_klaar))) + '</td></tr>' : '') +
     (a.opmerking ? '<tr><td class="l">Opmerking</td><td>' + esc(a.opmerking) + '</td></tr>' : '') + (a.klaargezet_door ? '<tr><td class="l">Klaargezet</td><td class="w">' + esc(a.klaargezet_door) + '</td></tr>' : '') + '</table>' +
     '<table class="regels"><tr><th style="text-align:right;padding-right:2mm">Aantal</th><th>Artikel</th></tr>' +
-    mee.map(r => '<tr><td class="a">' + (r.status === 'deels' ? getal(r.aantal_klaar) + '/' : '') + getal(r.aantal) + '</td><td><div class="c">' + (r.bus ? '🚐 ' : '') + (r.vrij ? 'NIET IN EXACT' : esc(r.code)) + (RUITLEG[r.status] ? ' – ' + esc(RUITLEG[r.status]) : '') + '</div><div>' + esc(r.omschrijving) + '</div>' + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + '</div>' : '') + '</td></tr>').join('') +
+    mee.map(r => '<tr><td class="a">' + (r.status === 'deels' ? getal(r.aantal_klaar) + '/' : '') + getal(r.aantal) + '</td><td><div class="c">' + (r.bus && !r.werf && !mee.some(x => x.werf) ? '🚐 ' : '') + (r.vrij ? 'NIET IN EXACT' : esc(r.code)) + (RUITLEG[r.status] ? ' – ' + esc(RUITLEG[r.status]) : '') + '</div><div>' + esc(r.omschrijving) + '</div>' + (r.werf ? '<div class="werf">📍 WERF ' + esc(r.werf) + '</div>' : (r.bus && mee.some(x => x.werf)) ? '<div class="werf">🚐 VOOR DE BUS</div>' : '') + (r.locatie ? '<div class="loc">🗄️ ' + esc(r.locatie) + '</div>' : '') + '</td></tr>').join('') +
     '</table><div class="lijn">Handtekening technieker <span></span></div>' + (qr ? '<div class="qr" data-qr="' + esc(window.wiseOphaalTekst(a)) + '">' + qr + '<small>Ophaal-QR · scan bij het meegeven</small></div>' : '') + '<div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst<br>Gemaakt met WISE by WOPA</div>';
   WISEBON.druk();
 }
@@ -641,6 +641,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261205r"></script>
+<script src="nav.js?v=20261205s"></script>
 </body>
 </html>

@@ -30,6 +30,7 @@ input,button,textarea{font:inherit;font-size:17px}
 form{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px;gap:6px;margin-top:4px}
 #q{padding:12px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);min-height:56px;width:100%}
 .btn{min-height:56px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;padding:0 16px}
+.qw{position:relative;display:block;min-width:0}.qw #q{padding-right:50px;width:100%;box-sizing:border-box}#zk{position:absolute;right:4px;top:4px;bottom:4px;width:44px;border:0;border-radius:9px;background:transparent;font-size:22px;cursor:pointer;padding:0}
 #mic{background:var(--acc);color:#fff;font-size:24px;padding:0}
 #mic.on{animation:p 1s infinite}@keyframes p{50%{opacity:.55}}
 #scan{font-size:26px;padding:0;background:var(--blauw);color:#fff}
@@ -98,7 +99,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261205r"></script>
+<script src="auth.js?v=20261205s"></script>
 </head>
 <body>
 <main>
@@ -114,7 +115,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 
 <button type="button" id="spraakb">🎙️ Hele bestelling inspreken</button>
 <form id="f" autocomplete="off">
-<input id="q" placeholder="Zoek artikel: typ, spreek in of scan" aria-label="Artikel zoeken" enterkeyhint="search">
+<span class="qw"><input id="q" placeholder="Zoek: typ, spreek in of scan" aria-label="Artikel zoeken" enterkeyhint="search"><button type="submit" id="zk" aria-label="Zoeken">🔎</button></span>
 <button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
 <button type="button" id="scan" class="btn" aria-label="Barcode scannen">▥</button>
 </form>
@@ -275,6 +276,14 @@ async function zoek(q) {
   catch (e) { if (mijnNr !== zoekNr) return; if (WISE.netFout(e) && catLees()) lokaal(); else $('st').textContent = WISE.netFout(e) ? '📴 Geen verbinding. Zoeken zonder verbinding lukt zodra je één keer met verbinding in Bestellen was.' : 'Zoeken lukte niet: ' + e.message; }
 }
 $('f').addEventListener('submit', e => { e.preventDefault(); $('q').blur(); zoek($('q').value); });
+// 5/12: zoeken terwijl je typt (na een korte pauze), zonder op Enter te moeten duwen
+let typT = null;
+$('q').addEventListener('input', () => {
+  clearTimeout(typT); const v = $('q').value.trim();
+  if (!v) { ++zoekNr; $('res').innerHTML = ''; $('st').textContent = ''; tekenFav(); return; }
+  if (v.length < 3) return;
+  typT = setTimeout(() => { if ($('q').value.trim() === v && !(v === vraag && $('res').innerHTML.trim())) zoek(v); }, 500);
+});
 $('res').addEventListener('click', e => {
   if (e.target.id === 'meer') { toonAlles = true; toon(); return; }
   if (e.target.id === 'buitenk') { toonBuiten = true; toon(); return; }
@@ -803,6 +812,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261205r"></script>
+<script src="nav.js?v=20261205s"></script>
 </body>
 </html>

@@ -98,9 +98,10 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
   #bon .a4{display:none}
 }
+.qw{position:relative;display:block;min-width:0}.qw #q{padding-right:50px;width:100%;box-sizing:border-box}#zk{position:absolute;right:4px;top:4px;bottom:4px;width:44px;border:0;border-radius:9px;background:transparent;font-size:22px;cursor:pointer;padding:0;min-height:0}
 </style>
-<script src="auth.js?v=20261205r"></script>
-<script src="bon.js?v=20261205r"></script>
+<script src="auth.js?v=20261205s"></script>
+<script src="bon.js?v=20261205s"></script>
 </head>
 <body>
 <main>
@@ -116,7 +117,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <div id="recht" style="display:none;background:#fde7d9;color:#7a2e05;border-radius:12px;padding:12px 14px;margin:0 0 10px;font-size:15px;font-weight:600">Je hebt (nog) geen recht om tellingen te bewaren. Vraag het aan een beheerder.</div>
 
 <form id="f" autocomplete="off">
-<input id="q" placeholder="Zoek artikel: typ, spreek in of foto" aria-label="Artikel zoeken">
+<span class="qw"><input id="q" placeholder="Zoek: typ, spreek in of foto" aria-label="Artikel zoeken" enterkeyhint="search"><button type="submit" id="zk" aria-label="Zoeken">🔎</button></span>
 <button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
 <button type="button" id="cam" class="btn" aria-label="Foto van etiket">📷</button>
 <button type="button" id="scan" class="btn" aria-label="Barcode scannen" title="Barcode / EAN scannen">▥</button>
@@ -277,6 +278,13 @@ async function zoek(q) {
   try { const d = await WISE.rpc('swift_zoek', { p_q: q }); toon({ q, resultaten: (d && d.resultaten) || [] }); } catch (e) { $('st').textContent = 'Zoeken lukte niet: ' + e.message; }
 }
 $('f').addEventListener('submit', e => { e.preventDefault(); zoek($('q').value); });
+// 5/12: zoeken terwijl je typt (na een korte pauze)
+let typT = null, typLaatst = '';
+$('q').addEventListener('input', () => {
+  clearTimeout(typT); const v = $('q').value.trim();
+  if (v.length < 3) { typLaatst = ''; return; }
+  typT = setTimeout(() => { if ($('q').value.trim() === v && v !== typLaatst) { typLaatst = v; zoek(v); } }, 600);
+});
 
 // foto van etiket
 const naarBase64 = blob => new Promise((ok, nok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = nok; r.readAsDataURL(blob); });
@@ -513,6 +521,6 @@ $('res').addEventListener('click', e => {
 
 }
 </script>
-<script src="nav.js?v=20261205r"></script>
+<script src="nav.js?v=20261205s"></script>
 </body>
 </html>
