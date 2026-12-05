@@ -103,8 +103,8 @@ details.a>summary::-webkit-details-marker{display:none}
 .aa img.rf{display:block;width:56px;height:56px;object-fit:contain;background:#fff;border:1px solid #e3e6ec;border-radius:8px;margin-top:6px;cursor:zoom-in}.fotogroot{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}.fotogroot img{max-width:100%;max-height:100%;background:#fff;border-radius:12px}
 .extra .res img.zf{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:6px;flex:none;margin-right:8px}
 </style>
-<script src="auth.js?v=20261205i"></script>
-<script src="bon.js?v=20261205i"></script>
+<script src="auth.js?v=20261205j"></script>
+<script src="bon.js?v=20261205j"></script>
 </head>
 <body>
 <main>
@@ -562,7 +562,9 @@ $('lijst').addEventListener('click', async e => {
       const d = await metOvername('swift_aanvraag_regel_extra', { p_nr: nr, p_exact_id: r.exact_id || null, p_code: r.code, p_omschrijving: r.omschrijving, p_aantal: n, p_opmerking: (typeof opm === 'object' ? opm.t : opm) || null }, a);
       if (d && !d.ok) fout(d);
       else if (d) {
-        if (vv) { const d2 = await metOvername('swift_aanvraag_regel', { p_id: vv.id, p_status: 'alternatief', p_aantal_klaar: null, p_opmerking: r.code + ' ' + r.omschrijving, p_nalevering: null }, a); if (d2 && !d2.ok) fout(d2); }
+        if (vv) { const d2 = await metOvername('swift_aanvraag_regel', { p_id: vv.id, p_status: 'alternatief', p_aantal_klaar: null, p_opmerking: r.code + ' ' + r.omschrijving, p_nalevering: null }, a); if (d2 && !d2.ok) fout(d2);
+          // 5/12: WISE leert het woord van de technieker, zodat het de volgende keer meteen gevonden wordt
+          if (r.exact_id && String(vv.omschrijving || '').trim().length >= 3) WISE.rpc('swift_bevestig', { p_q: String(vv.omschrijving).trim().slice(0, 120), p_exact_id: r.exact_id, p_leren: true }).catch(() => {}); }
         toast(vv ? '✓ ' + r.code + ' staat in de plaats van "' + vv.omschrijving + '".' : 'Toegevoegd aan #' + nr + '.');
       }
       teken.moet = true; return laad(true);
@@ -639,6 +641,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261205i"></script>
+<script src="nav.js?v=20261205j"></script>
 </body>
 </html>

@@ -87,8 +87,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261205i"></script>
-<script src="bon.js?v=20261205i"></script>
+<script src="auth.js?v=20261205j"></script>
+<script src="bon.js?v=20261205j"></script>
 </head>
 <body>
 <main>
@@ -256,8 +256,20 @@ function andereLev(r, i, l) {
     (zelfde.length ? '<optgroup label="Leveren soortgelijke artikels">' + zelfde.map(opt).join('') + '</optgroup><optgroup label="Alle andere leveranciers">' + overig.map(opt).join('') + '</optgroup>' : overig.map(opt).join('')) + '</select>' +
     (eigen ? '<div class="nieuwlev">⚠️ Nog nooit bij <b>' + esc(eigen) + '</b> gekocht. Vraag de juiste code en prijs na bij de leverancier.</div>' : '');
 }
+// 5/12: 💶 prijs-wachter op de bon: prijzen die ×5 of meer verschillen (per stuk/meter vs per rol/doos)
+function prijsWacht(r) {
+  const l = (lev[r.exact_id] || []).map(x => ({ n: x.leverancier, p: Number(x.laatste_prijs != null ? x.laatste_prijs : x.exact_prijs), e: Number(x.exact_prijs), lp: Number(x.laatste_prijs) })).filter(x => x.p > 0);
+  const w = [];
+  if (l.length >= 2) { const mx = l.reduce((a, b) => b.p > a.p ? b : a), mn = l.reduce((a, b) => b.p < a.p ? b : a); if (mx.p / mn.p >= 5) w.push(mx.n + ' ' + euro(mx.p) + ' en ' + mn.n + ' ' + euro(mn.p) + ' verschillen ×' + Math.round(mx.p / mn.p) + ': per stuk/meter of per rol/doos?'); }
+  const k = l.find(x => x.n === r.leverancier) || (l.length === 1 ? l[0] : null);
+  if (k && k.lp > 0 && k.e > 0 && (k.lp / k.e >= 5 || k.e / k.lp >= 5)) w.push('Laatste prijs ' + euro(k.lp) + ', in Exact ' + euro(k.e) + ': ×' + Math.round(Math.max(k.lp / k.e, k.e / k.lp)) + ' verschil. Kijk de eenheid na.');
+  return w.length ? '<div class="warn">💶 ' + w.map(esc).join('<br>💶 ') + '</div>' : '';
+}
 function levKnoppen(r, i) {
   if (modus === 'verzoek' || !r.exact_id) return '';
+  return prijsWacht(r) + levKnoppen0(r, i);
+}
+function levKnoppen0(r, i) {
   const l = lev[r.exact_id] || [];
   if (!l.length) return '<div class="levs"><span class="geen">Nog nooit gekocht: geen leverancier gekend voor dit artikel. Kies er een.</span>' + andereLev(r, i, l) + '</div>';
   return '<div class="levs">' + (l.length > 1 ? '<span class="geen" style="width:100%">' + l.length + ' leveranciers – tik om te kiezen:</span>' : '') + l.map(x => '<button type="button" data-lev="' + i + '" data-naam="' + esc(x.leverancier) + '" class="' + (r.leverancier === x.leverancier ? 'aan' : '') + '">' +
@@ -345,6 +357,7 @@ $('bewaar').addEventListener('click', async () => {
   if (!bon.regels.length) { toast('De bon is leeg.'); return; }
   const open = bon.regels.filter(r => r.gevonden && r.twijfel && !r.nagekeken).length;
   if (open && !confirm(open + ' regel(s) met twijfel zijn nog niet nagekeken (oranje). Toch bewaren?')) return;
+  if (window.wiseWachter && !(await window.wiseWachter.controle(bon.regels.filter(r => r.gevonden), modus === 'verzoek' ? 'uit' : 'in'))) return;   // 5/12: slimme wachter
   if (modus === 'verzoek') { await stuurVerzoek(); return; }
   $('bewaar').disabled = true;
   try {
@@ -473,6 +486,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261205i"></script>
+<script src="nav.js?v=20261205j"></script>
 </body>
 </html>

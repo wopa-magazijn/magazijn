@@ -1379,3 +1379,43 @@ window.wiseRadio = async function () {
   document.addEventListener('swift-ik', e => plaats(e.detail));
   WISE.klaar().then(plaats).catch(() => {});
 })();
+// 5/12: 🧠 slimme wachter. Kijkt bij het bewaren of een aantal heel ongewoon is (×10 van normaal, of meters waar Exact rollen telt).
+// Vraagt dan één keer "klopt dit?". Blokkeert nooit: lukt de controle niet (geen verbinding, uitgeschakeld), dan gaat alles gewoon door.
+window.wiseWachter = (function () {
+  const NORM = {}, EH = {};
+  const g = n => { const v = Number(n); return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100).replace('.', ','); };
+  async function laad(ids) {
+    const nodig = [...new Set(ids.filter(id => id && !(id in NORM)))];
+    if (!nodig.length || !window.WISE) return;
+    try {
+      const [n, e] = await Promise.all([WISE.rpc('swift_normaal', { p_ids: nodig.slice(0, 200) }), WISE.rpc('swift_eenheid_lees', { p_ids: nodig.slice(0, 300) })]);
+      nodig.forEach(id => { NORM[id] = (n || {})[id] || null; EH[id] = (e || {})[id] || null; });
+    } catch (er) { /* niet erg: dan geen controle */ }
+  }
+  // modus: 'uit' (uitgeven/bestellen), 'in' (inkoop), 'telling'
+  function vlag(r, modus) {
+    const n = NORM[r.exact_id], e = EH[r.exact_id], a = Number(r.aantal); if (!(a > 0) && modus !== 'telling') return '';
+    const naam = String(r.omschrijving || r.code || '').slice(0, 50);
+    if (modus === 'telling') {
+      const v = Number(r.voorraad);
+      if (r.voorraad != null && isFinite(v) && v > 0 && a > 0 && (a / v >= 10 || v / a >= 10) && Math.abs(a - v) >= 10) return naam + ': geteld ' + g(a) + ', Exact zegt ' + g(v) + (e && e.soort === 'pak' && e.eenheid === 'm' ? ' (Exact telt per ' + (e.verpakking || 'rol') + ' van ' + g(e.per) + ' m: tel je meters?)' : ' – rollen/dozen of stuks/meters?');
+      return '';
+    }
+    if (e && e.soort === 'pak' && e.per > 1 && e.eenheid === 'm' && a >= 20 && a % e.per === 0) return naam + ': ' + g(a) + ' – in Exact is 1 = ' + (e.verpakking || 'rol') + ' van ' + g(e.per) + ' m. Bedoel je ' + g(a / e.per) + ' ' + (e.verpakking || 'rol') + (a / e.per === 1 ? '' : 'len') + '?';
+    const med = n && Number(modus === 'in' ? n.in : n.uit), cnt = n && Number(modus === 'in' ? n.in_n : n.uit_n);
+    if (med > 0 && cnt >= 3 && a >= Math.max(10 * med, med + 20)) return naam + ': ' + g(a) + ' – meestal ±' + g(med) + '. Klopt dat, of is het een andere eenheid (rol/doos/meter)?';
+    return '';
+  }
+  // geeft true als je mag doorgaan
+  async function controle(regels, modus) {
+    try {
+      const l = (regels || []).filter(r => r && r.exact_id);
+      if (!l.length) return true;
+      await Promise.race([laad(l.map(r => r.exact_id)), new Promise(ok => setTimeout(ok, 2500))]);
+      const v = l.map(r => vlag(r, modus)).filter(Boolean);
+      if (!v.length) return true;
+      return confirm('🧠 Even nakijken:\n\n• ' + v.slice(0, 6).join('\n• ') + '\n\nOK = klopt zo, gewoon bewaren.\nAnnuleren = ik pas het aan.');
+    } catch (e) { return true; }
+  }
+  return { controle, laad, vlag };
+})();

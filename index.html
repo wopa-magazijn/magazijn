@@ -87,7 +87,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px}
 @media (prefers-color-scheme: dark){.alrust{background:#1f2c14;color:#9ad46a}}
 .zkop{font-size:18px;margin:4px 0 8px;color:var(--mute,#5b6472)}
 </style>
-<script src="auth.js?v=20261205i"></script>
+<script src="auth.js?v=20261205j"></script>
 </head>
 <body>
 <main>
@@ -326,6 +326,9 @@ $('foto').addEventListener('change', async () => {
       document.getElementById('kaarten').innerHTML = k.length ? k.map(c => '<a class="kaart ' + e(c.soort || '') + '" href="' + e(c.link) + '"><i>' + e(c.icoon) + '</i><div><b>' + e(c.titel) + '</b><span>' + e(c.tekst) + '</span></div>' + (c.aantal != null ? '<em>' + e(c.aantal) + '</em>' : '') + '</a>').join('')
         : '<div class="alrust">✓ Alles in orde – er wacht niets op jou.</div>';
       document.getElementById('vandaag').hidden = false;
+      // 5/12: 🧠 Exact beter maken – de 5 belangrijkste voor vandaag (beheerder)
+      try { const ik1 = WISE.ik && WISE.ik(); if (ik1 && ik1.is_beheerder && !document.getElementById('beterkaart')) { const bv = await WISE.rpc('swift_beter_vandaag', {});
+        if (bv && bv.ok && bv.open > 0) document.getElementById('kaarten').insertAdjacentHTML('beforeend', '<a class="kaart" id="beterkaart" href="exact.html"><i>🧠</i><div><b>Exact beter maken</b><span>' + (bv.top || []).slice(0, 3).map(t => e(t.code || t.omschrijving || '')).join(' · ') + (bv.open > 3 ? ' …' : '') + '</span></div><em>' + Math.min(5, bv.open) + '</em></a>'); } } catch (x) {}
       // 5/12: 🧺 vrije bakken – link voor wie niet in het magazijn werkt (daar staat het in het menu), enkel als er bakken zijn
       try { const ik0 = WISE.ik && WISE.ik(); if (ik0 && !ik0.mag_uitgeven && !ik0.is_beheerder) { const bk = await WISE.rpc('swift_bakken', {}); const n = ((bk && bk.bakken) || []).filter(x => x.actief).length;
         if (n && !document.getElementById('bakkaart')) document.getElementById('kaarten').insertAdjacentHTML('beforeend', '<a class="kaart" id="bakkaart" href="bakken.html"><i>🧺</i><div><b>Vrije bakken</b><span>Neem zelf wat erin ligt. Bijna leeg? Meld het hier.</span></div><em>' + n + '</em></a>'); } } catch (e) {}
@@ -341,6 +344,6 @@ $('foto').addEventListener('change', async () => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
 })();
 </script>
-<script src="nav.js?v=20261205i"></script>
+<script src="nav.js?v=20261205j"></script>
 </body>
 </html>
