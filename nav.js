@@ -245,7 +245,7 @@ window.wiseSpreek = function (o) {
     pan.firstChild.innerHTML = '<h2>⚙️ ' + (ik && ik.naam ? ik.naam : 'Mijn instellingen') + '</h2>' +
       '<div class="l">Thema</div>' + knoppen('wise_thema', [['auto', '🌗 Auto'], ['licht', '☀️ Licht'], ['donker', '🌙 Donker']]) +
       '<div class="l">Tekstgrootte</div>' + knoppen('wise_tekst', [['1', 'Normaal'], ['1.15', 'Groot'], ['1.3', 'Extra groot']]) +
-      '<p>Deze keuze geldt voor dit toestel.</p>' + (window.WISE ? '<button type="button" class="push" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">📳 Meldingen op je gsm</button>' : '') + (ik && ik.mag_uitgeven ? '<button type="button" class="meld" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔔 Mijn meldingsuren</button>' : '') +
+      '<p>Deze keuze geldt voor dit toestel.</p>' + (window.WISE ? '<button type="button" class="push" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">📳 Meldingen op je gsm</button><button type="button" class="badg" style="min-height:46px;border:1px solid #b8860b;border-radius:12px;background:#fff8e1;color:#6b4e00;font:inherit;font-weight:700;cursor:pointer">🏅 Mijn badges</button>' : '') + (ik && ik.mag_uitgeven ? '<button type="button" class="meld" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔔 Mijn meldingsuren</button>' : '') +
       (window.WISE && window.WISE.tweefa && ik ? '<div class="l">Tweestapsverificatie</div>' + (ik.tweefa_aan
           ? '<p>🔐 <b>Aan</b>: bij elke nieuwe aanmelding vraagt WISE een code uit je authenticator-app.</p><button type="button" data-tf="extra" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">➕ Reservetoestel toevoegen</button>'
           : '<p>' + (ik.tweefa_rol && ik.tweefa_verplicht ? '⚠️ Voor jouw rol is dit verplicht.' : ik.tweefa_rol ? 'Aangeraden voor jouw rol (je ziet voorraad, prijzen of rechten).' : 'Extra beveiliging: naast je wachtwoord ook een code uit je gsm.') + '</p><button type="button" data-tf="vrijwillig" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔐 Tweestapsverificatie aanzetten</button>') : '') +
@@ -259,6 +259,8 @@ window.wiseSpreek = function (o) {
     if (b && b.dataset.tf) { pan.style.display = 'none'; window.WISE.tweefa(b.dataset.tf).then(ok => { toon(); if (ok) alert(b.dataset.tf === 'extra' ? '✓ Reservetoestel toegevoegd.' : '✓ Tweestapsverificatie staat aan. Bewaar je gsm goed; zet eventueel ook een reservetoestel.'); }).catch(er => alert('Lukte niet: ' + er.message)); return; }
     if (b && b.classList.contains('meld')) { pan.style.display = 'none'; window.wiseMeldingen(); return; }
     if (b && b.classList.contains('push')) { toonPush(false); return; }
+    if (b && b.classList.contains('badg')) { toonBadges(); return; }
+    if (b && b.dataset.bu != null) { b.disabled = true; window.WISE.rpc('swift_beloning_zet', { p_uit: b.dataset.bu === '1' }).then(() => toonBadges()).catch(er => { b.disabled = false; alert('Lukte niet: ' + er.message); }); return; }
     if (b && b.dataset.p === 'test') { b.disabled = true; window.WISE.rpc('swift_push_test', {}).then(r => { b.disabled = false; b.textContent = r && r.ok ? '✓ Verstuurd – kijk op je gsm' : 'Lukte niet – zet de meldingen eerst aan'; }).catch(er => { b.disabled = false; alert('Lukte niet: ' + er.message); }); return; }
     if (b && b.dataset.p === 'wpaan') { b.disabled = true; b.textContent = 'Even geduld…'; pushAan().then(r => toonPush(r.ok ? '' : r.reden === 'geweigerd' ? 'Je koos niet voor Toestaan. Zonder toestemming kan WISE geen meldingen tonen.' : 'Aanzetten lukte niet (' + r.reden + ').')).catch(er => toonPush('Aanzetten lukte niet: ' + er.message)); return; }
     if (b && b.dataset.p === 'wpuit') { if (confirm('Geen meldingen meer op dit toestel?')) pushUit().then(() => toonPush('')).catch(er => alert('Lukte niet: ' + er.message)); return; }
@@ -349,6 +351,53 @@ window.wiseSpreek = function (o) {
     pan.style.display = 'flex';
   }
   window.wisePush = toonPush;
+  // 5/12: 🏅 symbolisch belonen – alleen positief, per persoon uit te zetten, beheerder kan alles uitzetten.
+  const bEsc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  async function toonBadges() {
+    let d; try { d = await window.WISE.rpc('swift_beloningen', {}); } catch (e) { alert('Laden lukte niet: ' + e.message); return; }
+    let h = '<h2>🏅 Mijn badges</h2>';
+    if (!d || !d.aan) h += '<p>De beloningen staan uit in WISE.</p>';
+    else if (d.uit) h += '<p>Je doet niet mee met de badges en de WISE-ster. Niemand ziet iets van jou.</p><button type="button" data-bu="0" style="min-height:46px;border:0;border-radius:12px;background:#2a347c;color:#fff;font:inherit;font-weight:700;cursor:pointer">Toch meedoen</button>';
+    else {
+      if (d.ster) h += '<p style="background:#fff3c4;color:#6b4e00;border-radius:10px;padding:8px 10px;margin:0;font-weight:800">⭐ Jij was vorige week WISE-ster! Je naam staat deze week op het scherm in het magazijn.</p>';
+      h += '<div class="l">Deze week</div>' + (d.week || []).map(x => { const n = Math.min(+x.n || 0, +x.doel), pct = Math.round(n / x.doel * 100);
+        return '<div style="display:grid;grid-template-columns:34px 1fr auto;gap:2px 8px;align-items:center;' + (x.behaald ? '' : 'opacity:.85') + '"><span style="font-size:26px;' + (x.behaald ? '' : 'filter:grayscale(1);opacity:.5') + '">' + x.icoon + '</span><b>' + bEsc(x.titel) + (x.behaald ? ' ✓' : '') + '</b><small style="color:#5b6472">' + n + '/' + x.doel + '</small>' +
+          '<span></span><small style="color:#5b6472;grid-column:2/4">' + bEsc(x.uitleg) + '</small><span></span><div style="grid-column:2/4;height:6px;border-radius:3px;background:#eef0f4;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:' + (x.behaald ? '#2f9e5b' : '#2a347c') + '"></div></div></div>'; }).join('');
+      const vz = d.verzameling || {}, codes = Object.keys(vz);
+      const ICO = { vroeg: '🌅', qr: '📱', scherp: '🎯', bliksem: '⚡', werkpaard: '💪' };
+      h += '<div class="l">Mijn verzameling (laatste 6 maanden)</div><p>' + (codes.length ? codes.map(c => (ICO[c] || '🏅') + ' ×' + vz[c]).join(' &nbsp; ') : 'Nog leeg. Elke week begint opnieuw!') + (d.reeks > 1 ? '<br>🔥 ' + d.reeks + ' weken op rij actief in WISE' : '') + '</p>';
+      h += '<p style="font-size:13px">Elke maandag begint een nieuwe week. De WISE-ster van vorige week staat op het scherm in het magazijn. Alleen leuke dingen: niemand ziet wie het minst heeft.</p>' +
+        '<button type="button" data-bu="1" style="min-height:40px;border:1px solid #d0d5dd;border-radius:12px;background:#fff;color:#5b6472;font:inherit;font-size:14px;cursor:pointer">Ik doe niet mee</button>';
+    }
+    h += '<div class="r"><button type="button" data-p="terug" style="background:#eef0f4!important;color:#14181f!important">← Terug</button></div>';
+    pan.firstChild.innerHTML = h; pan.style.display = 'flex';
+  }
+  window.wiseBadges = toonBadges;
+  // Nieuw behaald? Eén keer feliciteren op het startscherm (per week en per badge, op dit toestel).
+  (function () {
+    const pag = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    if (pag !== 'index.html' && pag !== '') return;
+    const wk = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); })();
+    setTimeout(async () => {
+      try {
+        if (!window.WISE || !window.WISE.ik || !window.WISE.ik()) return;
+        const d = await window.WISE.rpc('swift_beloningen', {}); if (!d || !d.aan || d.uit) return;
+        const sleutel = 'wise_badges_' + wk; let gezien = []; try { gezien = JSON.parse(localStorage.getItem(sleutel) || '[]'); } catch (e) {}
+        const nieuw = (d.week || []).filter(x => x.behaald && !gezien.includes(x.code));
+        const ster = d.ster && !gezien.includes('ster');
+        if (!nieuw.length && !ster) return;
+        try { localStorage.setItem(sleutel, JSON.stringify(gezien.concat(nieuw.map(x => x.code), ster ? ['ster'] : []))); } catch (e) {}
+        const o = document.createElement('div'); o.id = 'badgefeest';
+        o.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit';
+        o.innerHTML = '<div style="background:#fff;color:#14181f;border-radius:18px;max-width:360px;width:100%;padding:22px 18px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3)">' +
+          (ster ? '<div style="font-size:54px">⭐</div><h2 style="margin:4px 0;color:#6b4e00">WISE-ster van vorige week!</h2><p style="margin:0 0 10px;color:#5b6472">Je naam staat deze week op het scherm in het magazijn.</p>' : '') +
+          nieuw.map(x => '<div style="font-size:54px;line-height:1.1">' + x.icoon + '</div><h2 style="margin:4px 0;color:#2a347c">Nieuwe badge: ' + bEsc(x.titel) + '</h2><p style="margin:0 0 10px;color:#5b6472">' + bEsc(x.uitleg) + '</p>').join('') +
+          '<button type="button" style="margin-top:6px;width:100%;min-height:50px;border:0;border-radius:12px;background:#2a347c;color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer">Top! 🎉</button></div>';
+        o.addEventListener('click', e => { if (e.target === o || e.target.closest('button')) o.remove(); });
+        document.body.appendChild(o);
+      } catch (e) {}
+    }, 2500);
+  })();
   const knop = document.getElementById('swik'); if (knop) knop.addEventListener('click', e => { e.preventDefault(); toon(); });
 })();
 

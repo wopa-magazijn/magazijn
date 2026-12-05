@@ -25,6 +25,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
 .kop img{height:2.6em}
 .kop .t{font-weight:900;font-size:1.9em;letter-spacing:.02em}.kop .t span{color:var(--groen)}
 .kop .sp{flex:1}
+.ster{position:fixed;right:1.6em;bottom:.35em;display:flex;align-items:center;gap:.7em;font-size:.95em;line-height:1.2;color:var(--ink);max-width:70vw;white-space:nowrap;overflow:hidden}.ster small{color:#ffd666;font-weight:800}.ster b{font-weight:800}.ster b i{font-style:normal;margin-left:.3em}.ster .sp2{color:var(--mute)}
 .cijfer{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}.cijfer b{font-size:1.6em}.cijfer small{color:var(--mute);font-size:.8em}
 .klok{font-weight:900;font-size:3em;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .bord{display:grid;grid-template-columns:1fr 1fr 1fr .78fr;gap:1em;padding:.4em 1.6em 1.2em;height:calc(100vh - 6.2em)}
@@ -94,6 +95,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
   <section class="kol" data-k="mee"><h2>🚐 Mee</h2><div class="lijst" id="l-mee"></div></section>
 </main>
 <div class="verbinding" id="verb"></div>
+<div class="ster" id="ster" hidden></div>
 <div class="melding" id="melding"></div>
 <script>
 (function () {
@@ -279,6 +281,15 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
 
   // ---------- gegevens ophalen ----------
   let fouten = 0;
+  // 5/12: ⭐ WISE-ster van vorige week (alleen positief; wie niet meedoet staat er niet op)
+  function ster(st) {
+    const el = $('ster'); if (!el) return;
+    const l = st ? ['tech', 'mag'].map(k => st[k]).filter(Boolean) : [];
+    if (!l.length) { el.hidden = true; el.innerHTML = ''; return; }
+    const ic = r => String(r || '').split(' · ').map(x => x.split(' ')[0]).join(' ');
+    el.innerHTML = '<small>⭐ WISE-ster vorige week:</small>' + l.map(x => '<b>' + esc(x.naam) + '<i>' + esc(ic(x.reden)) + '</i></b>').join('<span class="sp2">·</span>');
+    el.hidden = false;
+  }
   async function haal() {
     try {
       const r = await fetch(SB_URL + '/rest/v1/rpc/wise_tv_stand', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
@@ -288,6 +299,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
       $('verb').className = 'verbinding'; $('verb').textContent = esc(d.naam) + ' · bijgewerkt ' + new Date().toLocaleTimeString('nl-BE');
       if (d.geluid) geluidConf = d.geluid;
       radio(d.radio);
+      ster(d.ster);
       teken(d.items || [], d.vandaag);
     } catch (e) {
       fouten++; $('verb').className = 'verbinding fout'; $('verb').textContent = '📡 Geen verbinding (' + fouten + 'x) – laatste stand blijft staan';
@@ -319,6 +331,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
     teken(JSON.parse(JSON.stringify(items)), { klaargezet: 9, gem_min: 14 });
     if (h.has('radio')) radio({ speel: true, naam: h.get('radio') || 'Studio Brussel', url: 'demo', logo: null, volume: 60, zacht: 20 });
     $('verb').textContent = 'DEMO · verzonnen bestellingen';
+    ster({ tech: { naam: 'Technieker A', reden: '🌅 Vroege vogel · 🎯 Scherpschutter' }, mag: { naam: 'Magazijnier B', reden: '⚡ Bliksem' } });
     window.__demoTick = tick;
     if (!h.has('stil')) setInterval(tick, 4000);
   }
