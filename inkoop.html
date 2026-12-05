@@ -414,7 +414,7 @@ $('bbonf').addEventListener('change', async () => {
     $('st').textContent = '📄 ' + f.name + ' wordt gelezen…';
     const inh = await bestandNaarInhoud(f);
     const s = await WISE.rpc('swift_bestelbon_lees', Object.assign(inh, { p_naam: f.name }));
-    if (!s || !s.ok) throw new Error({ geen_recht: 'Je hebt geen recht Inkoopbon.', te_veel: 'Te veel bonnen op korte tijd. Wacht even.', te_groot: 'Bestand is te groot.', leeg: 'Het bestand is leeg.', geen_sleutel: 'De AI is nog niet gekoppeld.' }[s && s.reden] || 'Inlezen lukte niet.');
+    if (!s || !s.ok) throw new Error({ geen_recht: 'Je hebt geen recht Inkoopbon.', te_veel: 'Te veel bonnen op korte tijd. Wacht even.', te_groot: 'Bestand is te groot. Vernieuw de pagina (nieuwe versie verkleint foto\'s zelf) en probeer opnieuw.', leeg: 'Het bestand is leeg.', geen_sleutel: 'De AI is nog niet gekoppeld.' }[s && s.reden] || 'Inlezen lukte niet.');
     let d = null, t0 = Date.now();
     while (Date.now() - t0 < 100000) {
       await new Promise(r => setTimeout(r, 1500));
