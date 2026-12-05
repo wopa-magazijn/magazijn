@@ -90,8 +90,9 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk{background:#fff;color:#14181f;border-radius:18px;padding:18px;max-width:380px;width:100%;display:grid;gap:10px;text-align:center}
 .qrvk b{font-size:18px}.qrb{display:flex;justify-content:center}.qrb svg{width:min(78vw,300px);height:min(78vw,300px)}.qrvk p{margin:0;font-size:15px;color:#5b6472}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
+.spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261205b"></script>
+<script src="auth.js?v=20261205c"></script>
 </head>
 <body>
 <main>
@@ -441,7 +442,8 @@ function spZin() {
 function spTeken(melding) {
   const o = SP.o; const tw = o.regels.some(r => r.twijfel || r.twijfelA);
   pd.innerHTML = '<h3>🎙️ Ingesproken bestelling</h3><div class="zin">"' + esc(o.zin) + '"</div>' +
-    '<div class="veld" style="margin:0"><label>Werf / project</label><input id="spwerf" value="' + esc(o.werf) + '" placeholder="Welke werf?"></div>' +
+    '<div class="veld" style="margin:0"><label>Werf / project</label><input id="spwerf" value="' + esc(o.werf) + '" placeholder="Welke werf? Of tik 🚐 Stock bus"></div>' +
+    '<div class="spchips">' + ['Stock bus'].concat(projecten.filter(p => p && p.toLowerCase() !== 'stock bus').slice(0, 4)).map(p => '<button type="button" data-spw="' + esc(p) + '" class="' + ((o.werf || '').toLowerCase() === p.toLowerCase() ? 'aan' : '') + '">' + (p === 'Stock bus' ? '🚐 ' : '📍 ') + esc(p) + '</button>').join('') + '</div>' +
     (o.tegen ? '<div>📅 Nodig tegen <b>' + esc(o.tegen) + '</b> <small>(komt in de opmerking)</small></div>' : '') +
     o.regels.map((r, i) => '<div class="sr' + (r.twijfel ? ' tw' : '') + '"><b>' + esc(aantalTekst(r.aantal)) + '×</b> ' + (r.gevonden && !r.twijfel ? esc(r.omschrijving) + ' <small>' + esc(r.code) + '</small>' : '⚠️ "' + esc(r.zoek) + '"') +
       (r.gevonden && !r.twijfel && !r.twijfelA && ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') +
@@ -486,7 +488,7 @@ async function spOntleed(zin) {
         if (a && a.klaar) {
           if (a.ok && a.resultaat && (a.resultaat.regels || []).length) {
             const d = a.resultaat;
-            return { werf: d.werf || '', tegen: d.tegen || '', ai: true, regels: d.regels.map(x => ({ invoer: x.zoek, zoek: x.zoek, aantal: Number(x.aantal) > 0 ? Number(x.aantal) : 1, gok: !(Number(x.aantal) > 0), eenheid: x.eenheid === 'rol' ? 'rollen' : x.eenheid === 'doos' ? 'dozen' : x.eenheid || '' })) };
+            return { werf: (/\b(stock\s*bus|bus\s*voorraad|voor\s+(de|mijn)\s+bus)\b/i.test(zin) || /^\s*(de\s+|mijn\s+)?(stock\s*)?bus\s*$/i.test(d.werf || '')) ? 'Stock bus' : (d.werf || ''), tegen: d.tegen || '', ai: true, regels: d.regels.map(x => ({ invoer: x.zoek, zoek: x.zoek, aantal: Number(x.aantal) > 0 ? Number(x.aantal) : 1, gok: !(Number(x.aantal) > 0), eenheid: x.eenheid === 'rol' ? 'rollen' : x.eenheid === 'doos' ? 'dozen' : x.eenheid || '' })) };
           }
           break;
         }
@@ -517,6 +519,7 @@ $('spraakb').addEventListener('click', () => {
 pan.addEventListener('click', async e => {
   if (e.target === pan) return spSluit();
   const b = e.target.closest('button'); if (!b || !SP.o) return;
+  if (b.dataset.spw) { SP.o.werf = b.dataset.spw; spTeken(); return; }   // 5/12: werf of 🚐 Stock bus met één tik
   if (b.dataset.r != null) {
     const r = SP.o.regels[+b.dataset.r];
     if (b.dataset.ta) { if (b.dataset.ta === 'los') { r.gevraagd = r.aantal; r.aantal = window.wiseEh.naarPak(ehVan(r), r.aantal); } r.twijfelA = false; r.aantalOk = true; SP.o.werf = ($('spwerf') && $('spwerf').value.trim()) || SP.o.werf; spTeken(); if (!SP.o.regels.some(x => x.twijfel || x.twijfelA)) { await window.wisePraat(SP.o.werf ? 'Alles is duidelijk. Zeg bevestigen of corrigeren.' : 'Alles is duidelijk. Vul nog de werf in.'); spLuisterAntwoord(); } return; }
@@ -534,7 +537,7 @@ pan.addEventListener('click', async e => {
   if (a === 'ja') {
     SP.o.werf = ($('spwerf') && $('spwerf').value.trim()) || SP.o.werf;
     if (SP.o.regels.some(r => r.twijfel || r.twijfelA)) { window.wisePraat('Kies eerst op het scherm waar ik twijfel.'); return; }
-    if (!SP.o.werf && !bijNr) { spTeken('Vul eerst de werf in.'); window.wisePraat('Voor welke werf is het? Vul de werf in.'); return; }
+    if (!SP.o.werf && !bijNr) { spTeken('Vul eerst de werf in.'); window.wisePraat('Voor welke werf is het? Vul de werf in, of tik op Stock bus.'); return; }
     spNaarMand(); spSluit(); window.wisePraat('Ik verstuur je bestelling.'); $('stuur').click();
   }
 });
@@ -760,6 +763,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261205b"></script>
+<script src="nav.js?v=20261205c"></script>
 </body>
 </html>
