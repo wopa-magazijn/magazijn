@@ -237,8 +237,10 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
     return klaarBelofte;
   }
 
+  // 5/12: foto's voor een lijst artikels (Klaarzetten, Uitgifte): { exact_id: tijdelijke link }
+  async function fotos(ids) { const d = { resultaten: [...new Set((ids || []).filter(Boolean))].map(id => ({ exact_id: id })) }; await metFotos(d); const m = {}; d.resultaten.forEach(r => { if (r.foto) m[r.exact_id] = r.foto; }); return m; }
   window.WISE = {
-    klaar,
+    klaar, fotos,
     ik: () => ik,
     offline: () => offline || !navigator.onLine,
     netFout,

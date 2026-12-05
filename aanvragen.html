@@ -100,9 +100,11 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 .vrijw .vrijzoek{display:block;width:100%;margin:8px 0 4px;min-height:46px;font-weight:800;background:#2a347c;color:#fff;border-color:#2a347c}.vrijw small{display:block;opacity:.8}.vrijkop{margin:0 0 6px;font-size:15px}
+.aa img.rf{display:block;width:56px;height:56px;object-fit:contain;background:#fff;border:1px solid #e3e6ec;border-radius:8px;margin-top:6px;cursor:zoom-in}.fotogroot{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}.fotogroot img{max-width:100%;max-height:100%;background:#fff;border-radius:12px}
+.extra .res img.zf{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:6px;flex:none;margin-right:8px}
 </style>
-<script src="auth.js?v=20261205d"></script>
-<script src="bon.js?v=20261205d"></script>
+<script src="auth.js?v=20261205e"></script>
+<script src="bon.js?v=20261205e"></script>
 </head>
 <body>
 <main>
@@ -227,7 +229,7 @@ function kaart(a) {
   h += regels.map(r => {
     const aantal = r.status === 'deels' ? getal(r.aantal_klaar) + '<small>/' + getal(r.aantal) + '</small>' : getal(r.aantal);
     const uitleg = [RUITLEG[r.status], r.opmerking].filter(Boolean).join(': ') + (r.nalevering && !/nalevering/i.test(r.opmerking || '') ? ' → nalevering' : '');
-    return '<div class="r ' + (r.status === 'klaar' ? 'klaar' : '') + '" data-id="' + r.id + '"><div class="t"><div class="aa">' + aantal + '×</div><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + (r.vrij ? '' : esc(r.code)) + (r.bus ? '<span class="bus">🚐 voor de bus</span>' : '') + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r)) + (window.wiseEh.verdacht(ehVan(r), r.aantal) ? '<br>⚠️ Dat is veel – klopt het? Vraag het eventueel na bij ' + esc(a.technieker) + '.' : '') + '</div>' : '') + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + (r.exact_id ? ' <button type="button" class="locin locw" data-loc="1" aria-label="Locatie wijzigen">✎</button>' : '') + '</div>' : (!r.vrij && r.exact_id ? '<button type="button" class="locin" data-loc="1">📍 Geen locatie – ingeven</button>' : '')) +
+    return '<div class="r ' + (r.status === 'klaar' ? 'klaar' : '') + '" data-id="' + r.id + '"><div class="t"><div class="aa">' + aantal + '×' + (r.exact_id ? '<img class="rf" data-fid="' + esc(r.exact_id) + '" alt="" hidden>' : '') + '</div><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + (r.vrij ? '' : esc(r.code)) + (r.bus ? '<span class="bus">🚐 voor de bus</span>' : '') + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r)) + (window.wiseEh.verdacht(ehVan(r), r.aantal) ? '<br>⚠️ Dat is veel – klopt het? Vraag het eventueel na bij ' + esc(a.technieker) + '.' : '') + '</div>' : '') + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + (r.exact_id ? ' <button type="button" class="locin locw" data-loc="1" aria-label="Locatie wijzigen">✎</button>' : '') + '</div>' : (!r.vrij && r.exact_id ? '<button type="button" class="locin" data-loc="1">📍 Geen locatie – ingeven</button>' : '')) +
       (r.voorraad != null ? '<div class="vr">Exact: <b>' + esc(getal(r.voorraad)) + '</b>' + (r.voorraad_op ? ' (stand ' + esc(wanneer(r.voorraad_op)) + ')' : '') + (Number(r.in_wise) > 0 ? ' · al weg in WISE: ' + esc(getal(r.in_wise)) + ' → <b>± ' + esc(getal(Number(r.voorraad) - Number(r.in_wise))) + '</b>' : '') + '</div>' : '') +
       (r.vrij ? '<div class="vrijw">⚠️ Niet in Exact – zo ingegeven door de technieker.' + (r.status === 'alternatief' || r.status === 'geweigerd' ? '' : knoppenAan ? '<button type="button" class="knop vrijzoek" data-vrijzoek="' + r.id + '">🔎 Zoek het juiste artikel</button><small>Kies het, en WISE zet het in de plaats van deze regel.</small>' : '<br><small>Tik eerst <b>▶ Ik zet deze klaar</b>; daarna kan je hier het juiste artikel zoeken.</small>') + '</div>' : '') +
       (r.door_magazijn ? '<div class="ro">➕ ' + esc(r.opmerking || 'toegevoegd door het magazijn') + (knoppenAan ? ' <button type="button" class="knop" data-weg="' + r.id + '" style="min-height:34px;margin-left:6px">✕ Weg</button>' : '') + '</div>' : uitleg ? '<div class="ro">' + esc(uitleg) + '</div>' : '') + '</div></div>' +
@@ -571,7 +573,7 @@ $('lijst').addEventListener('submit', async e => {
   e.preventDefault(); const box = e.target.closest('.extra'); const q = box.querySelector('input').value.trim(); if (q.length < 2) return;
   const res = box.querySelector('.res'); res.innerHTML = '<p class="leeg">Zoeken…</p>';
   try { const d = await WISE.rpc('swift_zoek', { p_q: q }); box._res = (d && d.resultaten || []).slice(0, 12);
-    res.innerHTML = box._res.length ? box._res.map((r, i) => '<button type="button" data-pick="' + i + '"><span><b>' + esc(r.code) + '</b> ' + esc(r.omschrijving) + '</span><span>' + (r.voorraad != null ? esc(getal(r.voorraad)) : '') + '</span></button>').join('') : '<p class="leeg">Niets gevonden.</p>'; }
+    res.innerHTML = box._res.length ? box._res.map((r, i) => '<button type="button" data-pick="' + i + '">' + (r.foto ? '<img class="zf" src="' + esc(r.foto) + '" alt="" loading="lazy">' : '') + '<span><b>' + esc(r.code) + '</b> ' + esc(r.omschrijving) + '</span><span>' + (r.voorraad != null ? esc(getal(r.voorraad)) : '') + '</span></button>').join('') : '<p class="leeg">Niets gevonden.</p>'; }
   catch (err) { res.innerHTML = '<p class="leeg">Zoeken lukte niet.</p>'; }
 });
 document.addEventListener('click', async e => {
@@ -582,6 +584,22 @@ document.addEventListener('wise-meldingen-bewaard', () => laad());
 if (window.wiseWeg) window.wiseWeg.koppel($('dienst'), () => laad()); else document.addEventListener('DOMContentLoaded', () => window.wiseWeg && window.wiseWeg.koppel($('dienst'), () => laad()));
 $('ververs').addEventListener('click', () => laad(true));
 $('alles').addEventListener('click', () => { alles = !alles; $('alles').textContent = alles ? 'Verberg afgewerkt' : 'Toon ook afgewerkt'; laad(true); });
+
+// 5/12: productfoto bij elke regel (klein; tik = groot). Foto's worden één keer per artikel opgehaald.
+const RFOTO = {}, RFOTO_GEVRAAGD = new Set();
+async function vulFotos() {
+  if (!window.WISE || !WISE.fotos) return;
+  const imgs = [...document.querySelectorAll('#lijst img.rf[data-fid]')];
+  const nodig = [...new Set(imgs.map(i => i.dataset.fid))].filter(id => !RFOTO_GEVRAAGD.has(id));
+  if (nodig.length) { nodig.forEach(id => RFOTO_GEVRAAGD.add(id)); try { Object.assign(RFOTO, await WISE.fotos(nodig)); } catch (e) {} }
+  document.querySelectorAll('#lijst img.rf[data-fid]').forEach(i => { const u = RFOTO[i.dataset.fid]; if (u && i.getAttribute('src') !== u) { i.src = u; i.hidden = false; } });
+}
+new MutationObserver(() => { clearTimeout(vulFotos.t); vulFotos.t = setTimeout(vulFotos, 150); }).observe($('lijst'), { childList: true, subtree: true });
+$('lijst').addEventListener('click', e => {
+  const im = e.target.closest('img.rf'); if (!im || !im.src) return;
+  e.stopPropagation();
+  const o = document.createElement('div'); o.className = 'fotogroot'; o.innerHTML = '<img alt="" src="' + im.src + '">'; o.onclick = () => o.remove(); document.body.appendChild(o);
+}, true);
 
 async function drukBon(a) {
   const mee = (a.regels || []);
@@ -621,6 +639,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261205d"></script>
+<script src="nav.js?v=20261205e"></script>
 </body>
 </html>
