@@ -822,7 +822,7 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
   const HULP = {
     'index.html': ['🔍 Zoeken in de voorraad', 'Typ een stukje van de naam, de code of scan een barcode met 📷.', 'Je ziet hoeveel er in het magazijn ligt en waar het ligt.', 'Bovenaan in de balk vind je de schermen die jij gebruikt. ☰ Meer toont de rest.'],
     'bestellen.html': ['🧰 Materiaal bestellen', 'Kies de werf en zoek het materiaal: typ, spreek in met 🎤 of scan de barcode met ▥. Tik + Toevoegen.', 'Tik 📨 Bestelling versturen. Het magazijn zet het klaar en je krijgt een melding als het klaar staat.', 'Staat je bestelling op "Klaar"? Tik 📱 Toon ophaal-QR en laat het magazijn scannen. Zonder QR kan ook: zeg gewoon je naam.', 'Onder "Mijn bestellingen" volg je alles op en bevestig je dat je het ontvangen hebt.', 'Geen bereik? Bestel gewoon: WISE vraagt of je bestelling tijdelijk op je gsm bewaard mag worden en verstuurt ze vanzelf zodra je verbinding hebt.'],
-    'aanvragen.html': ['📦 Bestellingen klaarzetten', 'Tik een bestelling open en tik ▶ Ik zet deze klaar, zodat de collega\'s weten dat jij ermee bezig bent.', 'Duid per artikel aan wat er klaarligt (of niet, of deels). Tik daarna ✅ Staat klaar: de technieker krijgt een melding.', 'Komt hij het halen? Scan zijn ophaal-QR met 📷 Scan ophaal-QR, of tik 📦 Meegeven. De bon komt dan op Te boeken.', 'Moet je overdag even weg? Tik ⏸️ Even weg en kies tot wanneer. Is er dan geen andere uitgever, dan nemen de vervangers meteen over. Op je terug-uur sta je vanzelf terug op dienst. Ook helpers kunnen ⏸️ Even weg tikken: dan nemen zij niet over en gaan de meldingen naar de andere helpers.'],
+    'aanvragen.html': ['📦 Bestellingen klaarzetten', 'Tik een bestelling open en tik ▶ Ik zet deze klaar, zodat de collega\'s weten dat jij ermee bezig bent.', 'Duid per artikel aan wat er klaarligt (of niet, of deels). Tik daarna ✅ Staat klaar: de technieker krijgt een melding.', 'Komt hij het halen? Scan zijn ophaal-QR met 📷 Scan ophaal-QR, of tik 📦 Meegeven. De bon komt dan op Te boeken.', 'Moet je overdag even weg? Tik ⏸️ Even weg en kies tot wanneer. Is er dan geen andere uitgever, dan nemen de vervangers meteen over. Op je terug-uur sta je vanzelf terug op dienst. Ook helpers kunnen ⏸️ Even weg tikken: dan nemen zij niet over en gaan de meldingen naar de andere helpers.', 'Muziek in het magazijn? Tik 📻 Radio bovenaan: kies een zender en tik ▶️ Aan. De tv zet de muziek vanzelf zachter bij elke bestelling.'],
     'uitgifte.html': ['🧾 Uitgifte aan de toog', 'Voor materiaal dat iemand meeneemt zonder bestelling. Kies wie het meeneemt, scan of zoek de artikels en tik Bewaar.', 'Brengt iemand iets terug? Kies bovenaan ↩️ Retour. Het komt dan bij Te boeken om terug op voorraad te zetten in Exact.', 'Elke bon kan je afdrukken op de bonprinter van het magazijn of op A4.'],
     'ontvangen.html': ['🚚 Levering binnen', 'Zoek de leverancier of scan een artikel van de levering.', 'Vink af wat er binnen is en tik Bewaar. Het komt bij Te boeken zodat het in Exact ingeboekt wordt.'],
     'telling.html': ['🔢 Voorraad tellen', 'Scan of zoek een artikel en typ hoeveel er echt ligt.', 'Verschillen met Exact zie je meteen. De telbon komt bij Te boeken.', 'Een verschil kan ook komen door iets dat sinds de telling uitgeboekt werd in Exact.'],
@@ -1230,4 +1230,149 @@ if (location.hash === '#mijnmeldingen' && window.WISE) { const go = () => setTim
   };
   document.addEventListener('swift-ik', e => { if (e.detail && e.detail.id) setTimeout(toon, 1200); });
   WISE.klaar().then(ik => { if (ik && ik.id) setTimeout(toon, 1200); }).catch(() => {});
+})();
+// 5/12: 📻 Radio op de magazijn-tv. Alleen uitgevers (en beheerders) kiezen de zender en zetten hem aan of uit (0 n8n).
+// De tv speelt de stream zelf en zet hem even zachter bij elke bestelling die binnenkomt, aangenomen wordt, klaarstaat of meegaat.
+// Zenders zoeken gebeurt rechtstreeks op dit toestel via radio-browser.info (vrije zenderlijst); alleen https-streams.
+window.wiseRadio = async function () {
+  if (!window.WISE) return;
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const RB = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://fi1.api.radio-browser.info', 'https://all.api.radio-browser.info'];
+  async function rbZoek(pad) {
+    for (const s of RB) {
+      try {
+        const c = new AbortController(), t = setTimeout(() => c.abort(), 7000);
+        const r = await fetch(s + pad, { signal: c.signal }); clearTimeout(t);
+        if (r.ok) { const l = await r.json(); return (Array.isArray(l) ? l : []).filter(x => /^https:\/\//.test(x.url_resolved || '') && x.lastcheckok !== 0); }
+      } catch (e) {}
+    }
+    throw new Error('De zenderlijst is nu niet bereikbaar. Je kan ook zelf een link plakken.');
+  }
+  if (!document.getElementById('swradio-stijl')) {
+    const st = document.createElement('style'); st.id = 'swradio-stijl';
+    st.textContent = '#swradio{position:fixed;inset:0;z-index:77;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:10px;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
+      '#swradio>div{background:light-dark(#fff,#1a1e26);color:light-dark(#14181f,#eef1f5);border-radius:18px;max-width:520px;width:100%;padding:16px;box-sizing:border-box;max-height:92vh;overflow:auto}' +
+      '#swradio *{box-sizing:border-box}#swradio h3{margin:0;color:light-dark(#2a347c,#c9d0ff);font-size:21px}#swradio h4{margin:16px 0 6px;font-size:15px;letter-spacing:.5px;text-transform:uppercase;opacity:.75}' +
+      '#swradio p,#swradio .uitl{margin:4px 0;font-size:14px;opacity:.8;line-height:1.4}' +
+      '#swradio .nu{display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px;border-radius:14px;background:light-dark(#eef0fb,#232a45)}' +
+      '#swradio .lg{width:52px;height:52px;border-radius:50%;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden;border:1px solid rgba(127,127,127,.25)}#swradio .lg img{width:100%;height:100%;object-fit:contain}' +
+      '#swradio .nu b{display:block;font-size:18px}#swradio .nu small{font-size:13.5px;opacity:.8}' +
+      '#swradio .aanuit{display:grid;grid-template-columns:1fr 1fr;gap:8px}#swradio .aanuit button{min-height:56px;border-radius:14px;border:2px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-size:18px;font-weight:900;cursor:pointer}' +
+      '#swradio .aanuit button.aan[data-a="1"]{background:#93c03f;border-color:#93c03f;color:#14181f}#swradio .aanuit button.aan[data-a="0"]{background:#5b6472;border-color:#5b6472;color:#fff}' +
+      '#swradio .zl{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}' +
+      '#swradio .z{position:relative;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 8px;border-radius:12px;border:2px solid rgba(127,127,127,.3);background:transparent;color:inherit;font:inherit;font-weight:800;font-size:14.5px;text-align:left;cursor:pointer;width:100%}' +
+      '#swradio .z .lg{width:36px;height:36px;font-size:18px}#swradio .z.kies{border-color:#2a347c;background:light-dark(#e6e9fb,#2a347c)}#swradio .z .weg{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#fde7d9;color:#7a2e05;font-size:13px;cursor:pointer;display:none}#swradio.bewerk .z:not(.kies) .weg{display:block}' +
+      '#swradio input[type=range]{width:100%;accent-color:#2a347c;height:32px}#swradio .rij{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:15px}' +
+      '#swradio input[type=search],#swradio input[type=text],#swradio input[type=url],#swradio input[type=time]{width:100%;min-height:46px;border:1px solid rgba(127,127,127,.45);border-radius:12px;padding:8px 10px;font:inherit;font-size:16px;background:transparent;color:inherit}' +
+      '#swradio .knop{width:100%;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;margin-top:8px}#swradio .knop.lc{background:transparent;color:inherit;border:1px solid rgba(127,127,127,.4);font-weight:700}' +
+      '#swradio .res{display:flex;flex-direction:column;gap:6px;margin-top:8px}#swradio .res div{display:flex;align-items:center;gap:8px;padding:6px;border-radius:12px;border:1px solid rgba(127,127,127,.25)}#swradio .res .lg{width:36px;height:36px;font-size:16px}#swradio .res .n{flex:1;min-width:0}#swradio .res .n b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#swradio .res .n small{opacity:.7;font-size:12.5px}' +
+      '#swradio .res button{min-height:40px;min-width:44px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:0 10px}#swradio .res button.plus{background:#2a347c;color:#fff;border-color:#2a347c}' +
+      '#swradio .uren{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}#swradio label.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:15px}#swradio label.ck input{width:22px;height:22px;accent-color:#2a347c}' +
+      '#swradio details{margin-top:6px}#swradio summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}#swradio .fout{color:#c0392b;font-weight:700}';
+    document.head.appendChild(st);
+  }
+  const d = document.createElement('div'); d.id = 'swradio';
+  d.innerHTML = '<div role="dialog" aria-label="Radio in het magazijn"><h3>📻 Radio in het magazijn</h3><p>Speelt op de tv in het magazijn. Bij elke bestelling die binnenkomt, aangenomen wordt, klaarstaat of meegaat, zet de tv de muziek even zachter.</p><div class="in">Laden…</div>' +
+    '<button type="button" class="knop lc sluit">Sluiten</button></div>';
+  document.body.appendChild(d);
+  const binnen = d.querySelector('.in');
+  let s = null, voor = null; // voor = voorluister-audio op dit toestel
+  const stopVoor = () => { if (voor) { try { voor.pause(); } catch (e) {} voor = null; d.querySelectorAll('[data-voor]').forEach(b => b.textContent = '▶️'); } };
+  const sluit = () => { stopVoor(); d.remove(); document.dispatchEvent(new CustomEvent('swift-radio')); };
+  const fout = r => ({ geen_recht: 'Alleen uitgevers kunnen de radio bedienen.', zender_onbekend: 'Die zender bestaat niet meer.', speelt_nu: 'Deze zender speelt nu. Kies eerst een andere.', te_veel: 'Er staan al 60 zenders in de lijst. Verwijder er eerst een paar.', geen_https: 'Die link werkt niet op de tv (moet met https:// beginnen).', uren_omgekeerd: 'Het einduur moet na het beginuur liggen.', uur: 'Geef een uur als 07:30.' })[r && r.reden] || 'Dat lukte niet' + (r && r.reden ? ' (' + r.reden + ')' : '') + '.';
+  const logo = (u, t) => u && /^https:\/\//.test(u) ? '<span class="lg"><img alt="" referrerpolicy="no-referrer" src="' + esc(u) + '" onerror="this.parentNode.textContent=\'📻\'"></span>' : '<span class="lg">' + (t || '📻') + '</span>';
+  async function zet(p) {
+    try { const r = await WISE.rpc('swift_radio_zet', { p }); if (!r || !r.ok) { alert(fout(r)); return; } s = r; teken(); }
+    catch (e) { alert(WISE.netFout && WISE.netFout(e) ? 'Geen verbinding. Probeer opnieuw.' : e.message); }
+  }
+  const tijd = t => t ? new Date(t).toLocaleString('nl-BE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  function teken() {
+    const c = s.conf, nu = s.nu || {}, z = s.zenders.find(x => x.id === c.zender_id);
+    const staat = !z ? 'Nog geen zender gekozen' : !c.aan ? '⏸️ Staat uit' : nu.reden === 'buiten_uren' ? '🌙 Aan, maar speelt pas van ' + esc(c.van) + ' tot ' + esc(c.tot) + (c.weekend ? '' : ' (weekdagen)') : '🔊 Speelt nu op de tv';
+    binnen.innerHTML =
+      '<div class="nu">' + logo(z && z.logo) + '<div><b>' + esc(z ? z.naam : 'Geen zender') + '</b><small>' + staat + (s.door ? '<br>Laatst ingesteld door ' + esc(s.door) + ' · ' + esc(tijd(s.gewijzigd)) : '') + '</small></div></div>' +
+      '<div class="aanuit"><button type="button" data-a="1" class="' + (c.aan ? 'aan' : '') + '"' + (z ? '' : ' disabled') + '>▶️ Aan</button><button type="button" data-a="0" class="' + (c.aan ? '' : 'aan') + '">⏸️ Uit</button></div>' +
+      '<h4>Zender kiezen</h4>' + (s.zenders.length ? '<div class="zl">' + s.zenders.map(x => '<button type="button" class="z' + (x.id === c.zender_id ? ' kies' : '') + '" data-z="' + x.id + '">' + logo(x.logo) + '<span>' + esc(x.naam) + '</span><span class="weg" data-weg="' + x.id + '" role="button" aria-label="Verwijder ' + esc(x.naam) + '">✕</span></button>').join('') + '</div>' +
+        '<button type="button" class="knop lc bew">' + (d.classList.contains('bewerk') ? '✓ Klaar met verwijderen' : '🗑️ Zenders verwijderen') + '</button>' : '<p>Nog geen zenders. Zoek er hieronder een.</p>') +
+      '<h4>Volume op de tv</h4><div class="rij"><span>🔈</span><input type="range" min="5" max="100" step="5" value="' + c.volume + '" data-v="volume" aria-label="Volume"><span class="vv">' + c.volume + '%</span></div>' +
+      '<div class="rij"><span style="font-weight:600;font-size:14px">Bij een bestelling even zachter tot</span><b class="zv">' + c.zacht + '%</b></div><input type="range" min="0" max="60" step="5" value="' + c.zacht + '" data-v="zacht" aria-label="Zachter bij een bestelling">' +
+      '<h4>➕ Zender toevoegen</h4><input type="search" placeholder="Zoek op naam: Qmusic, Joe, Nostalgie…" class="zk" enterkeyhint="search"><div class="rij" style="margin-top:6px;gap:6px"><button type="button" class="knop zoek" style="margin:0">🔎 Zoeken</button><button type="button" class="knop lc pop" style="margin:0">🇧🇪 Populair in België</button></div><div class="res"></div>' +
+      '<details><summary>🔗 Eigen link plakken</summary><input type="text" class="eNaam" placeholder="Naam van de zender" maxlength="80" style="margin-bottom:6px"><input type="url" class="eUrl" placeholder="https://…/stream.mp3"><button type="button" class="knop lc eigen">Toevoegen</button></details>' +
+      '<details><summary>🕖 Speeluren</summary><div class="uren"><input type="time" class="van" value="' + esc(c.van) + '" aria-label="Van"><span>tot</span><input type="time" class="tot" value="' + esc(c.tot) + '" aria-label="Tot"></div><label class="ck"><input type="checkbox" class="wk"' + (c.weekend ? ' checked' : '') + '> Ook op zaterdag en zondag</label><button type="button" class="knop lc uur">Uren bewaren</button><p class="uitl">Buiten deze uren zwijgt de radio vanzelf, ook als hij aan staat.</p></details>' +
+      '<details><summary>📺 Speelt op</summary>' + (s.tvs.length ? s.tvs.map(t => '<label class="ck"><input type="checkbox" class="sp" value="' + t.id + '"' + ((c.spelers || []).includes(t.id) ? ' checked' : '') + '> ' + esc(t.naam) + (t.online ? '' : ' <small style="opacity:.6">(nu niet online)</small>') + '</label>').join('') : '<p>Nog geen tv gekoppeld (Beheer → Toestellen).</p>') +
+        '<p class="uitl">Niets aangevinkt = op elke tv. Later muziek via een versterker en speakers? Sluit de geluidsuitgang van de tv aan op de versterker, of zet een apart toestel met een eigen schermcode aan de versterker en vink alleen dat hier aan.</p><button type="button" class="knop lc spb">Bewaren</button></details>';
+  }
+  function toonRes(l) {
+    const r = d.querySelector('.res');
+    if (!l.length) { r.innerHTML = '<p>Niets gevonden met een stream die op de tv werkt.</p>'; return; }
+    r._l = l.slice(0, 25);
+    r.innerHTML = r._l.map((x, i) => '<div>' + logo(x.favicon) + '<span class="n"><b>' + esc(x.name.trim()) + '</b><small>' + esc([x.country, (x.tags || '').split(',').slice(0, 2).join(', '), x.bitrate ? x.bitrate + ' kbps' : ''].filter(Boolean).join(' · ')) + '</small></span><button type="button" data-voor="' + i + '" aria-label="Voorluisteren op deze gsm">▶️</button><button type="button" class="plus" data-plus="' + i + '">+ Kies</button></div>').join('');
+  }
+  async function zoekRb(pad) {
+    const r = d.querySelector('.res'); r.innerHTML = '<p>Zoeken…</p>';
+    try { toonRes(await rbZoek(pad)); } catch (e) { r.innerHTML = '<p class="fout">' + esc(e.message) + '</p>'; }
+  }
+  async function voegToe(x) {
+    stopVoor();
+    try {
+      const r = await WISE.rpc('swift_radio_zender', { p_actie: 'nieuw', p_naam: x.naam, p_url: x.url, p_logo: x.logo || null, p_uuid: x.uuid || null, p_info: x.info || null });
+      if (!r || !r.ok) { alert(fout(r)); return; }
+      d.querySelector('.res') && (d.querySelector('.res').innerHTML = '');
+      await zet({ zender_id: r.id });
+    } catch (e) { alert(e.message); }
+  }
+  d.addEventListener('input', e => {
+    const v = e.target.dataset && e.target.dataset.v; if (!v) return;
+    d.querySelector(v === 'volume' ? '.vv' : '.zv').textContent = e.target.value + '%';
+  });
+  d.addEventListener('change', e => { const v = e.target.dataset && e.target.dataset.v; if (v) zet({ [v]: Number(e.target.value) }); });
+  d.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('zk')) { e.preventDefault(); d.querySelector('.zoek').click(); } });
+  d.addEventListener('click', async e => {
+    const t = e.target;
+    if (t === d || t.closest('.sluit')) { sluit(); return; }
+    const a = t.closest('[data-a]'); if (a) { if (!a.disabled) zet({ aan: a.dataset.a === '1' }); return; }
+    const w = t.closest('[data-weg]'); if (w) { e.stopPropagation(); const x = s.zenders.find(z => String(z.id) === w.dataset.weg); if (x && confirm(x.naam + ' uit de lijst halen?')) { const r = await WISE.rpc('swift_radio_zender', { p_actie: 'weg', p_id: x.id }); if (!r || !r.ok) alert(fout(r)); else { s = await WISE.rpc('swift_radio'); teken(); } } return; }
+    const z = t.closest('[data-z]'); if (z) { if (!d.classList.contains('bewerk')) zet({ zender_id: Number(z.dataset.z) }); return; }
+    if (t.closest('.bew')) { d.classList.toggle('bewerk'); teken(); return; }
+    if (t.closest('.zoek')) { const q = d.querySelector('.zk').value.trim(); if (q.length < 2) { d.querySelector('.zk').focus(); return; } zoekRb('/json/stations/search?name=' + encodeURIComponent(q) + '&hidebroken=true&order=clickcount&reverse=true&limit=40'); return; }
+    if (t.closest('.pop')) { zoekRb('/json/stations/search?countrycode=BE&hidebroken=true&order=clickcount&reverse=true&limit=60'); return; }
+    const vb = t.closest('[data-voor]'); if (vb) {
+      const x = d.querySelector('.res')._l[Number(vb.dataset.voor)]; const was = vb.textContent === '⏹️'; stopVoor(); if (was) return;
+      voor = new Audio(x.url_resolved); voor.volume = .6; vb.textContent = '⏹️'; voor.play().catch(() => { vb.textContent = '⚠️'; }); return;
+    }
+    const pl = t.closest('[data-plus]'); if (pl) { const x = d.querySelector('.res')._l[Number(pl.dataset.plus)]; voegToe({ naam: x.name.trim(), url: x.url_resolved, logo: /^https:\/\//.test(x.favicon || '') ? x.favicon : null, uuid: x.stationuuid, info: [x.country, x.bitrate ? x.bitrate + ' kbps' : ''].filter(Boolean).join(' · ') }); return; }
+    if (t.closest('.eigen')) { const n = d.querySelector('.eNaam').value.trim(), u = d.querySelector('.eUrl').value.trim(); if (!/^https:\/\//.test(u)) { alert('De link moet met https:// beginnen (anders speelt de tv hem niet).'); return; } voegToe({ naam: n || 'Zender', url: u }); return; }
+    if (t.closest('.uur')) { zet({ van: d.querySelector('.van').value, tot: d.querySelector('.tot').value, weekend: d.querySelector('.wk').checked }); return; }
+    if (t.closest('.spb')) { zet({ spelers: [...d.querySelectorAll('.sp:checked')].map(x => Number(x.value)) }); return; }
+  });
+  try { s = await WISE.rpc('swift_radio'); if (!s || !s.ok) { binnen.innerHTML = '<p class="fout">' + esc(fout(s)) + '</p>'; return; } teken(); }
+  catch (e) { binnen.innerHTML = '<p class="fout">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+};
+// 📻-balkje bovenaan Klaarzetten en Uitgifte, alleen voor uitgevers
+(function () {
+  if (!window.WISE || !/aanvragen\.html|uitgifte\.html/.test(location.pathname)) return;
+  let b = null;
+  async function vernieuw() {
+    if (!b) return;
+    try {
+      const s = await WISE.rpc('swift_radio'); if (!s || !s.ok) { b.remove(); b = null; return; }
+      const z = s.zenders.find(x => x.id === s.conf.zender_id), nu = s.nu || {};
+      b.innerHTML = '📻 <b>' + (z ? z.naam.replace(/[&<>]/g, '') : 'Radio') + '</b> <span>' + (!z ? '· kies een zender' : !s.conf.aan ? '· uit' : nu.reden === 'buiten_uren' ? '· 🌙 vanaf ' + s.conf.van : '· 🔊 speelt') + '</span>';
+      b.classList.toggle('aan', !!(z && s.conf.aan && nu.speel));
+    } catch (e) {}
+  }
+  function plaats(ik) {
+    if (b || !ik || !ik.mag_uitgeven) return;
+    const kop = document.querySelector('.kop'); if (!kop) return;
+    const st = document.createElement('style');
+    st.textContent = '.swradio-b{margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swradio-b span{opacity:.75}.swradio-b.aan{border-color:#93c03f;background:light-dark(#eef7e6,#1f2a18)}';
+    document.head.appendChild(st);
+    b = document.createElement('button'); b.type = 'button'; b.className = 'swradio-b'; b.setAttribute('aria-label', 'Radio in het magazijn'); b.textContent = '📻 Radio';
+    b.onclick = () => window.wiseRadio();
+    kop.appendChild(b); vernieuw();
+    if (location.hash === '#radio') setTimeout(() => window.wiseRadio(), 300);
+  }
+  document.addEventListener('swift-radio', vernieuw);
+  document.addEventListener('swift-ik', e => plaats(e.detail));
+  WISE.klaar().then(plaats).catch(() => {});
 })();

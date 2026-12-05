@@ -11,7 +11,9 @@
 <!--
   WISE-tv (3/12): groot scherm in het magazijn, alleen-lezen.
   Openen met tv.html#c=<schermcode> (code maken in Beheer → Toestellen). De code wordt op het toestel onthouden.
-  tv.html#demo toont een voorbeeld met verzonnen bestellingen (voor uitleg of een filmpje).
+  tv.html#demo toont een voorbeeld met verzonnen bestellingen (voor uitleg of een filmpje); #demo&radio=<naam> toont ook de radio.
+  📻 Radio (5/12): uitgevers kiezen in WISE zender, aan/uit en uren; deze tv speelt de stream en zet hem zachter bij elke gebeurtenis.
+  Muziek via een versterker: sluit de geluidsuitgang van dit toestel (of van een apart toestel met een eigen schermcode) aan; in WISE kies je op welk toestel de radio speelt.
   Geen login, geen knoppen, geen prijzen: enkel de status van de bestellingen.
 -->
 <style>
@@ -56,6 +58,21 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
 .melding small{font-size:.55em;color:var(--mute);font-weight:600;max-width:40em}
 .verbinding{position:fixed;left:1.6em;bottom:.5em;font-size:.8em;color:var(--mute);opacity:.7}
 .verbinding.fout{color:var(--rood);opacity:1;font-weight:800}
+.radio{display:flex;align-items:center;gap:.6em;padding:.35em .9em .35em .4em;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--lijn);max-width:24em;min-width:0;transition:opacity .4s}
+.radio[hidden]{display:none}
+.radio .lg{width:2.4em;height:2.4em;border-radius:50%;background:#fff center/cover no-repeat;flex:none;display:flex;align-items:center;justify-content:center;font-size:1.3em;color:#2a347c;overflow:hidden}
+.radio .lg img{width:100%;height:100%;object-fit:contain;background:#fff}
+.radio .tx{display:flex;flex-direction:column;line-height:1.1;min-width:0}
+.radio .tx small{color:var(--mute);font-size:.72em;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.radio .tx b{font-size:1.15em;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radio .eq{display:flex;align-items:flex-end;gap:.14em;height:1.5em;flex:none}
+.radio .eq i{width:.26em;background:var(--groen);border-radius:.1em;height:30%;animation:eq 1s ease-in-out infinite;transform-origin:bottom;transition:opacity .4s}
+.radio .eq i:nth-child(2){animation-delay:-.4s}.radio .eq i:nth-child(3){animation-delay:-.7s}.radio .eq i:nth-child(4){animation-delay:-.2s}
+@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+.radio.stil .eq i{animation:none;height:15%;opacity:.5}
+.radio.zacht .eq{transform:scaleY(.4)}.radio .eq{transition:transform .5s}
+.radio.fout{background:rgba(255,91,91,.15);border-color:rgba(255,91,91,.5)}
+@media (prefers-reduced-motion:reduce){.radio .eq i{animation:none;height:60%}}
 @media (prefers-reduced-motion:reduce){.kaart.in,.kaart.uit,.kaart.pols{animation:none}}
 </style>
 </head>
@@ -64,6 +81,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
   <img src="wopa-logo-wit.png" alt="WOPA">
   <div class="t">WISE <span>· bestellingen</span></div>
   <div class="sp"></div>
+  <div class="radio stil" id="radio" hidden aria-live="polite"><div class="lg" id="r-logo">📻</div><div class="tx"><small id="r-sub">📻 Radio</small><b id="r-naam">–</b></div><div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
   <div class="cijfer"><b id="v-klaar">–</b><small>klaargezet vandaag</small></div>
   <div class="cijfer"><b id="v-gem">–</b><small>gem. klaarzettijd</small></div>
   <div class="klok" id="klok">--:--</div>
@@ -95,6 +113,58 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
   const KOL = ['nieuw', 'bezig', 'klaar', 'mee'];
   const MAX = { nieuw: 7, bezig: 7, klaar: 7, mee: 6 };
   let vorige = {};
+  // ---------- 5/12: 📻 radio (zender, aan/uit en uren kiezen de uitgevers in WISE; de tv speelt en zet de radio zachter bij elke gebeurtenis) ----------
+  const ra = new Audio(); ra.preload = 'none'; try { ra.crossOrigin = null; } catch (e) {}
+  let rConf = null, rUrl = '', rVol = 0, rDoel = 0, zachtTot = 0, rFouten = 0, rWacht = null, rGeblokt = false;
+  const rStatus = (sub, cls) => { $('r-sub').textContent = sub; const b = $('radio'); b.classList.toggle('stil', cls === 'stil' || cls === 'fout'); b.classList.toggle('fout', cls === 'fout'); };
+  function radioZacht(ms) { zachtTot = Math.max(zachtTot, Date.now() + ms); }
+  window.__radioZacht = radioZacht; window.__radio = () => ({ url: rUrl, vol: Math.round(rVol * 100), doel: Math.round(rDoel * 100), zacht: Date.now() < zachtTot, speelt: !ra.paused, conf: rConf });
+  // volume vloeiend naar het doel: snel omlaag (0,5 s), rustig terug omhoog (±2 s)
+  setInterval(() => {
+    if (!rConf || !rConf.speel) return;
+    const hoog = Math.max(.05, Math.min(1, (rConf.volume || 60) / 100)), laag = hoog * Math.max(0, Math.min(.8, (rConf.zacht == null ? 20 : rConf.zacht) / 100));
+    const zacht = Date.now() < zachtTot; rDoel = zacht ? laag : hoog;
+    rVol += (rDoel - rVol) * (rDoel < rVol ? .35 : .07); if (Math.abs(rDoel - rVol) < .005) rVol = rDoel;
+    try { ra.volume = Math.max(0, Math.min(1, rVol)); } catch (e) {}
+    $('radio').classList.toggle('zacht', zacht);
+    if ((!ra.paused || DEMO) && !rGeblokt) rStatus(zacht ? '🔉 even zachter' : '📻 Nu op de radio', '');
+  }, 100);
+  function radioStart() {
+    if (!rUrl) return;
+    clearTimeout(rWacht);
+    ra.src = rUrl; rVol = 0; try { ra.volume = 0; } catch (e) {}
+    ra.play().then(() => { rGeblokt = false; rFouten = 0; rStatus('📻 Nu op de radio', ''); })
+      .catch(er => { if (er && er.name === 'NotAllowedError') { rGeblokt = true; rStatus('🔇 Tik één keer op het scherm', 'stil'); } else radioFout(); });
+  }
+  function radioStop() { clearTimeout(rWacht); try { ra.pause(); } catch (e) {} ra.removeAttribute('src'); try { ra.load(); } catch (e) {} rUrl = ''; }
+  function radioFout() {
+    if (!rUrl) return;
+    rFouten++; rStatus('📡 Zender even niet bereikbaar', 'fout');
+    clearTimeout(rWacht); rWacht = setTimeout(radioStart, Math.min(120, 5 * Math.pow(2, Math.min(rFouten - 1, 5))) * 1000);
+  }
+  ra.addEventListener('error', () => { if (rUrl && ra.getAttribute('src')) radioFout(); });
+  ra.addEventListener('stalled', () => { if (rUrl) { clearTimeout(rWacht); rWacht = setTimeout(() => { if (ra.readyState < 3) radioFout(); }, 15000); } });
+  ra.addEventListener('playing', () => { rFouten = 0; if (!rGeblokt) rStatus('📻 Nu op de radio', ''); });
+  document.addEventListener('click', () => { if (rGeblokt && rUrl) { rGeblokt = false; radioStart(); } });
+  function radio(r) {
+    rConf = r || null;
+    const b = $('radio');
+    if (!r || !r.naam) { b.hidden = true; radioStop(); return; }
+    $('r-naam').textContent = r.naam;
+    const lg = $('r-logo');
+    if (r.logo && /^https:\/\//.test(r.logo)) { if (lg.dataset.src !== r.logo) { lg.dataset.src = r.logo; lg.innerHTML = ''; const i = new Image(); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => { lg.textContent = '📻'; }; i.src = r.logo; lg.appendChild(i); } }
+    else { lg.dataset.src = ''; lg.textContent = '📻'; }
+    if (!r.speel) {
+      radioStop();
+      b.hidden = r.reden === 'ander_toestel' || r.reden === 'uit';
+      if (r.reden === 'buiten_uren') rStatus('🌙 Radio speelt ' + (r.van || '') + '–' + (r.tot || ''), 'stil');
+      return;
+    }
+    b.hidden = false;
+    if (DEMO) { rUrl = r.url; rStatus('📻 Nu op de radio', ''); return; }
+    if (r.url !== rUrl) { rUrl = r.url; rFouten = 0; radioStart(); }
+    else if (ra.paused && !rGeblokt && !rWacht) radioStart();
+  }
   // ---------- 3/12: belletjes (alleen op de tv; in te stellen in Beheer → Toestellen → Belletjes op de tv) ----------
   let geluidConf = DEMO && h.has('geluid') ? { aan: true, volume: 80, binnen: { aan: true, deuntje: 'belletje' }, klaarzetten: { aan: true, deuntje: 'xylofoon' }, klaargezet: { aan: true, deuntje: 'fanfare' }, vertrokken: { aan: true, deuntje: 'kassa' } } : null;
   let geluidKlaar = false, wacht = [], speelt = false, geblokkeerd = false;
@@ -115,7 +185,8 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
     const x = wacht.shift(); speelt = true;
     let src = 'geluid/belletje.mp3'; try { src = await geluidBron(x); } catch (e) {}
     const a = new Audio(src); a.volume = Math.max(.1, Math.min(1, ((geluidConf && geluidConf.volume) || 80) / 100));
-    const verder = () => { speelt = false; setTimeout(speel, 400); };
+    radioZacht(8000);
+    const verder = () => { speelt = false; radioZacht(1500); setTimeout(speel, 400); };
     a.addEventListener('ended', verder); a.addEventListener('error', verder);
     a.play().then(() => { geblokkeerd = false; }).catch(() => { speelt = false; wacht = []; if (!geblokkeerd) { geblokkeerd = true; $('verb').textContent += ' · 🔇 geluid geblokkeerd door de browser (tik één keer op het scherm)'; } });
   }
@@ -123,13 +194,15 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
   function belletjes(items) {
     const g = geluidConf;
     if (!geluidKlaar) { geluidKlaar = true; return; }           // eerste stand: geen belletjes voor wat er al stond
-    if (!g || g.aan === false) return;
     const wat = new Set();
     items.forEach(it => {
       const was = vorige[it.nr];
       if (!was && it.status === 'nieuw') wat.add('binnen');
       else if (was && was !== it.status) wat.add({ bezig: 'klaarzetten', klaar: 'klaargezet', mee: 'vertrokken' }[it.status]);
     });
+    wat.delete(undefined);
+    if (wat.size) radioZacht(6000);                            // radio even zachter, ook als de belletjes uit staan
+    if (!g || g.aan === false) return;
     ['binnen', 'klaarzetten', 'klaargezet', 'vertrokken'].forEach(k => {
       const m = g[k]; if (!wat.has(k) || !m || m.aan === false) return;
       const d = OKD.test(m.deuntje || '') ? m.deuntje : 'belletje';
@@ -212,6 +285,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
       $('melding').style.display = 'none'; fouten = 0;
       $('verb').className = 'verbinding'; $('verb').textContent = esc(d.naam) + ' · bijgewerkt ' + new Date().toLocaleTimeString('nl-BE');
       if (d.geluid) geluidConf = d.geluid;
+      radio(d.radio);
       teken(d.items || [], d.vandaag);
     } catch (e) {
       fouten++; $('verb').className = 'verbinding fout'; $('verb').textContent = '📡 Geen verbinding (' + fouten + 'x) – laatste stand blijft staan';
@@ -241,6 +315,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
       teken(JSON.parse(JSON.stringify(items)), { klaargezet: 9 + Math.floor(stap / 4), gem_min: 14 });
     };
     teken(JSON.parse(JSON.stringify(items)), { klaargezet: 9, gem_min: 14 });
+    if (h.has('radio')) radio({ speel: true, naam: h.get('radio') || 'Studio Brussel', url: 'demo', logo: null, volume: 60, zacht: 20 });
     $('verb').textContent = 'DEMO · verzonnen bestellingen';
     window.__demoTick = tick;
     if (!h.has('stil')) setInterval(tick, 4000);
