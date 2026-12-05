@@ -79,7 +79,9 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .rs-klaar{background:var(--groenbg);color:var(--groenink)}.rs-deels,.rs-backorder,.rs-alternatief{background:var(--geelbg);color:var(--geelink)}.rs-geweigerd{background:var(--roodbg);color:var(--roodink)}
 .note{margin-top:18px;font-size:13px;color:var(--mute)}
 .busk{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:20px;cursor:pointer;opacity:.45}
-.werfk{margin-left:4px}.wfl{color:var(--blauw)}
+.lijn{grid-template-columns:48px minmax(0,1fr) auto!important}.lfw{width:48px;height:48px;display:block}.lf{width:48px;height:48px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px}
+.wfk{margin-top:4px;min-height:32px;padding:2px 10px;border:1px dashed var(--line);border-radius:99px;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.wfk.aan{border:1px solid var(--blauw);color:var(--blauw);background:var(--blauwbg,#e8ebf7)}.wfk span{margin-left:4px;opacity:.7}
+.busband{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:4px 0 6px;font-size:14px}.busband small{display:block;opacity:.75}
 .busk.aan{opacity:1;background:var(--blauwbg,#e8ebf7);border-color:var(--blauw)}
 .vrijk{display:inline-block;font-size:12px;font-weight:800;padding:1px 7px;border-radius:99px;background:var(--roodbg);color:var(--roodink);margin-left:4px}
 .sterk{border:0;background:transparent;color:#d4a20a;font-size:20px;line-height:1;padding:2px 4px;min-width:34px;min-height:34px;cursor:pointer;vertical-align:middle}
@@ -93,7 +95,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261205o"></script>
+<script src="auth.js?v=20261205p"></script>
 </head>
 <body>
 <main>
@@ -186,10 +188,12 @@ function tekenLijst() {
   const n = mand.regels.length;
   $('tel').textContent = n + (n === 1 ? ' artikel' : ' artikels');
   if (!n) { $('lijst').innerHTML = '<p class="leeg">Nog niets gekozen. Zoek een artikel en tik op <b>+ Toevoegen</b>.</p>'; return; }
-  $('lijst').innerHTML = mand.regels.map((r, i) => '<div class="lijn"><div><div class="naam">' + esc(r.omschrijving) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (r.slot ? '<span class="vrijk">🔒 goedkeuring</span>' : '') + '</div><div class="code">' + (r.vrij ? 'het magazijn zoekt het op' : esc(r.code)) + (r.werf ? ' · <b class="wfl">📍 ' + esc(r.werf) + '</b>' : ' · 🚐 voor de bus') + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') + '</div><div class="stap"><button type="button" class="busk' + (!r.werf ? ' aan' : '') + '" data-bus="' + i + '" aria-label="Voor de bus" title="Voor de bus">🚐</button><button type="button" class="busk werfk' + (r.werf ? ' aan' : '') + '" data-werf="' + i + '" aria-label="Voor een werf" title="Voor een werf: tik en typ de werf">📍</button><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('') +
-    (mand.regels.length ? '<p class="note" style="margin-top:6px">Alles is standaard 🚐 voor je bus. Is een artikel voor een werf? Tik 📍 en typ de werf.</p>' : '');
+  const nW = mand.regels.filter(r => r.werf).length;
+  $('lijst').innerHTML = '<div class="busband">🚐 ' + (nW === 0 ? 'Alles is voor je <b>bus</b>.' : nW === n ? 'Alles is voor een <b>werf</b>.' : (n - nW) + ' voor je <b>bus</b>, ' + nW + ' voor een <b>werf</b>.') + ' <small>Voor een werf? Tik 📍 Werf bij het artikel.</small></div>' + mand.regels.map((r, i) => '<div class="lijn">' + '<span class="lfw">' + (r.exact_id ? '<img class="lf" data-fid="' + esc(r.exact_id) + '" alt="" hidden>' : '') + '</span>' + '<div><div class="naam">' + esc(r.omschrijving) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (r.slot ? '<span class="vrijk">🔒 goedkeuring</span>' : '') + '</div><div class="code">' + (r.vrij ? 'het magazijn zoekt het op' : esc(r.code)) + '' + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') + '<button type="button" class="wfk' + (r.werf ? ' aan' : '') + '" data-werf="' + i + '">' + (r.werf ? '📍 ' + esc(r.werf) + ' <span aria-label="terug naar bus" data-bus="' + i + '">✕</span>' : '📍 Werf') + '</button></div><div class="stap"><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('') +
+'';
 }
 $('lijst').addEventListener('click', e => {
+  const sx = e.target.closest('span[data-bus]'); if (sx) { const r = mand.regels[+sx.dataset.bus]; r.werf = null; r.bus = true; bewaar(); tekenLijst(); toast('🚐 ' + (r.vrij ? r.omschrijving : r.code) + ' is voor de bus.'); return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.bus != null) { const r = mand.regels[+b.dataset.bus]; r.werf = null; r.bus = true; bewaar(); tekenLijst(); toast('🚐 ' + (r.vrij ? r.omschrijving : r.code) + ' is voor de bus.'); return; }
   if (b.dataset.werf != null) { const r = mand.regels[+b.dataset.werf]; const vorige = r.werf || mand.laatsteWerf || '';
@@ -590,6 +594,15 @@ async function laadInfo() {
 }
 
 // ---- versturen ----
+// 5/12: foto per regel in het lijstje
+const LFOTO = {}, LFOTO_G = new Set();
+async function vulLijstFotos() {
+  if (!window.WISE || !WISE.fotos) return;
+  const nodig = [...new Set([...document.querySelectorAll('#lijst img.lf[data-fid]')].map(i => i.dataset.fid))].filter(id => !LFOTO_G.has(id));
+  if (nodig.length) { nodig.forEach(id => LFOTO_G.add(id)); try { Object.assign(LFOTO, await WISE.fotos(nodig)); } catch (e) {} }
+  document.querySelectorAll('#lijst img.lf[data-fid]').forEach(i => { const u = LFOTO[i.dataset.fid]; if (u && i.getAttribute('src') !== u) { i.src = u; i.hidden = false; } });
+}
+new MutationObserver(() => { clearTimeout(vulLijstFotos.t); vulLijstFotos.t = setTimeout(vulLijstFotos, 150); }).observe($('lijst'), { childList: true, subtree: true });
 let bezig = false;
 // 5/12: werf per regel; de bestelling krijgt als "project" de werf(ven) of Stock bus
 function afgeleidProj() { const w = [...new Set(mand.regels.map(r => r.werf).filter(Boolean))]; return w.length ? w.join(' + ').slice(0, 120) : 'Stock bus'; }
@@ -773,6 +786,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261205o"></script>
+<script src="nav.js?v=20261205p"></script>
 </body>
 </html>
