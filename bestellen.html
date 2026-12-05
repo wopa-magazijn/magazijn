@@ -79,6 +79,9 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .rs-klaar{background:var(--groenbg);color:var(--groenink)}.rs-deels,.rs-backorder,.rs-alternatief{background:var(--geelbg);color:var(--geelink)}.rs-geweigerd{background:var(--roodbg);color:var(--roodink)}
 .note{margin-top:18px;font-size:13px;color:var(--mute)}
 .busk{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:20px;cursor:pointer;opacity:.45}
+.wfdlg{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}.wfbox{background:var(--card,#fff);color:inherit;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;display:grid;gap:10px}
+.wfchips{display:flex;flex-wrap:wrap;gap:8px}.wfchips button{min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid var(--blauw);background:var(--blauwbg,#e8ebf7);color:var(--blauw);font:inherit;font-weight:800}
+.wfbox input#wfin{min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.wfall{font-size:14px;display:flex;gap:8px;align-items:center}.wfk2{display:flex;gap:8px;justify-content:space-between}
 .lijn{grid-template-columns:48px minmax(0,1fr) auto!important}.lfw{width:48px;height:48px;display:block}.lf{width:48px;height:48px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px}
 .wfk{margin-top:4px;min-height:32px;padding:2px 10px;border:1px dashed var(--line);border-radius:99px;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.wfk.aan{border:1px solid var(--blauw);color:var(--blauw);background:var(--blauwbg,#e8ebf7)}.wfk span{margin-left:4px;opacity:.7}
 .busband{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:4px 0 6px;font-size:14px}.busband small{display:block;opacity:.75}
@@ -95,7 +98,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261205p"></script>
+<script src="auth.js?v=20261205q"></script>
 </head>
 <body>
 <main>
@@ -196,13 +199,7 @@ $('lijst').addEventListener('click', e => {
   const sx = e.target.closest('span[data-bus]'); if (sx) { const r = mand.regels[+sx.dataset.bus]; r.werf = null; r.bus = true; bewaar(); tekenLijst(); toast('🚐 ' + (r.vrij ? r.omschrijving : r.code) + ' is voor de bus.'); return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.bus != null) { const r = mand.regels[+b.dataset.bus]; r.werf = null; r.bus = true; bewaar(); tekenLijst(); toast('🚐 ' + (r.vrij ? r.omschrijving : r.code) + ' is voor de bus.'); return; }
-  if (b.dataset.werf != null) { const r = mand.regels[+b.dataset.werf]; const vorige = r.werf || mand.laatsteWerf || '';
-    const sug = projecten.filter(p => p && p.toLowerCase() !== 'stock bus').slice(0, 5);
-    const w = prompt('Voor welke werf is "' + (r.vrij ? r.omschrijving : r.code) + '"?' + (sug.length ? '\nRecent: ' + sug.join(' · ') : '') + '\n(Leeg = terug voor de bus)', vorige); if (w === null) return;
-    const ww = w.trim().slice(0, 80); r.werf = ww.length >= 2 ? ww : null; r.bus = !r.werf; if (r.werf) mand.laatsteWerf = r.werf;
-    const rest = mand.regels.filter(x => x !== r && !x.werf);
-    if (r.werf && rest.length && confirm('Ook de andere ' + rest.length + ' regel(s) die nu 🚐 voor de bus zijn, naar werf "' + r.werf + '"?')) rest.forEach(x => { x.werf = r.werf; x.bus = false; });
-    bewaar(); tekenLijst(); return; }
+  if (b.dataset.werf != null) { kiesWerf(mand.regels[+b.dataset.werf]); return; }
   const stapV = r => { const e = ehVan(r); return e && !e.afgeleid && e.soort === 'heel' && e.per > 0 ? e.per : 1; };
   if (b.dataset.p != null) { const r = mand.regels[+b.dataset.p]; r.aantal = Math.min(10000, Number(r.aantal) + stapV(r)); r.gevraagd = null; r.aantalOk = false; }
   if (b.dataset.m != null) { const i = +b.dataset.m, r = mand.regels[i]; r.aantal = Number(r.aantal) - stapV(r); r.gevraagd = null; r.aantalOk = false; if (r.aantal <= 0 && !confirm('"' + r.code + '" van de bestelling halen?')) r.aantal = 1; if (r.aantal <= 0) mand.regels.splice(i, 1); }
@@ -594,6 +591,26 @@ async function laadInfo() {
 }
 
 // ---- versturen ----
+
+// 5/12 avond: werf kiezen met knopjes (recente werven) of typen
+function kiesWerf(r) {
+  const naam = r.omschrijving || r.code;
+  const recent = [...new Set([mand.laatsteWerf, ...mand.regels.map(x => x.werf), ...projecten].filter(p => p && p.toLowerCase() !== 'stock bus'))].slice(0, 6);
+  const d = document.createElement('div'); d.className = 'wfdlg';
+  d.innerHTML = '<div class="wfbox" role="dialog" aria-label="Werf kiezen"><b>Voor welke werf is "' + esc(naam) + '"?</b>' +
+    '<div class="wfchips">' + recent.map(p => '<button type="button" data-w="' + esc(p) + '">📍 ' + esc(p) + '</button>').join('') + '</div>' +
+    '<input id="wfin" placeholder="Of typ een andere werf…" autocomplete="off" maxlength="80" value="">' +
+    '<label class="wfall"><input type="checkbox" id="wfall"> Ook de andere regels die nu voor de bus zijn</label>' +
+    '<div class="wfk2"><button type="button" class="btn licht" data-x="bus">🚐 Voor de bus</button><button type="button" class="btn" data-x="ok">OK</button></div></div>';
+  document.body.appendChild(d);
+  const zet = w => { const ww = (w || '').trim().slice(0, 80); r.werf = ww.length >= 2 ? ww : null; r.bus = !r.werf; if (r.werf) mand.laatsteWerf = r.werf;
+    if (r.werf && d.querySelector('#wfall').checked) mand.regels.forEach(x => { if (x !== r && !x.werf) { x.werf = r.werf; x.bus = false; } });
+    d.remove(); bewaar(); tekenLijst(); };
+  d.addEventListener('click', e => { if (e.target === d) { d.remove(); return; } const c = e.target.closest('button'); if (!c) return;
+    if (c.dataset.w != null) zet(c.dataset.w); else if (c.dataset.x === 'bus') zet(''); else if (c.dataset.x === 'ok') zet(d.querySelector('#wfin').value || r.werf || ''); });
+  d.querySelector('#wfin').addEventListener('keydown', e => { if (e.key === 'Enter') zet(e.target.value); });
+  if (!recent.length) setTimeout(() => d.querySelector('#wfin').focus(), 50);
+}
 // 5/12: foto per regel in het lijstje
 const LFOTO = {}, LFOTO_G = new Set();
 async function vulLijstFotos() {
@@ -786,6 +803,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261205p"></script>
+<script src="nav.js?v=20261205q"></script>
 </body>
 </html>
