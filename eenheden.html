@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261205h"></script>
+<script src="auth.js?v=20261205i"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--
@@ -67,11 +67,13 @@ input,button,select{font:inherit;font-size:16px}
 <body>
 <main>
 <h1>📏 Eenheden</h1>
+<p class="sub">WISE leest Exact elke nacht opnieuw in. Pas je in Exact iets aan (eenheid, leverancier, omrekenfactor), dan ziet WISE dat de volgende ochtend hier en waarschuwt het als het niet meer klopt.</p>
 <p class="sub">Voor kabels, goten, kapjes, rollen en dozen beslis je hier één keer: <b>wat is 1 in Exact</b>, <b>hoe geven we het mee</b> en <b>hoe bestellen we het</b>. WISE stelt voor en waarschuwt waar Exact niet klopt. Exact zelf verandert niet.</p>
 <div id="recht" class="leeg">Alleen voor het magazijn en beheerders.</div>
 <div id="werk" hidden>
   <div class="voortgang"><b id="vtxt">Laden…</b><div class="balk"><i id="vbalk"></i></div></div>
   <div class="tabs" id="tabs"></div>
+  <select class="zoek" id="lev" aria-label="Leverancier"><option value="">Alle leveranciers</option></select>
   <input class="zoek" id="q" type="search" placeholder="🔎 Zoek (bv. XGB, 3G2,5, goot, kapje)">
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px"><button type="button" class="knop wit" id="spiekb">🖨️ Spiekbrief afdrukken</button></div>
   <div id="lijst"></div>
@@ -100,8 +102,10 @@ function voorstel(x) {
   let m = o.match(/\b([RB])\s?(\d{2,4})\b/) || null, rol = null;
   if (m) rol = { per: +m[2], vp: m[1] === 'B' ? 'haspel' : 'rol' };
   else { const r = o.match(/\b(rol|haspel|bobijn|ring)\s*(?:van\s*)?(\d+)\s*(?:m|meter|mtr)\b/i) || o.match(/\b(\d+)\s*(?:m|meter|mtr)\s*(?:op\s*)?(rol|haspel|bobijn)\b/i); if (r) rol = isNaN(+r[1]) ? { per: +r[2], vp: r[1].toLowerCase() === 'bobijn' ? 'haspel' : r[1].toLowerCase() } : { per: +r[1], vp: r[2].toLowerCase() === 'bobijn' ? 'haspel' : r[2].toLowerCase() }; }
+  const fm = (x.lev || []).find(l => /^(m|mt|mtr|meter|lm)$/i.test(String(l.eenheid || '').trim()) && Number(l.factor) > 1);
+  if (fm) return { soort: 'pak', per: Number(fm.factor), eenheid: 'm', verpakking: 'rol', waarom: 'In Exact staat bij ' + fm.lev + ': aankoop per meter, factor ' + g(fm.factor) + ' → 1 in Exact = ' + g(fm.factor) + ' m.' };
   if (KABEL.test(o)) {
-    if (telMeter) {
+    if (telMeter && !(Number(x.voorraad) > 0 && Number(x.voorraad) < 15 && rol)) {
       if (k && k.aders === 3 && k.mm <= 10) return { soort: 'heel', per: rol ? rol.per : 100, eenheid: 'm', verpakking: 'rol', waarom: 'Exact telt meters; 3G tot 10 mm² geven we per hele rol mee.', vraag: rol ? '' : 'Hoeveel meter zit er op een rol?' };
       return { soort: 'knip', eenheid: 'm', waarom: 'Exact telt meters; deze kabel knippen we af (bobijn).' };
     }
@@ -127,6 +131,9 @@ function waarschuw(x, keuze, tweeling) {
   if (po.some(n => n < 10) && po.some(n => n >= 20)) w.push('Inkopen door elkaar: ' + po.map(g).join(', ') + '. Soms rollen, soms meters? Spreek één manier af en kijk die inkooporders na in Exact.');
   else if (keuze && keuze.soort === 'pak' && keuze.eenheid === 'm' && po.some(n => n >= 20)) w.push('Laatste inkopen: ' + po.map(g).join(', ') + '. Dat lijken meters, geen rollen. Kijk die inkooporders na in Exact.');
   if (keuze && (keuze.soort === 'knip' || keuze.soort === 'heel') && vz > 0 && vz < 15 && po.length && po.every(n => n < 15)) w.push('Voorraad ' + g(vz) + ' en inkopen ' + po.map(g).join(', ') + ' lijken rollen, geen meters. Telt Exact hier echt in meter?');
+  const fm = (x.lev || []).find(l => /^(m|mt|mtr|meter|lm)$/i.test(String(l.eenheid || '').trim()) && Number(l.factor) > 1);
+  if (fm && keuze && keuze.soort === 'pak' && keuze.eenheid === 'm' && Number(keuze.per) > 0 && Number(keuze.per) !== Number(fm.factor)) w.push('Exact zegt nu: 1 = ' + g(fm.factor) + ' m (factor bij ' + fm.lev + '), maar hier staat ' + g(keuze.per) + ' m. Pas één van de twee aan.');
+  if (fm && keuze && (keuze.soort === 'knip' || keuze.soort === 'heel')) w.push('In Exact staat een factor ' + g(fm.factor) + ' bij ' + fm.lev + ' (dus Exact telt rollen), maar hier staat "Exact telt meter". Kijk na.');
   if (String(x.ex_eenheid || '').trim().toLowerCase() === 'pc' && keuze && (keuze.soort === 'knip' || keuze.soort === 'heel')) w.push('In Exact staat de eenheid op "stuk"; WISE behandelt 1 stuk als 1 meter. Geen probleem zolang iedereen in meter boekt.');
   return w;
 }
@@ -190,7 +197,8 @@ function teken() {
   $('vtxt').textContent = klaar + ' van ' + relevant + ' artikels ingesteld' + (n.kijk ? ' · ' + n.kijk + ' om na te kijken' : '');
   $('vbalk').style.width = (relevant ? Math.round(100 * klaar / relevant) : 0) + '%';
   $('tabs').innerHTML = [['doen', '💡 Voorstel klaar', n.doen], ['kijk', '⚠️ Nakijken', n.kijk], ['klaar', '✅ Ingesteld', n.klaar], ['geen', '📋 Rest', n.geen], ['alles', 'Alles', A.length]].map(([k, t, c]) => '<button type="button" class="tab' + (filt === k ? ' on' : '') + '" data-t="' + k + '">' + t + ' (' + c + ')</button>').join('');
-  const zicht = A.map((x, i) => [x, i]).filter(([x]) => (filt === 'alles' || staat(x) === filt) && (!q || (x.code + ' ' + x.omschrijving + ' ' + (x.groep || '')).toLowerCase().includes(q)));
+  const lv = $('lev').value;
+  const zicht = A.map((x, i) => [x, i]).filter(([x]) => (filt === 'alles' || staat(x) === filt) && (!lv || (x.lev || []).some(l => l.lev === lv)) && (!q || (x.code + ' ' + x.omschrijving + ' ' + (x.groep || '')).toLowerCase().includes(q)));
   if (!zicht.length) { $('lijst').innerHTML = '<p class="leeg">' + (filt === 'doen' ? 'Geen voorstellen meer. Kijk bij ⚠️ Nakijken.' : 'Niets hier.') + '</p>'; return; }
   let h = '', grp = '';
   zicht.sort((a, b) => a[0].groepNaam.localeCompare(b[0].groepNaam) || a[0].omschrijving.localeCompare(b[0].omschrijving)).slice(0, 150).forEach(([x, i]) => { if (x.groepNaam !== grp) { grp = x.groepNaam; h += '<div class="groep">' + esc(grp) + '</div>'; } h += kaart(x, i); });
@@ -198,6 +206,14 @@ function teken() {
   $('lijst').innerHTML = h;
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { filt = b.dataset.t; teken(); scrollTo({ top: 0 }); } });
+// leveranciers: de lastigste bovenaan (Frederik, 5/12)
+const LASTIG = /cebeo|rexel|cairox|maxicool|nova air|oirschot|beijer/i;
+function vulLev() {
+  const n = {}; A.forEach(x => (x.lev || []).forEach(l => { n[l.lev] = (n[l.lev] || 0) + 1; }));
+  const k = Object.keys(n).sort((a, b) => (LASTIG.test(b) - LASTIG.test(a)) || n[b] - n[a]);
+  $('lev').innerHTML = '<option value="">Alle leveranciers</option>' + k.map(l => '<option value="' + esc(l) + '">' + (LASTIG.test(l) ? '⭐ ' : '') + esc(l) + ' (' + n[l] + ')</option>').join('');
+}
+$('lev').addEventListener('change', teken);
 $('q').addEventListener('input', () => { clearTimeout(teken.t); teken.t = setTimeout(teken, 200); });
 $('lijst').addEventListener('change', e => {
   const c = e.target.closest('.kaart'); if (!c || !e.target.dataset.f) return; const x = A[+c.dataset.i];
@@ -234,11 +250,11 @@ $('spiekb').addEventListener('click', () => {
 WISE.klaar().then(async ik => {
   if (!(ik && (ik.mag_uitgeven || ik.is_beheerder))) { $('recht').style.display = 'block'; return; }
   $('werk').hidden = false;
-  try { A = await WISE.rpc('swift_eenheid_assistent') || []; bereid(); if (!A.some(x => staat(x) === 'doen')) filt = A.some(x => staat(x) === 'kijk') ? 'kijk' : 'alles'; teken(); }
+  try { A = await WISE.rpc('swift_eenheid_assistent') || []; bereid(); vulLev(); if (!A.some(x => staat(x) === 'doen')) filt = A.some(x => staat(x) === 'kijk') ? 'kijk' : 'alles'; teken(); }
   catch (er) { $('lijst').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(er.message) + '</p>'; }
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261205h"></script>
+<script src="nav.js?v=20261205i"></script>
 </body>
 </html>
