@@ -87,8 +87,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261205k"></script>
-<script src="bon.js?v=20261205k"></script>
+<script src="auth.js?v=20261205l"></script>
+<script src="bon.js?v=20261205l"></script>
 </head>
 <body>
 <main>
@@ -359,9 +359,15 @@ const laadScript = src => new Promise((ok, nok) => { const s = document.createEl
 const naarB64 = f => new Promise((ok, nok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => nok(r.error); r.readAsDataURL(f); });
 async function bestandNaarInhoud(f) {
   const n = f.name.toLowerCase();
-  if (/\.pdf$/.test(n) || /^image\//.test(f.type)) {
-    if (f.size > 10 * 1024 * 1024) throw new Error('Bestand is groter dan 10 MB.');
-    return { p_data: await naarB64(f), p_mime: /\.pdf$/.test(n) ? 'application/pdf' : f.type, p_tekst: null };
+  if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/.test(n)) {   // foto van gsm: verkleinen (max 2200 px, JPEG) zodat ook 12+ MB foto's lukken
+    const img = await new Promise((ok, nok) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => ok(im); im.onerror = () => nok(new Error('Deze foto kan je toestel niet openen. Probeer een schermafbeelding of pdf.')); im.src = u; });
+    const s = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
+    cv.width = Math.round(img.naturalWidth * s); cv.height = Math.round(img.naturalHeight * s); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    return { p_data: cv.toDataURL('image/jpeg', 0.85).split(',')[1], p_mime: 'image/jpeg', p_tekst: null };
+  }
+  if (/\.pdf$/.test(n)) {
+    if (f.size > 10 * 1024 * 1024) throw new Error('Pdf is groter dan 10 MB.');
+    return { p_data: await naarB64(f), p_mime: 'application/pdf', p_tekst: null };
   }
   if (/\.(xlsx|xls|xlsm|csv)$/.test(n)) {
     if (!window.XLSX) await laadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
@@ -565,6 +571,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261205k"></script>
+<script src="nav.js?v=20261205l"></script>
 </body>
 </html>
