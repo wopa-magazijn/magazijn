@@ -138,7 +138,7 @@ function bonHtml(o, test) {
     (wanneer ? '<div class="m"><b>Besteld:</b> ' + esc(wanneer) + '</div>' : '') + (vroegst ? '<div class="m"><b>Ten vroegste klaar:</b> ' + esc(vroegst) + '</div>' : '') +
     (a.opmerking ? '<div class="opm">' + esc(a.opmerking) + '</div>' : '') +
     '<table>' + regels.map(r => '<tr><td class="v">☐</td><td class="a">' + esc(getal(r.aantal)) + '</td><td><div class="c">' + (r.vrij ? 'NIET IN EXACT' : esc(r.code)) + '</div><div class="o">' + esc(r.omschrijving) + '</div>' +
-      ((r.locatie || r.bus) ? '<div class="l">' + (r.locatie ? esc(r.locatie) : '') + (r.bus ? (r.locatie ? ' · ' : '') + 'VOOR DE BUS' : '') + '</div>' : '') + (r.opmerking ? '<div class="o"><i>' + esc(r.opmerking) + '</i></div>' : '') + '</td></tr>').join('') + '</table>' +
+      ((r.locatie || r.bus || r.werf) ? '<div class="l">' + (r.locatie ? esc(r.locatie) : '') + (r.werf ? (r.locatie ? ' · ' : '') + 'WERF ' + esc(r.werf) : r.bus ? (r.locatie ? ' · ' : '') + 'VOOR DE BUS' : '') + '</div>' : '') + (r.opmerking ? '<div class="o"><i>' + esc(r.opmerking) + '</i></div>' : '') + '</td></tr>').join('') + '</table>' +
     (lab !== 'MAGAZIJN' ? (o._qr || '') : '') + '<div class="v2">' + regels.length + ' regel(s) · afgedrukt ' + new Date().toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</div></div>';
   return (LABEL[k] || LABEL[1]).map(een).join('');
 }

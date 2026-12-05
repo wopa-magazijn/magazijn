@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261205n"></script>
+<script src="auth.js?v=20261205o"></script>
 </head>
 <body>
 <main>
@@ -127,6 +127,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <div class="slnieuw" style="grid-template-columns:1fr 1fr"><button type="button" class="knop2" id="rg-aan">✅ Aan voor de groep</button><button type="button" class="knop2" id="rg-uit">⛔ Uit voor de groep</button></div></div></details>
 <details class="groep" id="nieuwsgroep"><summary>🆕 Wat is nieuw (bericht na een update)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="nws"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="mpgroep"><summary>🧰 Monteurprofielen (wat mag besteld worden)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="mp"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="bpgroep"><summary>📈 Besteld per technieker (week · maand · jaar)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><div class="rij" id="bp-k" style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="knop2" data-p="week">Per week</button><button type="button" class="knop2" data-p="maand">Per maand</button><button type="button" class="knop2" data-p="jaar">Per jaar</button><button type="button" class="knop2" id="bp-csv">⬇️ Excel (CSV)</button></div><div id="bp" style="overflow-x:auto"><p class="sub">Kies week, maand of jaar.</p></div></div></details>
 <details class="groep" id="mrgroep"><summary>📊 Maandrapport per technieker<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><label class="keuze"><span>Maand</span><select id="mr-m"></select></label><div id="mr"><p class="sub">Laden…</p></div></div></details>
 <h2 class="vak" id="v-magazijn">📦 Magazijn</h2>
 <details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
@@ -370,6 +371,36 @@ const EUR = v => '€ ' + Number(v || 0).toLocaleString('nl-BE', { maximumFracti
   }
   sel.addEventListener('change', laadMr);
   $('mrgroep').addEventListener('toggle', () => { if ($('mrgroep').open && !geladen) { geladen = true; laadMr(); } });
+})();
+
+
+// --- 5/12: wat bestelt elke technieker per week / maand / jaar (bestellingen in WISE, kostprijs uit Exact) ---
+(function () {
+  if (!$('bpgroep')) return; let laatst = null;
+  const lbl = (p, d) => { const x = new Date(d + 'T12:00:00'); return p === 'jaar' ? String(x.getFullYear()) : p === 'maand' ? x.toLocaleDateString('nl-BE', { month: 'short', year: '2-digit' }) : 'wk ' + x.toLocaleDateString('nl-BE', { day: 'numeric', month: 'numeric' }); };
+  async function laad(p) {
+    document.querySelectorAll('#bp-k [data-p]').forEach(b => b.classList.toggle('aan', b.dataset.p === p));
+    $('bp').innerHTML = '<p class="sub">Laden…</p>';
+    try {
+      const d = await WISE.rpc('swift_besteld_overzicht', { p_periode: p }); if (!d.ok) { $('bp').innerHTML = '<p class="sub">Alleen voor beheerders.</p>'; return; }
+      laatst = d; const P = d.periodes || [], L = d.personen || [];
+      if (!L.length) { $('bp').innerHTML = '<p class="sub">Nog geen bestellingen in deze periode.</p>'; return; }
+      let h = '<p class="sub" style="margin:4px 0 8px">Waarde = kostprijs uit Exact. Per vak: <b>waarde</b> en aantal bestellingen. Tik een naam voor de meest bestelde artikels.</p><table class="bpt" style="border-collapse:collapse;font-size:14px;min-width:100%"><tr><th style="text-align:left;padding:4px 6px">Technieker</th>' + P.map(x => '<th style="padding:4px 6px;white-space:nowrap">' + esc(lbl(p, x)) + '</th>').join('') + '<th style="padding:4px 6px">Totaal</th></tr>';
+      h += L.map((x, i) => '<tr style="border-top:1px solid var(--line)"><td style="padding:6px"><button type="button" class="linkk" data-bpi="' + i + '" style="background:none;border:0;color:var(--blauw);font:inherit;font-weight:800;cursor:pointer;padding:0;text-align:left">' + esc(x.naam) + '</button></td>' +
+        P.map(k => { const c = (x.per || {})[k]; return '<td style="padding:6px;text-align:right;white-space:nowrap">' + (c ? EUR(c.w) + '<br><small>' + c.b + ' best.</small>' : '<span style="opacity:.35">–</span>') + '</td>'; }).join('') +
+        '<td style="padding:6px;text-align:right;white-space:nowrap"><b>' + EUR(x.waarde) + '</b><br><small>' + x.bestellingen + ' best. · ' + x.regels + ' regels</small></td></tr><tr id="bpt-' + i + '" style="display:none"><td colspan="' + (P.length + 2) + '" style="padding:4px 6px 10px">' +
+        ((x.top || []).map(t => '<div style="font-size:13px">' + esc(t.aantal) + '× <b>' + esc(t.code) + '</b> ' + esc(t.omschrijving || '') + ' · ' + EUR(t.waarde) + '</div>').join('') || '<small>–</small>') + '</td></tr>').join('');
+      $('bp').innerHTML = h + '</table>';
+    } catch (e) { $('bp').innerHTML = '<p class="sub">Lukte niet: ' + esc(e.message) + '</p>'; }
+  }
+  $('bp-k').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) laad(b.dataset.p); });
+  $('bp').addEventListener('click', e => { const b = e.target.closest('[data-bpi]'); if (!b) return; const r = $('bpt-' + b.dataset.bpi); r.style.display = r.style.display === 'none' ? '' : 'none'; });
+  $('bp-csv').addEventListener('click', () => { if (!laatst) { toast('Kies eerst week, maand of jaar.'); return; }
+    const P = laatst.periodes || [], q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const rij = [['Technieker'].concat(P.map(k => lbl(laatst.periode, k) + ' waarde'), P.map(k => lbl(laatst.periode, k) + ' bestellingen'), ['Totaal waarde', 'Totaal bestellingen', 'Regels'])];
+    (laatst.personen || []).forEach(x => rij.push([x.naam].concat(P.map(k => ((x.per || {})[k] || {}).w || 0), P.map(k => ((x.per || {})[k] || {}).b || 0), [x.waarde, x.bestellingen, x.regels])));
+    const blob = new Blob(['﻿' + rij.map(r => r.map(q).join(';')).join('\n')], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'WISE_besteld_per_technieker_' + laatst.periode + '.csv'; a.click(); });
+  $('bpgroep').addEventListener('toggle', () => { if ($('bpgroep').open && !laatst) laad('maand'); });
 })();
 
 // --- anti-speelvogel: limieten, geblokkeerde personen, rapport laatste 7 dagen ---
@@ -873,6 +904,6 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261205n"></script>
+<script src="nav.js?v=20261205o"></script>
 </body>
 </html>

@@ -79,6 +79,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .rs-klaar{background:var(--groenbg);color:var(--groenink)}.rs-deels,.rs-backorder,.rs-alternatief{background:var(--geelbg);color:var(--geelink)}.rs-geweigerd{background:var(--roodbg);color:var(--roodink)}
 .note{margin-top:18px;font-size:13px;color:var(--mute)}
 .busk{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:20px;cursor:pointer;opacity:.45}
+.werfk{margin-left:4px}.wfl{color:var(--blauw)}
 .busk.aan{opacity:1;background:var(--blauwbg,#e8ebf7);border-color:var(--blauw)}
 .vrijk{display:inline-block;font-size:12px;font-weight:800;padding:1px 7px;border-radius:99px;background:var(--roodbg);color:var(--roodink);margin-left:4px}
 .sterk{border:0;background:transparent;color:#d4a20a;font-size:20px;line-height:1;padding:2px 4px;min-width:34px;min-height:34px;cursor:pointer;vertical-align:middle}
@@ -92,7 +93,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261205n"></script>
+<script src="auth.js?v=20261205o"></script>
 </head>
 <body>
 <main>
@@ -102,9 +103,9 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <div id="recht" class="band dicht" style="display:none">Je hebt (nog) geen recht om materiaal te bestellen. Vraag het aan een beheerder.</div>
 
 <div id="bijbalk"></div>
-<div class="veld"><label for="proj">Werf / project *</label><input id="proj" list="projs" placeholder="bv. Peeters, Riemst" autocomplete="off" maxlength="120"></div>
+<div class="veld" style="display:none"><label for="proj">Werf / project</label><input id="proj" list="projs" placeholder="bv. Peeters, Riemst" autocomplete="off" maxlength="120"></div>
 <datalist id="projs"></datalist>
-<div class="chips" id="chips"></div>
+<div class="chips" id="chips" style="display:none"></div>
 
 <button type="button" id="spraakb">🎙️ Hele bestelling inspreken</button>
 <form id="f" autocomplete="off">
@@ -185,12 +186,19 @@ function tekenLijst() {
   const n = mand.regels.length;
   $('tel').textContent = n + (n === 1 ? ' artikel' : ' artikels');
   if (!n) { $('lijst').innerHTML = '<p class="leeg">Nog niets gekozen. Zoek een artikel en tik op <b>+ Toevoegen</b>.</p>'; return; }
-  $('lijst').innerHTML = mand.regels.map((r, i) => '<div class="lijn"><div><div class="naam">' + esc(r.omschrijving) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (r.slot ? '<span class="vrijk">🔒 goedkeuring</span>' : '') + '</div><div class="code">' + (r.vrij ? 'het magazijn zoekt het op' : esc(r.code)) + (r.bus ? ' · 🚐 voor de bus' : '') + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') + '</div><div class="stap"><button type="button" class="busk' + (r.bus ? ' aan' : '') + '" data-bus="' + i + '" aria-label="Voor de bus" title="Voor de bus (niet voor de werf)">🚐</button><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('') +
-    (mand.regels.length && $('proj').value.trim().toLowerCase() !== 'stock bus' ? '<p class="note" style="margin-top:6px">🚐 = dit artikel is voor de bus, de rest voor de werf. Zelfde bestelling, één bon.</p>' : '');
+  $('lijst').innerHTML = mand.regels.map((r, i) => '<div class="lijn"><div><div class="naam">' + esc(r.omschrijving) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (r.slot ? '<span class="vrijk">🔒 goedkeuring</span>' : '') + '</div><div class="code">' + (r.vrij ? 'het magazijn zoekt het op' : esc(r.code)) + (r.werf ? ' · <b class="wfl">📍 ' + esc(r.werf) + '</b>' : ' · 🚐 voor de bus') + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') + '</div><div class="stap"><button type="button" class="busk' + (!r.werf ? ' aan' : '') + '" data-bus="' + i + '" aria-label="Voor de bus" title="Voor de bus">🚐</button><button type="button" class="busk werfk' + (r.werf ? ' aan' : '') + '" data-werf="' + i + '" aria-label="Voor een werf" title="Voor een werf: tik en typ de werf">📍</button><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('') +
+    (mand.regels.length ? '<p class="note" style="margin-top:6px">Alles is standaard 🚐 voor je bus. Is een artikel voor een werf? Tik 📍 en typ de werf.</p>' : '');
 }
 $('lijst').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.bus != null) { const r = mand.regels[+b.dataset.bus]; r.bus = !r.bus; bewaar(); tekenLijst(); toast(r.bus ? '🚐 ' + (r.vrij ? r.omschrijving : r.code) + ' is voor de bus.' : (r.vrij ? r.omschrijving : r.code) + ' is voor de werf.'); return; }
+  if (b.dataset.bus != null) { const r = mand.regels[+b.dataset.bus]; r.werf = null; r.bus = true; bewaar(); tekenLijst(); toast('🚐 ' + (r.vrij ? r.omschrijving : r.code) + ' is voor de bus.'); return; }
+  if (b.dataset.werf != null) { const r = mand.regels[+b.dataset.werf]; const vorige = r.werf || mand.laatsteWerf || '';
+    const sug = projecten.filter(p => p && p.toLowerCase() !== 'stock bus').slice(0, 5);
+    const w = prompt('Voor welke werf is "' + (r.vrij ? r.omschrijving : r.code) + '"?' + (sug.length ? '\nRecent: ' + sug.join(' · ') : '') + '\n(Leeg = terug voor de bus)', vorige); if (w === null) return;
+    const ww = w.trim().slice(0, 80); r.werf = ww.length >= 2 ? ww : null; r.bus = !r.werf; if (r.werf) mand.laatsteWerf = r.werf;
+    const rest = mand.regels.filter(x => x !== r && !x.werf);
+    if (r.werf && rest.length && confirm('Ook de andere ' + rest.length + ' regel(s) die nu 🚐 voor de bus zijn, naar werf "' + r.werf + '"?')) rest.forEach(x => { x.werf = r.werf; x.bus = false; });
+    bewaar(); tekenLijst(); return; }
   const stapV = r => { const e = ehVan(r); return e && !e.afgeleid && e.soort === 'heel' && e.per > 0 ? e.per : 1; };
   if (b.dataset.p != null) { const r = mand.regels[+b.dataset.p]; r.aantal = Math.min(10000, Number(r.aantal) + stapV(r)); r.gevraagd = null; r.aantalOk = false; }
   if (b.dataset.m != null) { const i = +b.dataset.m, r = mand.regels[i]; r.aantal = Number(r.aantal) - stapV(r); r.gevraagd = null; r.aantalOk = false; if (r.aantal <= 0 && !confirm('"' + r.code + '" van de bestelling halen?')) r.aantal = 1; if (r.aantal <= 0) mand.regels.splice(i, 1); }
@@ -426,7 +434,7 @@ function spEenheid(r) {
 }
 function spZin() {
   const o = SP.o, z = ['Ik herhaal.'];
-  if (o.werf) z.push('Werf ' + o.werf + '.'); else z.push('Ik hoorde geen werf.');
+  if (o.werf) z.push('Werf ' + o.werf + '.'); else z.push('Geen werf: alles is voor je bus.');
   if (o.tegen) z.push('Nodig tegen ' + o.tegen + '.');
   o.regels.forEach(r => {
     if (r.twijfel) z.push('Bij ' + r.zoek + ' twijfel ik: kies op het scherm.');
@@ -436,7 +444,7 @@ function spZin() {
       else if (e && e.soort === 'pak') z.push(eh + ' ' + naamKort(r.omschrijving) + '.');
       else z.push(aantalTekst(r.gevraagd || r.aantal) + (r.eenheid === 'meter' || r.eenheid === 'm' || (e && (e.soort === 'knip' || e.soort === 'heel')) ? ' meter ' : ' keer ') + naamKort(r.omschrijving) + (eh ? ', dat worden ' + eh : '') + '.' + (r.letop ? ' Kijk het aantal na.' : '')); }
   });
-  z.push(o.regels.some(r => r.twijfel || r.twijfelA) || !o.werf ? 'Vul aan op het scherm.' : 'Zeg bevestigen of corrigeren.');
+  z.push(o.regels.some(r => r.twijfel || r.twijfelA)  ? 'Vul aan op het scherm.' : 'Zeg bevestigen of corrigeren.');
   return z.join(' ');
 }
 function spTeken(melding) {
@@ -463,14 +471,14 @@ function spNaarMand() {
   o.regels.filter(r => !r.weg).forEach(r => {
     const al = mand.regels.find(x => r.vrij ? x.vrij && x.omschrijving.toLowerCase() === r.zoek.toLowerCase() : !x.vrij && x.code === r.code);
     if (al) al.aantal = Math.min(10000, Number(al.aantal) + Number(r.aantal));
-    else mand.regels.push(r.vrij ? { vrij: true, exact_id: null, code: '', omschrijving: r.zoek, aantal: r.aantal } : { exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, aantal: r.aantal, gevraagd: r.gevraagd || null, aantalOk: !!r.aantalOk });
+    else { const wf = w && w.toLowerCase() !== 'stock bus' ? w.slice(0, 80) : null;
+      mand.regels.push(Object.assign(r.vrij ? { vrij: true, exact_id: null, code: '', omschrijving: r.zoek, aantal: r.aantal } : { exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, aantal: r.aantal, gevraagd: r.gevraagd || null, aantalOk: !!r.aantalOk }, { werf: wf, bus: !wf })); if (wf) mand.laatsteWerf = wf; }
   });
-  if (w && !bijNr) $('proj').value = w;
   if (o.tegen) $('opm').value = ($('opm').value ? $('opm').value + '\n' : '') + '📅 Nodig tegen ' + o.tegen;
   bewaar(); tekenLijst(); tekenChips();
 }
 async function spLuisterAntwoord() {
-  if (!SP.open || SP.o.regels.some(r => r.twijfel || r.twijfelA) || !SP.o.werf) return;
+  if (!SP.open || SP.o.regels.some(r => r.twijfel || r.twijfelA)) return;
   window.wiseSpreek({ knop: null, luister: () => {}, tussen: () => {}, niets: () => {},
     klaar: (t, ruw) => { const w = String(ruw || t).toLowerCase(); if (!SP.open) return;
       if (/bevestig|klopt|ok[eé]?|ja\b|verstuur|goed zo|in orde/.test(w)) pd.querySelector('[data-a=ja]').click();
@@ -537,7 +545,7 @@ pan.addEventListener('click', async e => {
   if (a === 'ja') {
     SP.o.werf = ($('spwerf') && $('spwerf').value.trim()) || SP.o.werf;
     if (SP.o.regels.some(r => r.twijfel || r.twijfelA)) { window.wisePraat('Kies eerst op het scherm waar ik twijfel.'); return; }
-    if (!SP.o.werf && !bijNr) { spTeken('Vul eerst de werf in.'); window.wisePraat('Voor welke werf is het? Vul de werf in, of tik op Stock bus.'); return; }
+
     spNaarMand(); spSluit(); window.wisePraat('Ik verstuur je bestelling.'); $('stuur').click();
   }
 });
@@ -583,10 +591,11 @@ async function laadInfo() {
 
 // ---- versturen ----
 let bezig = false;
+// 5/12: werf per regel; de bestelling krijgt als "project" de werf(ven) of Stock bus
+function afgeleidProj() { const w = [...new Set(mand.regels.map(r => r.werf).filter(Boolean))]; return w.length ? w.join(' + ').slice(0, 120) : 'Stock bus'; }
 $('stuur').addEventListener('click', async () => {
   if (bezig) return;
-  const proj = $('proj').value.trim(), tijd = new Date().toISOString();
-  if (!bijNr && proj.length < 2) { toast('Kies eerst de werf of "Stock bus".'); $('proj').focus(); return; }
+  const tijd = new Date().toISOString(), proj = bijNr ? $('proj').value.trim() : afgeleidProj();
   if (!mand.regels.length) { toast('Voeg eerst artikels toe.'); $('q').focus(); return; }
   if (window.wiseWachter && !(await window.wiseWachter.controle(mand.regels.filter(r => !r.vrij), 'uit'))) return;   // 5/12: slimme wachter
   // al (bijna) hetzelfde besteld in de laatste 2 uur? eerst vragen (dubbel bestellen = meestal per ongeluk)
@@ -607,7 +616,7 @@ $('stuur').addEventListener('click', async () => {
   bewaar();
   let netweg = false;
   try {
-    const d = await WISE.rpc('swift_aanvraag_nieuw', { p_project: proj, p_regels: mand.regels.map(r => ({ exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, aantal: Number(r.aantal), vrij: !!r.vrij, bus: !!r.bus })), p_opmerking: $('opm').value, p_sleutel: mand.sleutel, p_tijd: tijd, p_bij_nr: bijNr || null });
+    const d = await WISE.rpc('swift_aanvraag_nieuw', { p_project: proj, p_regels: mand.regels.map(r => ({ exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, aantal: Number(r.aantal), vrij: !!r.vrij, bus: !r.werf, werf: r.werf || null })), p_opmerking: $('opm').value, p_sleutel: mand.sleutel, p_tijd: tijd, p_bij_nr: bijNr || null });
     if (!d || !d.ok) {
       if (d && d.reden === 'dicht') { await laadInfo(); toast('Bestellen is net dicht. Je lijstje blijft bewaard.'); }
       else if (d && d.reden === 'project') { toast('Kies eerst de werf of "Stock bus".'); }
@@ -640,7 +649,7 @@ function offlineBewaar(proj, tijd) {
       const b = ev.target.closest('button[data-b]'); if (!b) return; o.remove();
       if (b.dataset.b) {
         const ik = WISE.ik && WISE.ik();
-        window.wiseWachtrij.zet({ sleutel: mand.sleutel, van: ik && ik.id, werf: proj, t: tijd, args: { p_project: proj, p_regels: mand.regels.map(r => ({ exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, aantal: Number(r.aantal), vrij: !!r.vrij, bus: !!r.bus })), p_opmerking: $('opm').value, p_sleutel: mand.sleutel, p_tijd: tijd, p_bij_nr: null } });
+        window.wiseWachtrij.zet({ sleutel: mand.sleutel, van: ik && ik.id, werf: proj, t: tijd, args: { p_project: proj, p_regels: mand.regels.map(r => ({ exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, aantal: Number(r.aantal), vrij: !!r.vrij, bus: !r.werf, werf: r.werf || null })), p_opmerking: $('opm').value, p_sleutel: mand.sleutel, p_tijd: tijd, p_bij_nr: null } });
         mand = { regels: [], proj: '', opm: '', sleutel: nieuweSleutel() }; $('proj').value = ''; $('opm').value = ''; bewaar(); tekenLijst(); tekenChips();
         toast('📲 Bewaard op je gsm. Ze vertrekt vanzelf zodra je verbinding hebt.');
         tekenWacht();
@@ -699,7 +708,7 @@ function tekenMijn() {
     else if (a.status === 'geannuleerd') wie = 'Geannuleerd door ' + esc(a.geannuleerd_door || '');
     const regels = (a.regels || []).map(r => {
       const aantal = r.status === 'deels' ? aantalTekst(r.aantal_klaar) + '/' + aantalTekst(r.aantal) : aantalTekst(r.aantal);
-      return '<li><span class="a">' + esc(aantal) + '×</span><span>' + (r.bus ? '🚐 ' : '') + esc(r.omschrijving || r.code) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (RSTAT[r.status] ? '<span class="rs rs-' + esc(r.status) + '">' + esc(RSTAT[r.status]) + '</span>' : '') +
+      return '<li><span class="a">' + esc(aantal) + '×</span><span>' + (r.werf ? '📍 ' + esc(r.werf) + ' · ' : r.bus ? '🚐 ' : '') + esc(r.omschrijving || r.code) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (RSTAT[r.status] ? '<span class="rs rs-' + esc(r.status) + '">' + esc(RSTAT[r.status]) + '</span>' : '') +
         (r.door_magazijn ? '<span class="rs rs-alternatief">extra</span>' : '') + (r.opmerking && !r.door_magazijn ? '<span class="o">💬 ' + esc(r.opmerking) + (r.nalevering && !/nalevering/i.test(r.opmerking) ? ' – komt later (nalevering)' : '') + '</span>' : '') + '</span></li>';
     }).join('');
     return '<div class="best"><div class="k"><div><b>#' + esc(a.nr) + ' · ' + esc(a.project) + '</b><div class="d">' + esc(wanneer(a.gemaakt)) + '</div></div><span class="tag t-' + ((a.wacht_levering || a.ter_goedkeuring) && a.status === 'nieuw' ? 'in_behandeling' : esc(a.status)) + '">' + esc(a.ter_goedkeuring && a.status === 'nieuw' ? 'Wordt nagekeken' : a.wacht_levering && a.status === 'nieuw' ? 'Wacht op levering' : (STATUS[a.status] || a.status)) + '</span></div>' +
@@ -722,7 +731,7 @@ $('mijn').addEventListener('click', async e => {
     const rs = (a.regels || []).filter(r => !r.door_magazijn);
     if (mand.regels.length && !confirm('Je lijstje heeft al ' + mand.regels.length + ' artikel(s).\n\nDe artikels van #' + a.nr + ' erbij zetten?')) return;
     rs.forEach(r => { const al = mand.regels.find(x => r.vrij ? x.vrij && x.omschrijving.toLowerCase() === String(r.omschrijving).toLowerCase() : !x.vrij && x.code === r.code);
-      if (al) al.aantal = Math.min(10000, Number(al.aantal) + Number(r.aantal)); else mand.regels.push({ exact_id: r.exact_id || null, code: r.code || '', omschrijving: r.omschrijving || r.code, aantal: Number(r.aantal), vrij: !!r.vrij, bus: !!r.bus }); });
+      if (al) al.aantal = Math.min(10000, Number(al.aantal) + Number(r.aantal)); else mand.regels.push({ exact_id: r.exact_id || null, code: r.code || '', omschrijving: r.omschrijving || r.code, aantal: Number(r.aantal), vrij: !!r.vrij, bus: !r.werf, werf: r.werf || null }); });
     await laadEh(rs.map(r => r.exact_id)); mand.regels.forEach(rond);
     bewaar(); tekenLijst(); toast('🔁 ' + rs.length + ' artikel(s) van #' + a.nr + ' staan in je lijstje. Kies de werf en pas aan waar nodig.');
     window.scrollTo({ top: $('proj').offsetTop - 80, behavior: 'smooth' }); $('proj').focus(); return;
@@ -764,6 +773,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261205n"></script>
+<script src="nav.js?v=20261205o"></script>
 </body>
 </html>

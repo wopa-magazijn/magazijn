@@ -203,7 +203,7 @@ def bon_bestelling(o, w, logo):
             b += VET + tekst('[ ] ' + q + ' x ' + ('NIET IN EXACT' if r.get('vrij') else str(r.get('code') or ''))) + NIETVET + b'\n'
             for t in knip(r.get('omschrijving'), w - 11):
                 b += tekst(' ' * 11 + t) + b'\n'
-            plaats = ' - '.join(x for x in [r.get('locatie') or '', 'VOOR DE BUS' if r.get('bus') else ''] if x)
+            plaats = ' - '.join(x for x in [r.get('locatie') or '', ('WERF ' + r['werf'].upper()) if r.get('werf') else 'VOOR DE BUS' if r.get('bus') else ''] if x)
             if plaats:
                 b += tekst(' ' * 11 + '> ' + plaats) + b'\n'
             if r.get('opmerking'):
