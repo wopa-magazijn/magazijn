@@ -87,8 +87,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261205m"></script>
-<script src="bon.js?v=20261205m"></script>
+<script src="auth.js?v=20261205n"></script>
+<script src="bon.js?v=20261205n"></script>
 </head>
 <body>
 <main>
@@ -357,16 +357,26 @@ function drukAf(b, levs, nr, wanneer, door) {
 // ---------- 5/12: bestelbon van een leverancier inlezen (pdf, foto, Excel, Word) -> regels op de inkoopbon. Meteen, 0 n8n. ----------
 const laadScript = src => new Promise((ok, nok) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => nok(new Error('kon hulpprogramma niet laden')); document.head.appendChild(s); });
 const naarB64 = f => new Promise((ok, nok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => nok(r.error); r.readAsDataURL(f); });
-// 5/12: de AI-koppeling in de databank verdraagt geen grote bestanden (> ±120 kB). Daarom: tekst uit pdf/Excel/Word halen op het toestel,
-// en foto's (of gescande pdf-pagina's) sterk verkleinen tot een scherpe zwart-wit-JPEG van max. ±100 kB.
-const MAXB64 = 110000, MAXTXT = 90000;
+// 5/12: de AI-koppeling in de databank verdraagt geen grote bestanden (> ±250 kB). Daarom: tekst uit pdf/Excel/Word halen op het toestel,
+// en foto's (of gescande pdf-pagina's) sterk verkleinen tot een scherpe JPEG van max. ±230 kB.
+const MAXB64 = 230000, MAXTXT = 90000;
 function canvasNaarJpeg(src, w0, h0) {
-  for (const px of [1600, 1400, 1200, 1000, 850]) for (const q of [0.7, 0.55, 0.42]) {
-    const s = Math.min(1, px / Math.max(w0, h0)), cv = document.createElement('canvas'); cv.width = Math.round(w0 * s); cv.height = Math.round(h0 * s);
-    const c = cv.getContext('2d'); c.filter = 'grayscale(1) contrast(1.25)'; c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(src, 0, 0, cv.width, cv.height);
-    const d = cv.toDataURL('image/jpeg', q).split(',')[1]; if (d.length <= MAXB64) return d;
-  }
-  throw new Error('De foto is te groot of te druk. Neem de foto dichter bij de bon, of gebruik de pdf.');
+  // 1) gewone grijze JPEG; 2) lukt dat niet (scherm-foto's, druk papier): "scannen" naar zuiver zwart-wit, dat comprimeert veel beter
+  const teken = (px, scan) => { const s = Math.min(1, px / Math.max(w0, h0)), cv = document.createElement('canvas'); cv.width = Math.round(w0 * s); cv.height = Math.round(h0 * s);
+    const c = cv.getContext('2d', { willReadFrequently: true }); c.filter = 'grayscale(1) contrast(1.3)'; c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(src, 0, 0, cv.width, cv.height);
+    if (scan) { const im = c.getImageData(0, 0, cv.width, cv.height), d = im.data, W = cv.width, H = cv.height, g = new Float32Array(W * H);
+      for (let i = 0; i < W * H; i++) g[i] = d[i * 4];
+      // lokale drempel (blokken van 32 px): tekst blijft leesbaar, achtergrond wordt wit
+      const B = 32, bw = Math.ceil(W / B), bh = Math.ceil(H / B), gem = new Float32Array(bw * bh);
+      for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) { let s2 = 0, n = 0; for (let y = by * B; y < Math.min(H, by * B + B); y += 2) for (let x = bx * B; x < Math.min(W, bx * B + B); x += 2) { s2 += g[y * W + x]; n++; } gem[by * bw + bx] = s2 / n; }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = g[y * W + x] < gem[((y / B) | 0) * bw + ((x / B) | 0)] - 14 ? 0 : 255, i = (y * W + x) * 4; d[i] = d[i + 1] = d[i + 2] = v; }
+      c.putImageData(im, 0, 0); }
+    return cv; };
+  for (const px of [1600, 1300]) for (const q of [0.7, 0.55]) { const d = teken(px, false).toDataURL('image/jpeg', q).split(',')[1]; if (d.length <= MAXB64) return { d, m: 'image/jpeg' }; }
+  for (const px of [1800, 1500, 1250, 1050]) { const cv = teken(px, true);
+    const p = cv.toDataURL('image/png').split(',')[1]; if (p.length <= MAXB64) return { d: p, m: 'image/png' };
+    for (const q of [0.6, 0.45]) { const d = cv.toDataURL('image/jpeg', q).split(',')[1]; if (d.length <= MAXB64) return { d, m: 'image/jpeg' }; } }
+  throw new Error('De foto is te groot of te druk. Neem de foto dichter bij de bon (alleen de regels), of gebruik de pdf.');
 }
 async function pdfLaden() {
   if (!window.pdfjsLib) { await laadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; }
@@ -376,7 +386,7 @@ async function bestandNaarInhoud(f) {
   const n = f.name.toLowerCase();
   if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/.test(n)) {
     const img = await new Promise((ok, nok) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => ok(im); im.onerror = () => nok(new Error('Deze foto kan je toestel niet openen. Probeer een schermafbeelding of pdf.')); im.src = u; });
-    return { p_data: canvasNaarJpeg(img, img.naturalWidth, img.naturalHeight), p_mime: 'image/jpeg', p_tekst: null };
+    { const r = canvasNaarJpeg(img, img.naturalWidth, img.naturalHeight); return { p_data: r.d, p_mime: r.m, p_tekst: null }; }
   }
   if (/\.pdf$/.test(n)) {
     const lib = await pdfLaden(), pdf = await lib.getDocument({ data: await f.arrayBuffer() }).promise; let t = '';
@@ -389,7 +399,7 @@ async function bestandNaarInhoud(f) {
     const pg = await pdf.getPage(1), vp = pg.getViewport({ scale: 2 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;   // gescande pdf: eerste pagina als foto
     await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
     toast('Gescande pdf: alleen de eerste pagina wordt gelezen.');
-    return { p_data: canvasNaarJpeg(cv, cv.width, cv.height), p_mime: 'image/jpeg', p_tekst: null };
+    { const r = canvasNaarJpeg(cv, cv.width, cv.height); return { p_data: r.d, p_mime: r.m, p_tekst: null }; }
   }
   if (/\.(xlsx|xls|xlsm|csv)$/.test(n)) {
     if (!window.XLSX) await laadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
@@ -593,6 +603,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261205m"></script>
+<script src="nav.js?v=20261205n"></script>
 </body>
 </html>
