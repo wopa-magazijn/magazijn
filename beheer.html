@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261205g"></script>
+<script src="auth.js?v=20261205h"></script>
 </head>
 <body>
 <main>
@@ -856,7 +856,7 @@ async function laadSchoon() {
       '<div class="kop2">Dit blijft</div><ul class="lijst2">' + i.blijft.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>' +
       '<p class="sub" style="margin:6px 0">' + esc(i.nummers) + ' Alles wordt eerst bewaard in een archief. Exact Online wordt <b>niet</b> aangeraakt.</p>' +
       (r.laatste ? '<p class="sub" style="margin:0 0 6px">Laatste schone start: ' + esc(r.laatste.op) + ' door ' + esc(r.laatste.door) + '.</p>' : '') +
-      '<button type="button" class="grote" id="s-start">🧹 Schone start…</button>';
+      (r.open === false ? '<p class="sub" style="margin:0;font-weight:700">🔒 WISE is live: de schone start staat voorgoed op slot.</p>' : '<p class="sub" style="margin:0 0 6px">Kan tot en met ' + esc(r.tot || '04/01/2027') + ' (de livegang). Daarna staat hij voorgoed op slot.</p><button type="button" class="grote" id="s-start">🧹 Schone start…</button>');
   } catch (e) { $('schoon').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 $('schoongroep').addEventListener('toggle', () => { if ($('schoongroep').open) laadSchoon(); });
@@ -867,12 +867,12 @@ $('schoon').addEventListener('click', e => {
     '<div class="kn"><button type="button" data-sluit>Nee</button><button type="button" class="rood" data-ja>Ja, alles op 0</button></div>');
   o.querySelector('[data-ja]').onclick = async ev => {
     ev.target.disabled = true; ev.target.textContent = 'Bezig…';
-    try { const r = await WISE.rpc('swift_schone_start', { p_bevestiging: 'JA' }); if (!r.ok) throw new Error(r.reden || 'niet gelukt'); o.remove(); toast('✓ Schone start gedaan. Alles staat terug op 0.'); laadSchoon(); }
+    try { const r = await WISE.rpc('swift_schone_start', { p_bevestiging: 'JA' }); if (!r.ok) throw new Error(r.reden === 'op_slot' ? 'WISE is live: de schone start staat op slot.' : r.reden || 'niet gelukt'); o.remove(); toast('✓ Schone start gedaan. Alles staat terug op 0.'); laadSchoon(); }
     catch (er) { ev.target.disabled = false; ev.target.textContent = 'Ja, alles op 0'; toast('Lukte niet: ' + er.message); }
   };
 });
 }
 </script>
-<script src="nav.js?v=20261205g"></script>
+<script src="nav.js?v=20261205h"></script>
 </body>
 </html>
