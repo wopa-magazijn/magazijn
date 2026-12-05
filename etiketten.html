@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etiketten – WISE by WOPA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a347c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="auth.js?v=20261205a"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--blauw:#2a347c;--groen:#93c03f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 16px 110px}
+h1{font-size:26px;margin:6px 0 4px;color:var(--blauw)}
+.sub{color:var(--mute);font-size:15px;margin:0 0 14px}
+select,input,button{font:inherit;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{min-height:46px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 16px;cursor:pointer;font-weight:700}
+.chip.on{background:var(--blauw);border-color:var(--blauw);color:#fff}
+.rij{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:10px}
+.rij select,.rij input,.vk select,.vk input{padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:48px;width:100%}
+.knop{min-height:48px;border:0;border-radius:12px;background:var(--blauw);color:#fff;font-weight:800;padding:0 16px;cursor:pointer}
+.knop.wit{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.st{color:var(--mute);font-size:15px;margin:6px 0;min-height:22px}
+.lijst{display:grid;gap:4px}
+.lijst label{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 2px;cursor:pointer}
+.lijst input{width:22px;height:22px}
+.lijst b{display:block;font-size:15px;overflow-wrap:anywhere;line-height:1.25}
+.lijst small{color:var(--mute);font-size:13px}
+.loc{font-weight:800;color:var(--blauw);font-size:15px}
+.vk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 6px}
+@media(max-width:520px){.vk{grid-template-columns:1fr}}
+.vk label{font-size:13px;color:var(--mute);font-weight:700;display:grid;gap:4px}
+.onder{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.onder>div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.voorbeeld{margin:14px 0;border:1px dashed var(--line);border-radius:12px;padding:10px;background:#fff;display:flex;justify-content:center}
+#druk{display:none}
+/* het etiket zelf (op papier en in het voorbeeld) */
+.et{width:70mm;height:37mm;padding:2.5mm 3mm;display:grid;grid-template-columns:24mm minmax(0,1fr);gap:2.5mm;align-items:center;overflow:hidden;color:#000;background:#fff;font-family:"Hanken Grotesk",Arial,sans-serif}
+.et .qr svg{width:24mm;height:24mm;display:block}
+.et .c{font-weight:800;font-size:10.5pt;line-height:1.1;overflow-wrap:anywhere}
+.et .o{font-size:7.5pt;line-height:1.2;max-height:3.6em;overflow:hidden;margin-top:1mm}
+.et .l{font-weight:800;font-size:15pt;line-height:1;margin-top:1.2mm}
+.et .w{font-size:5.5pt;letter-spacing:1px;color:#444;margin-top:.8mm}
+.et.k21{width:63.5mm;height:38.1mm}
+.et.bon{width:72mm;height:40mm}
+@media print{
+  body{background:#fff}main,.onder,#swnav,#swhulp,#swwacht{display:none!important}
+  #druk{display:block}
+  .vel{display:grid;page-break-after:always;break-after:page}
+  .vel.k24{grid-template-columns:repeat(3,70mm);grid-auto-rows:37mm;padding:0}
+  .vel.k21{grid-template-columns:repeat(3,63.5mm);grid-auto-rows:38.1mm;column-gap:2.5mm;padding:15.1mm 7.2mm 0}
+  .vel.bon{display:block}.vel.bon .et{break-after:page;page-break-after:always}
+}
+</style>
+<style id="paginastijl">@page{size:A4;margin:0}</style>
+</head>
+<body>
+<main>
+<h1>🏷️ WISE-etiketten</h1>
+<p class="sub">Etiketten met een QR-code voor de rekken en dozen: artikelcode, naam en locatie. Scant iemand het etiket met 📷 in WISE, dan vindt WISE meteen het juiste artikel – ook als er geen barcode van de fabrikant op zit.</p>
+<div id="recht" class="sub" style="display:none">Dit scherm is voor het magazijn en de beheerders.</div>
+<div id="werk" style="display:none">
+<div class="chips" id="modi">
+  <button type="button" class="chip on" data-m="rek">🗄️ Per rek</button>
+  <button type="button" class="chip" data-m="zoek">🔍 Zoeken</button>
+  <button type="button" class="chip" data-m="zonder_barcode">▥ Op voorraad zonder barcode</button>
+</div>
+<div class="rij" id="m-rek"><select id="rek"><option value="">Kies een rek…</option></select><button type="button" class="knop" id="rekok">Tonen</button></div>
+<form class="rij" id="m-zoek" style="display:none"><input id="q" type="search" placeholder="Code of naam, bv. koelleiding" autocomplete="off"><button class="knop">Zoeken</button></form>
+<div class="rij" id="m-zonder_barcode" style="display:none"><select id="rekzb"><option value="">Alle rekken</option></select><button type="button" class="knop" id="zbok">Tonen</button></div>
+<div class="st" id="st"></div>
+<div id="kies" style="display:none;margin-bottom:6px"><button type="button" class="knop wit" id="alles">Alles aan</button> <button type="button" class="knop wit" id="niets">Alles uit</button></div>
+<div class="lijst" id="lijst"></div>
+<div class="vk">
+  <label>Papier<select id="formaat">
+    <option value="k24">A4-stickervel · 24 per vel (3 × 8, 70 × 37 mm)</option>
+    <option value="k21">A4-stickervel · 21 per vel (3 × 7, 63,5 × 38,1 mm)</option>
+    <option value="bon">Labelprinter · 1 etiket per keer</option>
+  </select></label>
+  <label>Begin op etiket nr. (al gebruikt vel)<input id="start" type="number" min="1" max="24" value="1" inputmode="numeric"></label>
+</div>
+<p class="sub" style="font-size:13.5px">Tip: print eerst één vel op gewoon papier en leg het op een stickervel tegen het licht. Zet in het printvenster de schaal op <b>100 %</b> (niet "passend maken") en de marges op <b>geen</b>.</p>
+<div class="voorbeeld" id="voorbeeld"></div>
+</div>
+</main>
+<div class="onder" id="onder" style="display:none"><div><span id="teller" class="sub" style="margin:0">0 etiketten gekozen</span><button type="button" class="knop" id="print">🖨️ Printen</button></div></div>
+<div id="druk"></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toast = t => { if (window.toast) window.toast(t); else $('st').textContent = t; };
+let modus = 'rek', art = [], gekozen = new Set();
+const loc = l => l ? String(l).toUpperCase() : '';
+function teken() {
+  $('kies').style.display = art.length ? 'block' : 'none';
+  $('lijst').innerHTML = art.map((a, i) => '<label><input type="checkbox" data-i="' + i + '"' + (gekozen.has(a.exact_id) ? ' checked' : '') + '><span><b>' + esc(a.omschrijving) + '</b><small>' + esc(a.code) + (a.barcode ? ' · ▥ heeft barcode' : '') + '</small></span><span class="loc">' + esc(loc(a.locatie) || '–') + '</span></label>').join('');
+  tel();
+}
+function tel() {
+  const n = gekozen.size;
+  $('teller').textContent = n + (n === 1 ? ' etiket gekozen' : ' etiketten gekozen');
+  $('print').disabled = !n;
+  const eerste = art.find(a => gekozen.has(a.exact_id)) || art[0];
+  if (eerste) etiket(eerste, $('formaat').value).then(h => { $('voorbeeld').innerHTML = h; }); else $('voorbeeld').innerHTML = '<span class="sub" style="color:#5b6472;margin:0">Kies hierboven artikels: hier zie je hoe het etiket eruitziet.</span>';
+}
+async function etiket(a, f) {
+  let qr = ''; try { qr = await window.wiseQrSvg('WISE-ART:' + a.code, 4); } catch (e) {}
+  return '<div class="et ' + f + '"><div class="qr">' + qr + '</div><div><div class="c">' + esc(a.code) + '</div><div class="o">' + esc(a.omschrijving) + '</div>' + (a.locatie ? '<div class="l">' + esc(loc(a.locatie)) + '</div>' : '') + '<div class="w">WISE · WOPA</div></div></div>';
+}
+async function haal(m, w) {
+  $('st').textContent = 'Laden…'; $('lijst').innerHTML = '';
+  try {
+    art = await WISE.rpc('swift_etiket_artikels', { p_modus: m, p_waarde: w || null }) || [];
+    gekozen = new Set(art.map(a => a.exact_id));
+    $('st').textContent = art.length ? art.length + (art.length === 1 ? ' artikel' : ' artikels') + (art.length >= 600 ? ' (maximum 600 – kies een rek om te verfijnen)' : '') + '. Vink uit wat je niet wil.' : 'Niets gevonden.';
+    teken();
+  } catch (e) { $('st').textContent = 'Laden lukte niet: ' + e.message; }
+}
+$('modi').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return; modus = b.dataset.m;
+  document.querySelectorAll('#modi .chip').forEach(x => x.classList.toggle('on', x === b));
+  ['rek', 'zoek', 'zonder_barcode'].forEach(m => { $('m-' + m).style.display = m === modus ? 'grid' : 'none'; });
+  art = []; gekozen.clear(); teken(); $('st').textContent = '';
+  if (modus === 'zoek') $('q').focus();
+});
+$('rekok').addEventListener('click', () => { if ($('rek').value) haal('rek', $('rek').value); });
+$('rek').addEventListener('change', () => { if ($('rek').value) haal('rek', $('rek').value); });
+$('m-zoek').addEventListener('submit', e => { e.preventDefault(); const q = $('q').value.trim(); if (q.length >= 2) haal('zoek', q); });
+$('zbok').addEventListener('click', () => haal('zonder_barcode', $('rekzb').value));
+$('lijst').addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; const a = art[+i]; if (e.target.checked) gekozen.add(a.exact_id); else gekozen.delete(a.exact_id); tel(); });
+$('alles').addEventListener('click', () => { art.forEach(a => gekozen.add(a.exact_id)); teken(); });
+$('niets').addEventListener('click', () => { gekozen.clear(); teken(); });
+$('formaat').addEventListener('change', () => { const f = $('formaat').value; $('start').max = f === 'k21' ? 21 : 24; $('start').disabled = f === 'bon'; tel(); });
+$('print').addEventListener('click', async () => {
+  const f = $('formaat').value, lijst = art.filter(a => gekozen.has(a.exact_id)); if (!lijst.length) return;
+  $('print').disabled = true; $('print').textContent = 'Klaarmaken…';
+  try {
+    await window.wiseQrSvg('x');
+    const per = f === 'k21' ? 21 : 24, leeg = f === 'bon' ? 0 : Math.max(0, Math.min(per - 1, (Number($('start').value) || 1) - 1));
+    const stukken = []; for (let i = 0; i < leeg; i++) stukken.push('<div></div>');
+    for (const a of lijst) stukken.push(await etiket(a, f));
+    let html = '';
+    if (f === 'bon') html = '<div class="vel bon">' + stukken.join('') + '</div>';
+    else for (let i = 0; i < stukken.length; i += per) html += '<div class="vel ' + f + '">' + stukken.slice(i, i + per).join('') + '</div>';
+    $('druk').innerHTML = html;
+    $('paginastijl').textContent = f === 'bon' ? '@page{size:72mm 40mm;margin:0}' : '@page{size:A4;margin:0}';
+    try { WISE.rpc('swift_etiket_geprint', { p_aantal: lijst.length, p_formaat: f }).catch(() => {}); } catch (e) {}
+    setTimeout(() => { window.print(); $('print').disabled = false; $('print').textContent = '🖨️ Printen'; }, 150);
+  } catch (e) { toast('Printen lukte niet: ' + e.message); $('print').disabled = false; $('print').textContent = '🖨️ Printen'; }
+});
+WISE.klaar().then(async ik => {
+  if (!(ik.mag_uitgeven || ik.mag_tellen || ik.mag_inleren || ik.is_beheerder)) { $('recht').style.display = 'block'; return; }
+  $('werk').style.display = 'block'; $('onder').style.display = 'block'; tel();
+  try { const r = await WISE.rpc('swift_etiket_rekken') || [];
+    const opt = r.map(x => '<option value="' + esc(x.rek) + '">' + esc(x.rek) + ' · ' + x.n + ' artikels</option>').join('');
+    $('rek').insertAdjacentHTML('beforeend', opt); $('rekzb').insertAdjacentHTML('beforeend', opt);
+  } catch (e) { $('st').textContent = 'Rekken laden lukte niet: ' + e.message; }
+}).catch(e => toast(e.message));
+}
+</script>
+<script src="nav.js?v=20261205a"></script>
+</body>
+</html>

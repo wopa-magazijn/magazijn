@@ -81,6 +81,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .busk{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:20px;cursor:pointer;opacity:.45}
 .busk.aan{opacity:1;background:var(--blauwbg,#e8ebf7);border-color:var(--blauw)}
 .vrijk{display:inline-block;font-size:12px;font-weight:800;padding:1px 7px;border-radius:99px;background:var(--roodbg);color:var(--roodink);margin-left:4px}
+.sterk{border:0;background:transparent;color:#d4a20a;font-size:20px;line-height:1;padding:2px 4px;min-width:34px;min-height:34px;cursor:pointer;vertical-align:middle}
+#fav h3{font-size:16px;margin:16px 0 6px;color:var(--mute)}#fav .res{gap:6px}
 .toch{margin-top:8px;width:100%;min-height:46px;border:1px dashed var(--acc);border-radius:12px;background:transparent;color:var(--ink);font-weight:700;cursor:pointer}
 #bijbalk{display:none;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--geelbg);color:var(--geelink);font-weight:700;font-size:15px}
 #bijbalk button{margin-left:8px;min-height:36px;border:0;border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer}
@@ -89,7 +91,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk b{font-size:18px}.qrb{display:flex;justify-content:center}.qrb svg{width:min(78vw,300px);height:min(78vw,300px)}.qrvk p{margin:0;font-size:15px;color:#5b6472}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 </style>
-<script src="auth.js?v=20261204n"></script>
+<script src="auth.js?v=20261205a"></script>
 </head>
 <body>
 <main>
@@ -111,6 +113,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 </form>
 <div class="status" id="st"></div>
 <div class="res" id="res"></div>
+<div id="fav"></div>
 
 <h2>Mijn bestelling <small id="tel">0 artikels</small></h2>
 <div id="lijst"></div>
@@ -222,7 +225,7 @@ function toon() {
   if (!laatste.length) { $('st').textContent = buiten.length ? 'Niets in jouw monteurprofiel voor "' + vraag + '".' : 'Niets gevonden voor "' + vraag + '". Probeer een ander woord, het merk of de code – of zet het er toch op, dan zoekt het magazijn het op.'; $('res').innerHTML = slot + toch; return; }
   const n = toonAlles ? laatste.length : Math.min(10, laatste.length);
   $('st').textContent = laatste.length + ' gevonden voor "' + vraag + '"' + (laatste.length > 10 ? ' – tip: zeg er het merk of vermogen bij' : '');
-  $('res').innerHTML = laatste.slice(0, n).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</div>' + (r.vz && window.wiseVz ? '<div>' + wiseVz(r.vz, r.verwacht) + '</div>' : '') + '</div><button class="plus" data-i="' + i + '">+ Toevoegen</button></div>').join('') +
+  $('res').innerHTML = laatste.slice(0, n).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + (r.exact_id ? '<button type="button" class="sterk" data-ster="' + esc(r.exact_id) + '" aria-label="Favoriet">' + (STER.has(r.exact_id) ? '★' : '☆') + '</button>' : '') + esc(r.code) + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</div>' + (r.vz && window.wiseVz ? '<div>' + wiseVz(r.vz, r.verwacht) + '</div>' : '') + '</div><button class="plus" data-i="' + i + '">+ Toevoegen</button></div>').join('') +
     (n < laatste.length ? '<button class="btn" id="meer" style="width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line)">Toon alle ' + laatste.length + '</button>' : '') + slot + toch;
 }
 let zoekNr = 0;
@@ -283,15 +286,55 @@ $('res').addEventListener('click', e => {
     if (al) al.aantal = Math.min(10000, Number(al.aantal) + 1); else mand.regels.push({ vrij: true, exact_id: null, code: '', omschrijving: t, aantal: 1 });
     bewaar(); tekenLijst(); toast('Toegevoegd als "niet in Exact": het magazijn zoekt het op.'); $('res').innerHTML = ''; $('st').textContent = ''; $('q').value = ''; return;
   }
+  const st = e.target.closest('button[data-ster]'); if (st) { zetSter(st.dataset.ster); return; }
   const b = e.target.closest('button[data-i]'); if (!b) return;
   const r = laatste[+b.dataset.i]; if (!r) return;
+  voegToe(r);
+});
+function voegToe(r) {
   const al = mand.regels.find(x => !x.vrij && x.code === r.code);
   if (al) al.aantal = Math.min(10000, Number(al.aantal) + 1); else mand.regels.push({ exact_id: r.exact_id || null, code: r.code, omschrijving: r.omschrijving, aantal: 1 });
   if (mand.regels.length > 100) { mand.regels.pop(); toast('Maximum 100 verschillende artikels per bestelling.'); return; }
   bewaar(); tekenLijst(); toast((al ? 'Eén extra: ' : 'Toegevoegd: ') + r.code);
   laadEh([r.exact_id]).then(() => { const x = mand.regels.find(y => !y.vrij && y.code === r.code); if (x) { const v = Number(x.aantal); rond(x); if (Number(x.aantal) !== v) { x.gevraagd = v; toast('Toegevoegd: ' + r.code + ' – ' + ehTekst(x, v)); } } bewaar(); tekenLijst(); });
   $('res').innerHTML = ''; $('st').textContent = ''; $('q').value = '';
+}
+// ---- 5/12: ⭐ favorieten (zelf aangeduid) + 🔁 vaak door jou besteld – staan klaar zolang je niets zoekt ----
+let FAV = { ster: [], vaak: [] }; const STER = new Set();
+function favZet(d) { FAV = { ster: d.ster || [], vaak: d.vaak || [] }; STER.clear(); FAV.ster.forEach(x => STER.add(x.exact_id)); tekenFav(); }
+async function laadFav() {
+  const ik = WISE.ik && WISE.ik(); if (!ik) return;
+  try { const c = JSON.parse(localStorage.getItem('wise_fav') || 'null'); if (c && c.uid === ik.id) favZet(c.d); } catch (e) {}
+  if (WISE.offline()) return;
+  try { const d = await WISE.rpc('swift_favorieten'); if (d && d.ok) { favZet(d); try { localStorage.setItem('wise_fav', JSON.stringify({ uid: ik.id, d })); } catch (e) {} } } catch (e) {}
+}
+function tekenFav() {
+  const el = $('fav'); if (!el) return;
+  if ($('res').innerHTML.trim() || (!FAV.ster.length && !FAV.vaak.length)) { el.innerHTML = ''; return; }
+  const kaart = (r, k, i) => '<div class="kaart"' + (r.mag === false ? ' style="opacity:.6"' : '') + '><div class="geen" style="display:flex;align-items:center;justify-content:center;font-size:24px">' + (k === 's' ? '⭐' : '🔁') + '</div><div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code"><button type="button" class="sterk" data-fster="' + esc(r.exact_id) + '" aria-label="Favoriet">' + (STER.has(r.exact_id) ? '★' : '☆') + '</button>' + esc(r.code) + (r.keer ? ' · ' + r.keer + '× besteld' : '') + '</div>' + (r.vz && window.wiseVz ? '<div>' + wiseVz(r.vz, r.verwacht) + '</div>' : '') + '</div>' +
+    (r.mag === false ? '<span class="code">🔒 buiten<br>profiel</span>' : '<button class="plus" data-f="' + k + i + '">+ Toevoegen</button>') + '</div>';
+  el.innerHTML = (FAV.ster.length ? '<h3>⭐ Jouw favorieten</h3><div class="res">' + FAV.ster.map((r, i) => kaart(r, 's', i)).join('') + '</div>' : '') +
+    (FAV.vaak.length ? '<h3>🔁 Vaak door jou besteld</h3><div class="res">' + FAV.vaak.map((r, i) => kaart(r, 'v', i)).join('') + '</div>' : '') +
+    (!FAV.ster.length ? '<p class="leeg" style="margin-top:8px">Tip: tik op ☆ naast een artikel om het bij je favorieten te zetten.</p>' : '');
+}
+async function zetSter(id) {
+  const aan = !STER.has(id);
+  if (WISE.offline()) { toast('Favorieten aanpassen lukt alleen met verbinding.'); return; }
+  try {
+    const d = await WISE.rpc('swift_favoriet_zet', { p_exact: id, p_aan: aan });
+    if (!d.ok) { toast(d.reden === 'te_veel' ? 'Maximum 50 favorieten.' : 'Lukte niet.'); return; }
+    toast(aan ? '⭐ Bij je favorieten gezet' : 'Uit je favorieten gehaald');
+    if (aan) STER.add(id); else STER.delete(id);
+    if ($('res').innerHTML.trim()) toon();
+    laadFav();
+  } catch (e) { toast('Lukte niet: ' + e.message); }
+}
+$('fav').addEventListener('click', e => {
+  const st = e.target.closest('button[data-fster]'); if (st) { zetSter(st.dataset.fster); return; }
+  const b = e.target.closest('button[data-f]'); if (!b) return;
+  const r = (b.dataset.f[0] === 's' ? FAV.ster : FAV.vaak)[+b.dataset.f.slice(1)]; if (r) voegToe(r);
 });
+new MutationObserver(tekenFav).observe($('res'), { childList: true });
 $('mic').addEventListener('click', () => {
   if (!window.wiseSpreek || !window.wiseSpreek({ knop: $('mic'),
     luister: () => { $('st').textContent = 'Ik luister… spreek nu.'; },
@@ -711,12 +754,12 @@ $('mijn').addEventListener('click', async e => {
 tekenLijst(); tekenChips();
 document.addEventListener('swift-ik', e => { const ik = e.detail; if (ik) $('recht').style.display = ik.mag_aanvragen ? 'none' : 'block'; });
 WISE.klaar().then(ik => { if (ik && mand.van && mand.van !== ik.id) { try { localStorage.removeItem('wise_bestel'); } catch (e) {} location.reload(); return; } // mandje van iemand anders op dit toestel
-  if (ik) $('recht').style.display = ik.mag_aanvragen ? 'none' : 'block'; laadInfo(); laadMijn(); tekenWacht(); }).catch(e => toast(e.message));
+  if (ik) $('recht').style.display = ik.mag_aanvragen ? 'none' : 'block'; laadInfo(); laadMijn(); tekenWacht(); laadFav(); }).catch(e => toast(e.message));
 // status van mijn bestellingen en het venster af en toe verversen (alleen als de pagina zichtbaar is)
 setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261204n"></script>
+<script src="nav.js?v=20261205a"></script>
 </body>
 </html>

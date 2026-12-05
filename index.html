@@ -87,7 +87,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px}
 @media (prefers-color-scheme: dark){.alrust{background:#1f2c14;color:#9ad46a}}
 .zkop{font-size:18px;margin:4px 0 8px;color:var(--mute,#5b6472)}
 </style>
-<script src="auth.js?v=20261204n"></script>
+<script src="auth.js?v=20261205a"></script>
 </head>
 <body>
 <main>
@@ -208,6 +208,7 @@ $('res').addEventListener('click', async e => {
 let scanCode = '';
 $('scan').addEventListener('click', async () => {
   const c = await window.wiseScan(); if (!c) return;
+  if (window.wiseLaatsteScanWise) { scanCode = ''; $('q').value = c; $('gel').textContent = '🏷️ WISE-etiket ' + c; zoek(c); return; }
   scanCode = c; $('q').value = c; lastFoto = null; $('gel').textContent = '▥ Barcode ' + c + ' – staat het artikel er niet bij? Zoek het op naam en kies het, dan onthoudt WISE deze barcode.';
   zoek(c);
 });
@@ -337,6 +338,6 @@ $('foto').addEventListener('change', async () => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
 })();
 </script>
-<script src="nav.js?v=20261204n"></script>
+<script src="nav.js?v=20261205a"></script>
 </body>
 </html>

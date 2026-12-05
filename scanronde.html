@@ -54,7 +54,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 #scanbox p{color:#fff;margin:0;text-align:center;font-size:16px}
 #scanbox button{min-height:52px;border:0;border-radius:12px;padding:0 24px;font-weight:700;font-size:17px}
 </style>
-<script src="auth.js?v=20261204n"></script>
+<script src="auth.js?v=20261205a"></script>
 </head>
 <body>
 <main>
@@ -206,6 +206,7 @@ $('scan').addEventListener('click', async () => {
         {
           if (navigator.vibrate) navigator.vibrate(80);
           await stopScan();
+          if (k.wise) { toast('Dit is een WISE-etiket (' + c + '). Scan hier de barcode van de fabrikant op de doos.'); return; }
           const al = rij.find(x => x.ean === c);
           if (al) { toast(c + ' heb je al gescand (' + al.code + ').'); return; }
           ean = c; $('ean').textContent = c; $('huidig').style.display = 'block'; $('q').value = '';
@@ -221,6 +222,6 @@ $('scan').addEventListener('click', async () => {
 tekenRij();
 }
 </script>
-<script src="nav.js?v=20261204n"></script>
+<script src="nav.js?v=20261205a"></script>
 </body>
 </html>

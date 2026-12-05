@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261204n"></script>
+<script src="auth.js?v=20261205a"></script>
 </head>
 <body>
 <main>
@@ -118,16 +118,19 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <button>Toevoegen</button>
 <p class="sub" style="margin:0">Standaard mag een nieuwe persoon alleen materiaal aanvragen. Extra rechten zet je daarna aan.</p></form></details>
 <details class="groep" id="uitgroep"><summary>🚀 Uitrol en uitnodigen (wie kan er al in?)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="uit"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="adoptgroep"><summary>📈 Wie gebruikt WISE al?<span class="n" id="adoptn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="adopt"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="tfgroep"><summary>🔐 Tweestapsverificatie (2FA)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="tf"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="rgroep"><summary>👥 Rechten per groep<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
 <p class="sub" style="margin:0 0 8px">Zet één recht in één keer aan of uit voor iedereen van een groep. Daarna kan je per persoon nog uitzonderingen maken.</p>
 <label class="keuze"><span>Groep</span><select id="rg-g"><option value="beheerders">👑 Beheerders</option><option value="magazijn">📦 Magazijn (mag uitgeven)</option><option value="techniekers">🔧 Techniekers</option><option value="bureau">🏢 Bureau (geen technieker, geen magazijn)</option><option value="iedereen">Iedereen (actief)</option></select></label>
 <label class="keuze"><span>Recht</span><select id="rg-r"></select></label>
 <div class="slnieuw" style="grid-template-columns:1fr 1fr"><button type="button" class="knop2" id="rg-aan">✅ Aan voor de groep</button><button type="button" class="knop2" id="rg-uit">⛔ Uit voor de groep</button></div></div></details>
+<details class="groep" id="nieuwsgroep"><summary>🆕 Wat is nieuw (bericht na een update)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="nws"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="mpgroep"><summary>🧰 Monteurprofielen (wat mag besteld worden)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="mp"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="mrgroep"><summary>📊 Maandrapport per technieker<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><label class="keuze"><span>Maand</span><select id="mr-m"></select></label><div id="mr"><p class="sub">Laden…</p></div></div></details>
 <h2 class="vak" id="v-magazijn">📦 Magazijn</h2>
 <details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="etgroep"><summary>🏷️ WISE-etiketten printen<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><p class="sub" style="margin:0">Etiketten met een QR-code voor de rekken: code, naam en locatie. Scannen met 📷 in WISE vindt het artikel meteen, ook als er geen barcode van de fabrikant op zit.</p><a class="knop2" href="etiketten.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none">🏷️ Etiketten kiezen en printen</a></div></details>
 <details class="groep" id="vzgroep"><summary>👀 Voorraadkleur voor techniekers<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="vz"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="sgroep"><summary>🛡️ Anti-speelvogel<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sv"><p class="sub">Laden…</p></div></details>
 <h2 class="vak" id="v-toestellen">📺 Toestellen en geluid</h2>
@@ -135,6 +138,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <details class="groep" id="geluidgroep"><summary>🔔 Belletjes op de tv<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="gel"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="pgroep"><summary>🖨️ Bonprinter<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="prt"><p class="sub">Laden…</p></div></details>
 <h2 class="vak" id="v-systeem">🧹 Systeem</h2>
+<details class="groep" id="meldgroep"><summary>💬 Meldingen en ideeën van gebruikers<span class="n" id="meldn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="meld"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="systeemgroep"><summary>🩺 Systeemstatus (wordt elke 5 min nagekeken)<span class="n" id="sysn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sys"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="schoongroep"><summary>🧹 Schone start (alles terug op 0)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="schoon"><p class="sub">Laden…</p></div></details>
 
@@ -597,6 +601,83 @@ async function laadSys() {
   } catch (e) { el.innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 laadSys();
+// 5/12: 💬 meldingen en ideeën (gemaakt via ❓ Uitleg → Iets melden, op elk scherm)
+let meldAlles = false;
+async function laadMeld() {
+  const el = document.getElementById('meld'); if (!el) return;
+  try {
+    const d = await WISE.rpc('swift_meldingen_lijst', { p_alles: meldAlles });
+    const n = document.getElementById('meldn'); if (n) { n.textContent = d.open; n.style.visibility = d.open ? 'visible' : 'hidden'; }
+    const S = { probleem: '⚠️', idee: '💡', vraag: '❓' }, ST = { nieuw: '🆕 Nieuw', bezig: '🔧 Bezig', klaar: '✅ Klaar', niet: 'ℹ️ Beantwoord' };
+    const tijd = t => new Intl.DateTimeFormat('nl-BE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Brussels' }).format(new Date(t));
+    el.innerHTML = '<p class="sub" style="margin:0">Iedereen kan via <b>❓ Uitleg → 💬 Iets melden</b> een probleem, idee of vraag sturen. Je krijgt een melding op je gsm (overdag). Zet je een antwoord of "Klaar", dan krijgt de melder dat ook te zien.</p>' +
+      (d.lijst.length ? d.lijst.map(m => '<div data-mid="' + m.id + '" style="border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px' + (m.status === 'nieuw' ? ';border-color:#e8590c' : '') + '">' +
+        '<div><b>' + (S[m.soort] || '') + ' ' + esc(m.naam || '?') + '</b> <span class="sub">· ' + esc(tijd(m.gemaakt)) + ' · ' + esc(ST[m.status] || m.status) + '</span></div>' +
+        '<div style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(m.tekst) + '</div>' +
+        '<div class="sub" style="margin:0;font-size:12.5px">scherm ' + esc(m.pagina || '?') + ' · ' + esc(m.toestel || '') + (m.versie ? ' · versie ' + esc(m.versie) : '') + (m.behandeld_door ? ' · door ' + esc(m.behandeld_door) : '') + '</div>' +
+        '<textarea class="mant" rows="2" placeholder="Antwoord (optioneel) – de melder ziet dit" style="font:inherit;font-size:15px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%">' + esc(m.antwoord || '') + '</textarea>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><button type="button" class="knop2" data-ms="bezig">🔧 Bezig</button><button type="button" class="knop2" data-ms="klaar">✅ Klaar</button><button type="button" class="knop2" data-ms="niet">ℹ️ Antwoord</button></div></div>').join('')
+        : '<p class="sub">Nog geen meldingen. 👍</p>') +
+      '<button type="button" class="knop2" id="meldalles">' + (meldAlles ? 'Alleen open en recente' : 'Ook oudere tonen') + '</button>';
+  } catch (e) { el.innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+document.getElementById('meld').addEventListener('click', async e => {
+  if (e.target.id === 'meldalles') { meldAlles = !meldAlles; laadMeld(); return; }
+  const b = e.target.closest('button[data-ms]'); if (!b) return;
+  const k = b.closest('[data-mid]'), a = k.querySelector('.mant').value.trim();
+  if (b.dataset.ms === 'niet' && !a) { alert('Schrijf eerst een antwoord.'); return; }
+  b.disabled = true;
+  try { const r = await WISE.rpc('swift_melding_zet', { p_id: Number(k.dataset.mid), p_status: b.dataset.ms, p_antwoord: a || null }); if (!r.ok) throw new Error(r.reden); laadMeld(); }
+  catch (er) { b.disabled = false; alert('Lukte niet: ' + er.message); }
+});
+laadMeld();
+// 5/12: 📈 wie gebruikt WISE al (aangemeld, meldingen aan, tweestaps, eerste en laatste bestelling)
+async function laadAdopt() {
+  const el = document.getElementById('adopt'); if (!el) return;
+  try {
+    const l = await WISE.rpc('swift_adoptie') || [];
+    const dag = t => t ? new Intl.DateTimeFormat('nl-BE', { day: 'numeric', month: 'numeric', timeZone: 'Europe/Brussels' }).format(new Date(t)) : '–';
+    const ROL = { technieker: '🔧 Techniekers', magazijn: '📦 Magazijn', beheer: '👑 Beheer' };
+    const tel = f => l.filter(f).length, tech = l.filter(x => x.rol === 'technieker');
+    const nAan = tel(x => x.laatst_aangemeld), n = document.getElementById('adoptn');
+    if (n) { n.textContent = nAan + '/' + l.length; n.style.visibility = 'visible'; }
+    const v = b => b ? '✅' : '·';
+    el.innerHTML = '<p class="sub" style="margin:0"><b>' + nAan + ' van ' + l.length + '</b> al aangemeld · <b>' + tel(x => x.meldingen) + '</b> met meldingen aan · <b>' + tech.filter(x => x.eerste_bestelling).length + ' van ' + tech.length + '</b> techniekers bestelden al via WISE.</p>' +
+      '<p class="sub" style="margin:0">Wie nog niet aangemeld is: stuur een uitnodiging via 🚀 Uitrol en uitnodigen. Wie nog telefonisch bestelt, zie je aan "laatste bestelling".</p>' +
+      ['technieker', 'magazijn', 'beheer'].map(r => { const g = l.filter(x => x.rol === r); if (!g.length) return '';
+        return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;color:var(--mute);font-size:12.5px"><th style="padding:6px 4px">' + ROL[r] + '</th><th title="Aangemeld">Aangemeld</th><th title="Pushmeldingen aan">🔔</th><th title="Tweestapsverificatie">🔐</th>' + (r === 'technieker' ? '<th>1e bestelling</th><th>Laatste</th><th title="Bestellingen laatste 30 dagen">30 d</th>' : '<th title="Acties laatste 30 dagen">Acties 30 d</th>') + '</tr></thead><tbody>' +
+          g.map(x => '<tr style="border-top:1px solid var(--line)"><td style="padding:6px 4px"><b>' + esc(x.naam) + '</b></td><td>' + (x.laatst_aangemeld ? dag(x.laatst_aangemeld) : (x.account ? 'nog niet' : '<span class="sub">geen account</span>')) + '</td><td>' + v(x.meldingen) + '</td><td>' + v(x.tweestaps) + '</td>' +
+            (r === 'technieker' ? '<td>' + dag(x.eerste_bestelling) + '</td><td>' + dag(x.laatste_bestelling) + '</td><td>' + (x.bestellingen_30d || '·') + '</td>' : '<td>' + (x.acties_30d || '·') + '</td>') + '</tr>').join('') + '</tbody></table></div>'; }).join('');
+  } catch (e) { el.innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+document.getElementById('adoptgroep').addEventListener('toggle', e => { if (e.target.open) laadAdopt(); });
+laadAdopt();
+// 5/12: 🆕 wat is nieuw – een kort bericht dat iedereen van de gekozen groep één keer ziet na het aanmelden
+async function laadNws() {
+  const el = document.getElementById('nws'); if (!el) return;
+  try {
+    const l = await WISE.rpc('swift_nieuws_beheer', { p_actie: 'lijst' }) || [];
+    const R = { technieker: '🔧', magazijn: '📦', beheer: '👑' };
+    el.innerHTML = '<p class="sub" style="margin:0">Na een update zien de gekozen groepen dit bericht één keer, de eerstvolgende keer dat ze WISE openen. Kort en concreet: wat is er nieuw en wat moeten ze doen?</p>' +
+      '<input id="nws-t" placeholder="Titel, bv. Nieuw: favorieten" maxlength="120" style="font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)">' +
+      '<textarea id="nws-x" rows="3" maxlength="1500" placeholder="Wat is er nieuw?" style="font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)"></textarea>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + Object.keys(R).map(r => '<label class="tg" style="flex:1"><span>' + R[r] + ' ' + r + '</span><input type="checkbox" class="nws-v" value="' + r + '" checked></label>').join('') + '</div>' +
+      '<button type="button" class="knop2" id="nws-ok">📣 Bericht plaatsen</button>' +
+      l.map(x => '<div style="border-top:1px solid var(--line);padding:8px 0' + (x.actief ? '' : ';opacity:.5') + '"><b>' + esc(x.titel) + '</b> <span class="sub">· ' + x.voor.map(r => R[r] || r).join(' ') + ' · ' + x.gezien + ' keer gezien' + (x.actief ? '' : ' · ingetrokken') + '</span><div style="white-space:pre-wrap;font-size:14.5px">' + esc(x.tekst) + '</div>' +
+        (x.actief ? '<button type="button" class="knop2" data-nweg="' + x.id + '" style="margin-top:4px">Intrekken</button>' : '') + '</div>').join('');
+  } catch (e) { el.innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+document.getElementById('nws').addEventListener('click', async e => {
+  if (e.target.id === 'nws-ok') {
+    const v = [...document.querySelectorAll('.nws-v:checked')].map(x => x.value);
+    const r = await WISE.rpc('swift_nieuws_beheer', { p_actie: 'nieuw', p_titel: document.getElementById('nws-t').value, p_tekst: document.getElementById('nws-x').value, p_voor: v });
+    if (!r.ok) { alert('Vul een titel en tekst in en kies minstens één groep.'); return; } laadNws(); return;
+  }
+  const w = e.target.closest('button[data-nweg]'); if (!w) return;
+  if (!confirm('Dit bericht intrekken? Wie het nog niet zag, krijgt het dan niet meer.')) return;
+  await WISE.rpc('swift_nieuws_beheer', { p_actie: 'weg', p_id: Number(w.dataset.nweg) }); laadNws();
+});
+document.getElementById('nieuwsgroep').addEventListener('toggle', e => { if (e.target.open) laadNws(); });
 // 4/12: beheer.html#<groep> opent meteen die groep (vanuit 🧭 of de WISE-hulp)
 if (location.hash && /^#[a-z-]+$/.test(location.hash)) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { if (el.tagName === 'DETAILS') { el.open = true; el.dispatchEvent(new Event('toggle')); } el.scrollIntoView({ block: 'start' }); } }, 600);
 // 4/12: tweestapsverificatie – overzicht, verplicht aan/uit, terugzetten bij een verloren gsm
@@ -792,6 +873,6 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261204n"></script>
+<script src="nav.js?v=20261205a"></script>
 </body>
 </html>

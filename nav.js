@@ -4,7 +4,7 @@
   try { k = new URLSearchParams(location.search).get('k') || localStorage.getItem('wopa_k') || ''; } catch (e) {}
   const q = k ? '?k=' + encodeURIComponent(k) : '';
   const hier = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const items = [['index.html', '🏠', 'Start'], ['bestellen.html', '🛒', 'Bestellen'], ['aanvragen.html', '📥', 'Klaarzetten'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['koppelen.html', '🔗', 'Foto koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['exact.html', '🛠️', 'Exact'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['ontvangen.html', '📦', 'Ontvangen'], ['inkoop.html', '🛍️', 'Inkoop'], ['beheer.html', '👥', 'Beheer']];
+  const items = [['index.html', '🏠', 'Start'], ['bestellen.html', '🛒', 'Bestellen'], ['aanvragen.html', '📥', 'Klaarzetten'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['etiketten.html', '🏷️', 'Etiketten'], ['koppelen.html', '🔗', 'Foto koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['exact.html', '🛠️', 'Exact'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['ontvangen.html', '📦', 'Ontvangen'], ['inkoop.html', '🛍️', 'Inkoop'], ['beheer.html', '👥', 'Beheer']];
   const st = document.createElement('style');
   st.textContent = '#swnav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;padding:6px 8px;background:#2a347c;color:#fff;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
     '#swnav b{font-size:15px;letter-spacing:.5px;margin-right:auto;padding-left:4px;white-space:nowrap;flex:0 0 auto}#swnav b span{color:#93c03f}' +
@@ -93,6 +93,14 @@ window.wiseKiesCode = function (r, v, geldig, st) {
     .filter(x => x.c && geldig(x.c, x.f))
     .filter(x => RETAIL.test(x.f) || (x.f === 'itf' ? /^[0-9]{14}$/.test(x.c) : x.c.length >= 6));
   if (!lijst.length) { st.vorige = ''; st.aantal = 0; return { msg: 'Zet de barcode in het vak – rechtop of liggend, allebei goed' }; }
+  // 5/12: WISE-etiket (QR "WISE-ART:<artikelcode>") gaat voor: dat is altijd het juiste artikel. Geeft de artikelcode terug, met wise: true.
+  const wa = lijst.find(x => /^WISE-ART:/i.test(x.c));
+  if (wa) {
+    const c = wa.c.slice(9).trim();
+    if (c === st.vorige) st.aantal = (st.aantal || 0) + 1; else { st.vorige = c; st.aantal = 1; }
+    if (st.aantal >= 2) return { code: c, wise: true, msg: '🏷️ WISE-etiket: ' + c };
+    return { msg: '🏷️ WISE-etiket: ' + c + ' – even stil houden…' };
+  }
   const winkel = lijst.filter(x => RETAIL.test(x.f));
   const kand = winkel.length ? winkel : lijst;
   const W = v.videoWidth || 1, H = v.videoHeight || 1;
@@ -151,7 +159,7 @@ window.wiseScan = function () {
     const st = {};
     const kijk = async () => {
       if (weg) return;
-      try { const k = window.wiseKiesCode(await det.detect(v), v, geldig, st); msg.textContent = k.msg || msg.textContent; if (k.code) { if (navigator.vibrate) navigator.vibrate(80); return stop(k.code); } } catch (e) {}
+      try { const k = window.wiseKiesCode(await det.detect(v), v, geldig, st); msg.textContent = k.msg || msg.textContent; if (k.code) { if (navigator.vibrate) navigator.vibrate(80); window.wiseLaatsteScanWise = !!k.wise; return stop(k.code); } } catch (e) {}
       lus = setTimeout(kijk, 200);
     };
     kijk();
@@ -415,7 +423,7 @@ window.wiseMeldingen = async function (pId, naam) {
   const RECHT = { 'bestellen.html': ik => ik.mag_aanvragen, 'aanvragen.html': ik => ik.mag_uitgeven, 'beheer.html': ik => ik.is_beheerder,
     'uitgifte.html': ik => ik.mag_uitgeven, 'telling.html': ik => ik.mag_tellen, 'teboeken.html': ik => ik.mag_uitgeven || ik.mag_afboeken,
     'ronde.html': ik => ik.mag_inleren || ik.is_beheerder, 'scanronde.html': ik => ik.mag_inleren || ik.is_beheerder, 'koppelen.html': ik => ik.mag_inleren || ik.is_beheerder,
-    'documenten.html': ik => ik.is_beheerder || ik.mag_afboeken || ik.mag_uitgeven, 'werklijst.html': ik => ik.is_beheerder || ik.mag_inleren, 'inkoop.html': ik => ik.mag_inkoop || ik.mag_verzoek, 'ontvangen.html': ik => ik.mag_ontvangen, 'exact.html': ik => ik.mag_afboeken || ik.is_beheerder };
+    'documenten.html': ik => ik.is_beheerder || ik.mag_afboeken || ik.mag_uitgeven, 'werklijst.html': ik => ik.is_beheerder || ik.mag_inleren, 'inkoop.html': ik => ik.mag_inkoop || ik.mag_verzoek, 'ontvangen.html': ik => ik.mag_ontvangen, 'exact.html': ik => ik.mag_afboeken || ik.is_beheerder, 'etiketten.html': ik => ik.mag_uitgeven || ik.mag_tellen || ik.mag_inleren || ik.is_beheerder };
   // Knoppen waarvoor je geen recht hebt: verbergen (niet grijs laten staan). Uitgeschakelde knoppen zijn grijs, nooit gekleurd.
   const rst = document.createElement('style');
   rst.textContent = 'html[data-afboeken=nee] #rlijst button[data-g],html[data-afboeken=nee] #codeknop,html[data-afboeken=nee] .alleen-afboeken{display:none!important}' +
@@ -476,11 +484,11 @@ window.wiseMeldingen = async function (pId, naam) {
   }
   const MEER_GROEP = [
     ['Bestellingen & uitgifte', ['bestellen.html', 'aanvragen.html', 'uitgifte.html', 'ontvangen.html']],
-    ['Voorraad', ['telling.html', 'scanronde.html', 'ronde.html', 'koppelen.html']],
+    ['Voorraad', ['telling.html', 'scanronde.html', 'etiketten.html', 'ronde.html', 'koppelen.html']],
     ['Inkoop & Exact', ['inkoop.html', 'teboeken.html', 'exact.html', 'documenten.html']],
     ['Opvolging, beheer & app', ['werklijst.html', 'beheer.html']]
   ];
-  const MEER_UITLEG = { 'bestellen.html': 'materiaal vragen', 'aanvragen.html': 'bestellingen klaarleggen', 'uitgifte.html': 'bon aan de toog', 'ontvangen.html': 'levering binnen', 'telling.html': 'voorraad tellen', 'scanronde.html': 'barcodes scannen', 'ronde.html': "foto's nemen", 'koppelen.html': 'fotoronde → artikel', 'inkoop.html': 'bijbestellen', 'teboeken.html': 'nog in Exact zetten', 'exact.html': 'gegevens uit Exact', 'documenten.html': 'facturen & lijsten', 'werklijst.html': 'taken & goedkeuren', 'beheer.html': 'mensen & rechten' };
+  const MEER_UITLEG = { 'bestellen.html': 'materiaal vragen', 'aanvragen.html': 'bestellingen klaarleggen', 'uitgifte.html': 'bon aan de toog', 'ontvangen.html': 'levering binnen', 'telling.html': 'voorraad tellen', 'scanronde.html': 'barcodes scannen', 'etiketten.html': 'QR-etiketten printen', 'ronde.html': "foto's nemen", 'koppelen.html': 'fotoronde → artikel', 'inkoop.html': 'bijbestellen', 'teboeken.html': 'nog in Exact zetten', 'exact.html': 'gegevens uit Exact', 'documenten.html': 'facturen & lijsten', 'werklijst.html': 'taken & goedkeuren', 'beheer.html': 'mensen & rechten' };
   function toonMeer() {
     const fav = (leesFav() || standaardFav(ikC || {}));
     const lijst = [...n_.querySelectorAll('a[data-f]')].filter(a => a.dataset.toegelaten === '1' && a.dataset.f !== 'index.html');
@@ -821,6 +829,7 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
     'teboeken.html': ['📋 Te boeken in Exact', 'Hier staat alles wat nog in Exact Online moet: uitgiftes, retours, tellingen en ontvangsten.', 'Tik 📋 Kopieer, boek het in Exact en tik daarna ✓ zodat de bonnen op slot gaan.', 'WISE past Exact zelf nooit aan: dat doe jij.'],
     'inkoop.html': ['🛒 Inkoop', 'Bestelverzoeken van het magazijn (het digitale gele briefje), en – als lage voorraad aanstaat – wat onder het minimum zit.', 'Maak een inkoopbon, druk hem af of kopieer hem naar Exact.'],
     'exact.html': ['🔗 Exact verbeteren', 'Alles wat WISE beter weet dan Exact, als takenlijst: locaties, barcodes, leveranciers, kostprijzen, TODO-artikels, dubbels en nieuwe artikels.', 'Pas het zelf aan in Exact en vink het af. WISE schrijft zelf niets in Exact.', 'Staat een artikel nog niet in Exact? Tik 🆕 Nieuw artikel via foto of bon: WISE leest de bon en stelt code, omschrijving, groep, prijs en leverancier voor. Jij maakt het aan in Exact; het voorstel verdwijnt vanzelf.'],
+    'etiketten.html': ['🏷️ WISE-etiketten', 'Kies een rek, zoek artikels of neem de artikels op voorraad zonder barcode.', 'Vink aan wat je wil, kies A4-stickervel of bonprinter en druk op Printen.', 'Kleef het etiket aan het rek of op de doos. Wie het scant met 📷 in WISE, vindt meteen het juiste artikel.'],
     'documenten.html': ['📄 Documenten', 'Factuur, leverbon of artikellijst van een leverancier? Laad ze op of trek een foto.', 'Ze komen in de juiste map en WISE leest ze \'s nachts in om artikels beter te herkennen.', 'Iets dat nog niet in Exact staat? Tik 🆕 Voorstel nieuw artikel: het komt bij Exact voorstellen.'],
     'werklijst.html': ['📝 Werklijst', 'Wat nog nagekeken moet worden: categorieën, productfoto\'s en andere voorstellen.', 'Open een groep, haal het vinkje weg bij wat niet klopt en bevestig. In Exact verandert niets.'],
     'ronde.html': ['🧠 Fotoronde', 'Loop door het magazijn en trek foto\'s van etiketten, zoveel je wil (ook zonder netwerk).', 'Daarna tik je per foto het juiste artikel aan.'],
@@ -845,9 +854,13 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
   // 3/12: uitleg volgens de rol (een technieker ziet geen voorraad of locatie)
   const TECH = { 'index.html': ['🔍 Artikel zoeken', 'Typ een stukje van de naam of de code, spreek in met 🎤 of scan de barcode.', 'Je ziet de naam, de code en, als die er is, een foto. Hoeveel er in het magazijn ligt, zie je als technieker niet: daar zorgt het magazijn voor.', 'Iets nodig? Tik bovenaan op 🛒 Bestellen.'] };
   const tekst = () => { const ik = window.WISE && window.WISE.ik && window.WISE.ik(); const tech = ik && ik.is_technieker && !ik.mag_uitgeven && !ik.is_beheerder; return (tech && TECH[p]) || h; };
-  const vul = () => { const t = tekst(); pan.innerHTML = '<div role="dialog" aria-label="Hulp"><h3>' + t[0] + '</h3><ul>' + t.slice(1).map(x => '<li>' + x.replace(/[<>&]/g, '') + '</li>').join('') + '</ul><button type="button">Begrepen</button></div>'; };
+  const vul = () => { const t = tekst(); pan.innerHTML = '<div role="dialog" aria-label="Hulp"><h3>' + t[0] + '</h3><ul>' + t.slice(1).map(x => '<li>' + x.replace(/[<>&]/g, '') + '</li>').join('') + '</ul><button type="button">Begrepen</button>' +
+    (window.WISE ? '<button type="button" class="swmeldk" style="background:transparent;color:inherit;border:1px solid rgba(127,127,127,.35)">💬 Iets melden of een idee geven</button>' : '') + '</div>'; };
   vul();
-  pan.addEventListener('click', e => { if (e.target === pan || e.target.tagName === 'BUTTON') pan.style.display = 'none'; });
+  pan.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('.swmeldk')) { pan.style.display = 'none'; if (window.wiseMeld) window.wiseMeld(); return; }
+    if (e.target === pan || e.target.tagName === 'BUTTON') pan.style.display = 'none';
+  });
   b.addEventListener('click', () => { vul(); pan.style.display = 'flex'; });
   // net onder de WISE-balk, rechts; staat er rechts al iets op die hoogte, dan iets lager
   const plaats = () => {
@@ -1022,7 +1035,7 @@ window.wiseEh = (function () {
     technieker: ['Staat mijn bestelling al klaar?', 'Hoe bestel ik kabel per meter?', 'Wat betekent 🚚 besteld?', 'Hoe bestel ik zonder bereik?']
   };
   const TIPS = { map: f => (TIPSR[rol()] || TIPSR.technieker).map(f) };
-  const GROEPEN = ['klaargroep', 'v-mensen', 'uitgroep', 'tfgroep', 'rgroep', 'mpgroep', 'mrgroep', 'instgroep', 'vzgroep', 'sgroep', 'tgroep', 'geluidgroep', 'pgroep', 'schoongroep', 'v-magazijn', 'v-toestellen', 'v-systeem'];
+  const GROEPEN = ['klaargroep', 'v-mensen', 'uitgroep', 'tfgroep', 'rgroep', 'mpgroep', 'mrgroep', 'instgroep', 'vzgroep', 'sgroep', 'tgroep', 'geluidgroep', 'pgroep', 'schoongroep', 'meldgroep', 'adoptgroep', 'nieuwsgroep', 'etgroep', 'systeemgroep', 'v-magazijn', 'v-toestellen', 'v-systeem'];
   function teken() {
     log.innerHTML = (gesprek.length ? '' : '<div class="m hulp">Dag! Ik ken WISE en kijk mee naar de stand van vandaag. Vraag gerust iets, of tik op een voorbeeld. ' + (rol() === 'beheer' ? 'Ik verander zelf niets: een voorstel voer je zelf uit met ✓.' : 'Ik verander zelf niets.') + '</div><div class="tips">' + TIPS.map(t => '<button type="button" data-tip="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>') +
       gesprek.map((g, i) => '<div class="m ' + (g.rol === 'ik' ? 'ik' : g.fout ? 'hulp mf' : 'hulp') + '">' + esc(g.tekst) +
@@ -1138,4 +1151,83 @@ window.wiseEh = (function () {
   addEventListener('online', () => setTimeout(stuur, 1500));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') stuur(); });
   setInterval(() => { if (lees().some(x => !x.fout)) stuur(); }, 60000);
+})();
+
+// 5/12: 💬 Iets melden – vanuit elk scherm (❓ Uitleg → Iets melden). Gaat naar de beheerders (lijst in Beheer), met het scherm, het toestel en de versie erbij.
+window.wiseMeld = function (open) {
+  if (!window.WISE) return;
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pagina = (location.pathname.split('/').pop() || 'index.html');
+  const versie = (() => { const s = [...document.scripts].map(x => x.src).find(x => /nav\.js\?v=/.test(x)); return s ? s.split('v=')[1] : ''; })();
+  const toestel = (() => { const u = navigator.userAgent; const os = /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'ander';
+    const br = /Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : /Firefox\//.test(u) ? 'Firefox' : 'browser';
+    return os + ' · ' + br + ' · ' + innerWidth + '×' + innerHeight + (matchMedia('(display-mode: standalone)').matches ? ' · app' : ''); })();
+  if (!document.getElementById('swmeld-stijl')) {
+    const st = document.createElement('style'); st.id = 'swmeld-stijl';
+    st.textContent = '#swmeld{position:fixed;inset:0;z-index:76;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
+      '#swmeld>div{background:light-dark(#fff,#1a1e26);color:light-dark(#14181f,#eef1f5);border-radius:16px;max-width:480px;width:100%;padding:16px;box-sizing:border-box;max-height:90vh;overflow:auto}' +
+      '#swmeld h3{margin:0 0 4px;color:light-dark(#2a347c,#c9d0ff);font-size:20px}#swmeld p{margin:0 0 10px;font-size:14.5px;opacity:.85}' +
+      '#swmeld .srt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}#swmeld .srt button{min-height:46px;border:1px solid rgba(127,127,127,.35);border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:700;font-size:15px;cursor:pointer}' +
+      '#swmeld .srt button.aan{background:#2a347c;color:#fff;border-color:#2a347c}' +
+      '#swmeld textarea{width:100%;box-sizing:border-box;min-height:110px;border:1px solid rgba(127,127,127,.45);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:transparent;color:inherit}' +
+      '#swmeld .knop{margin-top:8px;width:100%;min-height:50px;border:0;border-radius:12px;background:#2a347c;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}#swmeld .knop.lc{background:transparent;color:inherit;font-weight:600}' +
+      '#swmeld .mm{border-top:1px solid rgba(127,127,127,.3);margin-top:12px;padding-top:8px;font-size:14.5px}#swmeld .mm div{padding:6px 0;border-bottom:1px solid rgba(127,127,127,.15)}#swmeld .mm small{opacity:.75}#swmeld .mm .ant{display:block;margin-top:3px;padding:6px 8px;border-radius:8px;background:light-dark(#eef7e6,#1f2a18)}' +
+      '#swmeld .ctx{font-size:12.5px;opacity:.7;margin-top:6px}';
+    document.head.appendChild(st);
+  }
+  const d = document.createElement('div'); d.id = 'swmeld';
+  let soort = 'probleem';
+  d.innerHTML = '<div role="dialog" aria-label="Iets melden"><h3>💬 Iets melden</h3><p>Loopt er iets mis, mis je iets of heb je een idee? Schrijf het hier. De beheerders krijgen het meteen te zien.</p>' +
+    '<div class="srt"><button type="button" data-s="probleem" class="aan">⚠️ Probleem</button><button type="button" data-s="idee">💡 Idee</button><button type="button" data-s="vraag">❓ Vraag</button></div>' +
+    '<textarea maxlength="2000" placeholder="Wat gebeurde er? Wat wou je doen?"></textarea>' +
+    '<div class="ctx">Gaat mee: scherm <b>' + esc(pagina) + '</b> · ' + esc(toestel) + (versie ? ' · versie ' + esc(versie) : '') + '</div>' +
+    '<button type="button" class="knop stuur">Versturen</button><button type="button" class="knop lc sluit">Sluiten</button><div class="mm"></div></div>';
+  document.body.appendChild(d);
+  const ta = d.querySelector('textarea'), mm = d.querySelector('.mm');
+  const ST = { nieuw: '🆕 nieuw', bezig: '🔧 wordt bekeken', klaar: '✅ afgehandeld', niet: 'ℹ️ beantwoord' };
+  const lijst = async () => {
+    try { const l = await WISE.rpc('swift_meldingen_mijn'); if (!l || !l.length) { mm.innerHTML = ''; return; }
+      mm.innerHTML = '<b>Jouw meldingen</b>' + l.slice(0, 8).map(m => '<div><small>' + new Date(m.gemaakt).toLocaleDateString('nl-BE', { day: 'numeric', month: 'numeric' }) + ' · ' + (ST[m.status] || esc(m.status)) + '</small><br>' + esc(m.tekst.length > 140 ? m.tekst.slice(0, 140) + '…' : m.tekst) +
+        (m.antwoord ? '<span class="ant">↪ ' + esc(m.antwoord) + '</span>' : '') + '</div>').join('');
+    } catch (e) {}
+  };
+  lijst();
+  d.addEventListener('click', async e => {
+    if (e.target === d || e.target.closest('.sluit')) { d.remove(); return; }
+    const s = e.target.closest('button[data-s]'); if (s) { soort = s.dataset.s; d.querySelectorAll('.srt button').forEach(b => b.classList.toggle('aan', b === s)); ta.placeholder = soort === 'idee' ? 'Wat zou je handig vinden?' : soort === 'vraag' ? 'Wat wil je weten?' : 'Wat gebeurde er? Wat wou je doen?'; return; }
+    const k = e.target.closest('.stuur'); if (!k) return;
+    const t = ta.value.trim(); if (t.length < 3) { ta.focus(); return; }
+    k.disabled = true; k.textContent = 'Versturen…';
+    try {
+      const r = await WISE.rpc('swift_melding_maak', { p_soort: soort, p_tekst: t, p_pagina: pagina, p_toestel: toestel, p_versie: versie });
+      if (!r || !r.ok) throw new Error(r && r.reden === 'te_veel' ? 'Je stuurde vandaag al veel meldingen. Probeer morgen opnieuw of bel het magazijn.' : 'Versturen lukte niet.');
+      ta.value = ''; k.textContent = '✅ Verstuurd – bedankt!'; setTimeout(() => { k.disabled = false; k.textContent = 'Versturen'; }, 2500); lijst();
+    } catch (er) { k.disabled = false; k.textContent = 'Versturen'; alert(WISE.netFout && WISE.netFout(er) ? 'Geen verbinding. Probeer opnieuw als je terug verbinding hebt.' : er.message); }
+  });
+  setTimeout(() => ta.focus(), 60);
+};
+if (location.hash === '#mijnmeldingen' && window.WISE) { const go = () => setTimeout(() => window.wiseMeld(), 400); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); }
+// 5/12: 🆕 Wat is nieuw – na een update ziet iedereen het bericht voor zijn groep één keer (beheer zet het in Beheer → 🆕 Wat is nieuw).
+(function () {
+  if (!window.WISE || /tv\.html|printstation\.html|kastje/.test(location.pathname)) return;
+  let gedaan = false;
+  const toon = async () => {
+    if (gedaan) return; gedaan = true;
+    try { if (sessionStorage.getItem('wise_nieuws_t') && Date.now() - Number(sessionStorage.getItem('wise_nieuws_t')) < 30 * 60e3) return; } catch (e) {}
+    if (WISE.offline && WISE.offline()) return;
+    let l; try { l = await WISE.rpc('swift_nieuws_open'); } catch (e) { return; }
+    try { sessionStorage.setItem('wise_nieuws_t', String(Date.now())); } catch (e) {}
+    if (!l || !l.length) return;
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const d = document.createElement('div'); d.id = 'swnieuws';
+    d.style.cssText = 'position:fixed;inset:0;z-index:78;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:14px;font-family:"Hanken Grotesk",system-ui,sans-serif';
+    d.innerHTML = '<div role="dialog" aria-label="Wat is nieuw" style="background:light-dark(#fff,#1a1e26);color:light-dark(#14181f,#eef1f5);border-radius:18px;max-width:460px;width:100%;max-height:85vh;overflow:auto;padding:18px;box-sizing:border-box">' +
+      '<div style="font-size:13px;font-weight:800;letter-spacing:1.5px;color:#93c03f">WISE · NIEUW</div>' +
+      l.map(x => '<h3 style="margin:8px 0 4px;font-size:19px;color:light-dark(#2a347c,#c9d0ff)">🆕 ' + esc(x.titel) + '</h3><div style="white-space:pre-wrap;font-size:15.5px;line-height:1.45">' + esc(x.tekst) + '</div>').join('') +
+      '<button type="button" style="margin-top:14px;width:100%;min-height:50px;border:0;border-radius:12px;background:#2a347c;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer">Begrepen 👍</button></div>';
+    d.querySelector('button').onclick = () => { d.remove(); WISE.rpc('swift_nieuws_gezien', { p_ids: l.map(x => x.id) }).catch(() => {}); };
+    document.body.appendChild(d);
+  };
+  document.addEventListener('swift-ik', e => { if (e.detail && e.detail.id) setTimeout(toon, 1200); });
+  WISE.klaar().then(ik => { if (ik && ik.id) setTimeout(toon, 1200); }).catch(() => {});
 })();
