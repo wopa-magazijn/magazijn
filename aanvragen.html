@@ -99,9 +99,10 @@ details.a>summary::-webkit-details-marker{display:none}
   #bon .qr{display:flex;flex-direction:column;align-items:center;margin-top:3mm;font-size:9px}#bon .qr svg{width:26mm;height:26mm}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
+.vrijw .vrijzoek{display:block;width:100%;margin:8px 0 4px;min-height:46px;font-weight:800;background:#2a347c;color:#fff;border-color:#2a347c}.vrijw small{display:block;opacity:.8}.vrijkop{margin:0 0 6px;font-size:15px}
 </style>
-<script src="auth.js?v=20261205c"></script>
-<script src="bon.js?v=20261205c"></script>
+<script src="auth.js?v=20261205d"></script>
+<script src="bon.js?v=20261205d"></script>
 </head>
 <body>
 <main>
@@ -228,7 +229,7 @@ function kaart(a) {
     const uitleg = [RUITLEG[r.status], r.opmerking].filter(Boolean).join(': ') + (r.nalevering && !/nalevering/i.test(r.opmerking || '') ? ' → nalevering' : '');
     return '<div class="r ' + (r.status === 'klaar' ? 'klaar' : '') + '" data-id="' + r.id + '"><div class="t"><div class="aa">' + aantal + '×</div><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + (r.vrij ? '' : esc(r.code)) + (r.bus ? '<span class="bus">🚐 voor de bus</span>' : '') + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r)) + (window.wiseEh.verdacht(ehVan(r), r.aantal) ? '<br>⚠️ Dat is veel – klopt het? Vraag het eventueel na bij ' + esc(a.technieker) + '.' : '') + '</div>' : '') + (r.locatie ? '<div class="loc">📍 ' + esc(r.locatie) + (r.exact_id ? ' <button type="button" class="locin locw" data-loc="1" aria-label="Locatie wijzigen">✎</button>' : '') + '</div>' : (!r.vrij && r.exact_id ? '<button type="button" class="locin" data-loc="1">📍 Geen locatie – ingeven</button>' : '')) +
       (r.voorraad != null ? '<div class="vr">Exact: <b>' + esc(getal(r.voorraad)) + '</b>' + (r.voorraad_op ? ' (stand ' + esc(wanneer(r.voorraad_op)) + ')' : '') + (Number(r.in_wise) > 0 ? ' · al weg in WISE: ' + esc(getal(r.in_wise)) + ' → <b>± ' + esc(getal(Number(r.voorraad) - Number(r.in_wise))) + '</b>' : '') + '</div>' : '') +
-      (r.vrij ? '<div class="vrijw">⚠️ Niet in Exact – zo ingegeven door de technieker. Zoek het juiste artikel en voeg het toe met ➕, en zet deze regel op "Ander" of "Niet".</div>' : '') +
+      (r.vrij ? '<div class="vrijw">⚠️ Niet in Exact – zo ingegeven door de technieker.' + (r.status === 'alternatief' || r.status === 'geweigerd' ? '' : knoppenAan ? '<button type="button" class="knop vrijzoek" data-vrijzoek="' + r.id + '">🔎 Zoek het juiste artikel</button><small>Kies het, en WISE zet het in de plaats van deze regel.</small>' : '<br><small>Tik eerst <b>▶ Ik zet deze klaar</b>; daarna kan je hier het juiste artikel zoeken.</small>') + '</div>' : '') +
       (r.door_magazijn ? '<div class="ro">➕ ' + esc(r.opmerking || 'toegevoegd door het magazijn') + (knoppenAan ? ' <button type="button" class="knop" data-weg="' + r.id + '" style="min-height:34px;margin-left:6px">✕ Weg</button>' : '') + '</div>' : uitleg ? '<div class="ro">' + esc(uitleg) + '</div>' : '') + '</div></div>' +
       (knoppenAan && !r.door_magazijn ? '<div class="kn"' + (r.vrij ? ' style="grid-template-columns:repeat(3,minmax(0,1fr))"' : '') + '>' + KNOPPEN.filter(([s]) => !r.vrij || !['klaar', 'deels'].includes(s)).map(([s, t]) => '<button type="button" data-s="' + s + '" class="' + (r.status === s ? 'aan' : '') + '">' + t + '</button>').join('') + '</div>' : '') + '</div>';
   }).join('');
@@ -531,6 +532,15 @@ $('lijst').addEventListener('click', async e => {
       }
       drukBon(a); return;
     }
+    // 5/12: vrije regel → meteen zoeken met de tekst van de technieker; het gekozen artikel komt in de plaats
+    if (b.dataset.vrijzoek) {
+      const r = (a.regels || []).find(x => x.id === +b.dataset.vrijzoek); if (!r) return;
+      const box = document.querySelector('.extra[data-extra="' + nr + '"]'); if (!box) return;
+      box.innerHTML = '<div class="vrijkop">🔎 Juiste artikel voor: <b>' + esc(getal(r.aantal)) + '× ' + esc(r.omschrijving) + '</b></div><form><input placeholder="Zoek het artikel" enterkeyhint="search"><button type="submit" class="knop">🔎</button></form><div class="res"></div><button type="button" class="knop" data-x="weg">Sluiten</button>';
+      box._vervang = r; const inp = box.querySelector('input'); inp.value = String(r.omschrijving || '').replace(/^\s*\d+\s*[x×]?\s*/i, '').slice(0, 60);
+      box.scrollIntoView({ block: 'center', behavior: 'smooth' }); inp.focus();
+      box.querySelector('form').requestSubmit(); return;
+    }
     // extra artikel
     if (b.dataset.x === 'toon') {
       const box = b.closest('.extra');
@@ -540,12 +550,19 @@ $('lijst').addEventListener('click', async e => {
     if (b.dataset.x === 'weg') { teken.moet = true; teken(); return; }
     if (b.dataset.pick != null) {
       const box = b.closest('.extra'), r = box._res[+b.dataset.pick]; if (!r) return;
-      const v = await vraag('Hoeveel?', r.code + ' – ' + r.omschrijving, '1', 'getal'); if (v == null) return;
+      const vv = box._vervang;
+      const v = await vraag('Hoeveel?', r.code + ' – ' + r.omschrijving + (vv ? '\nDe technieker vroeg: ' + getal(vv.aantal) + '× ' + vv.omschrijving : ''), vv ? String(vv.aantal) : '1', 'getal'); if (v == null) return;
       const n = Number(String(v).replace(',', '.')); if (!(n > 0 && n <= 10000)) { toast('Geef een geldig aantal.'); return; }
-      const opm = await vraag('Waarom toegevoegd?', 'Mag leeg.', '', 'tekst', ['In de plaats van een artikel dat er niet is', 'Extra, hoort erbij']); if (opm == null) return;
+      let opm;
+      if (vv) opm = 'in de plaats van "' + String(vv.omschrijving || '').slice(0, 80) + '"';
+      else { opm = await vraag('Waarom toegevoegd?', 'Mag leeg.', '', 'tekst', ['In de plaats van een artikel dat er niet is', 'Extra, hoort erbij']); if (opm == null) return; }
       b.disabled = true;
       const d = await metOvername('swift_aanvraag_regel_extra', { p_nr: nr, p_exact_id: r.exact_id || null, p_code: r.code, p_omschrijving: r.omschrijving, p_aantal: n, p_opmerking: (typeof opm === 'object' ? opm.t : opm) || null }, a);
-      if (d && !d.ok) fout(d); else if (d) toast('Toegevoegd aan #' + nr + '.');
+      if (d && !d.ok) fout(d);
+      else if (d) {
+        if (vv) { const d2 = await metOvername('swift_aanvraag_regel', { p_id: vv.id, p_status: 'alternatief', p_aantal_klaar: null, p_opmerking: r.code + ' ' + r.omschrijving, p_nalevering: null }, a); if (d2 && !d2.ok) fout(d2); }
+        toast(vv ? '✓ ' + r.code + ' staat in de plaats van "' + vv.omschrijving + '".' : 'Toegevoegd aan #' + nr + '.');
+      }
       teken.moet = true; return laad(true);
     }
   } catch (err) { toast('Lukte niet: ' + err.message); b.disabled = false; }
@@ -604,6 +621,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261205c"></script>
+<script src="nav.js?v=20261205d"></script>
 </body>
 </html>
