@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vrije bakken – WISE by WOPA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a347c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="auth.js?v=20261205g"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!--
+  5/12: 🧺 Vrije bakken. Het magazijn boekt materiaal uit op een bak (gewone uitgiftebon, komt op Te boeken → in Exact uit de voorraad).
+  Techniekers nemen vrij uit de bak, zonder registreren. Iedereen kan "bijna leeg" melden → melding naar de uitgevers. 0 n8n.
+-->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--blauw:#2a347c;--groen:#93c03f;--ok:#079455;--let:light-dark(#fff4e5,#3a2a12);--letr:light-dark(#b54708,#f5b86b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:26px;margin:6px 0 4px;color:var(--blauw)}
+.sub{color:var(--mute);font-size:15px;margin:0 0 12px}
+input,button{font:inherit;font-size:16px}
+.bak{border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px;background:var(--bg)}
+.bak.leeg{border-color:#f79009;box-shadow:0 0 0 2px color-mix(in srgb,#f79009 35%,transparent)}
+.bak.uit{opacity:.55}
+.bak h2{margin:0;font-size:20px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bak .pl{color:var(--mute);font-size:14.5px}
+.badge{display:inline-block;font-size:13px;font-weight:800;border-radius:99px;padding:2px 10px;background:var(--let);color:var(--letr)}
+.inh{margin:10px 0;display:grid;gap:4px}
+.inh div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding:4px 0;font-size:15px}
+.inh small{color:var(--mute)}
+.inh .leeg{color:var(--mute);border:0}
+.kn{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.knop{min-height:48px;border:0;border-radius:12px;background:var(--blauw);color:#fff;font-weight:800;padding:0 16px;cursor:pointer}
+.knop.oranje{background:#f79009;color:#14181f}.knop.groen{background:var(--ok)}
+.knop.wit{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:700}
+.form{border:1px dashed var(--line);border-radius:14px;padding:12px;margin:0 0 12px;display:grid;gap:8px}
+.form label{display:grid;gap:2px;font-size:14px;font-weight:700;color:var(--mute)}
+.form input{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+.form .ck{display:flex;align-items:center;gap:8px;color:var(--ink)}.form .ck input{width:22px;height:22px;min-height:0}
+.leeg{color:var(--mute);text-align:center;padding:20px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14181f;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:90;display:none;max-width:90vw}
+</style>
+</head>
+<body>
+<main>
+<h1>🧺 Vrije bakken</h1>
+<p class="sub" id="uitleg">Wat in een vrije bak ligt, mag je zo nemen. Knip af wat je nodig hebt; je hoeft niets in te geven. Bijna leeg? Tik <b>🙋 Bijna leeg</b>, dan vult het magazijn bij.</p>
+<div id="team" hidden><button type="button" class="knop wit" id="nieuwb" style="margin:0 0 12px">➕ Nieuwe bak</button><div id="nieuw"></div></div>
+<div id="lijst"><p class="leeg">Laden…</p></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const g = n => { const v = Number(n); return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100).replace('.', ','); };
+const dag = t => t ? new Date(t).toLocaleDateString('nl-BE', { day: 'numeric', month: 'numeric' }) + ' ' + new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }) : '';
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3200); }
+let D = { bakken: [], team: false }, bewerk = null;
+function form(b) {
+  return '<div class="form" data-form="' + (b ? b.id : '') + '"><b>' + (b ? '✎ ' + esc(b.naam) : '➕ Nieuwe bak') + '</b>' +
+    '<label>Naam<input data-f="naam" maxlength="40" value="' + esc(b ? b.naam : '') + '" placeholder="bv. Bak 1 – kabels"></label>' +
+    '<label>Waar staat hij?<input data-f="plaats" maxlength="80" value="' + esc(b ? b.plaats || '' : '') + '" placeholder="bv. naast de toog"></label>' +
+    '<label>Op wie boeken in Exact? (mag leeg)<input data-f="exact_klant" maxlength="80" value="' + esc(b ? b.exact_klant || '' : '') + '" placeholder="bv. WOPA magazijn verbruik"></label>' +
+    (b ? '<label class="ck"><input type="checkbox" data-f="actief"' + (b.actief ? ' checked' : '') + '> In gebruik</label>' : '') +
+    '<div class="kn"><button type="button" class="knop groen" data-a="bewaar">Bewaren</button><button type="button" class="knop wit" data-a="sluit">Annuleren</button></div></div>';
+}
+function teken() {
+  $('team').hidden = !D.team;
+  $('uitleg').innerHTML = D.team ? 'Boek materiaal uit op een bak met <b>➕ Uitboeken</b>: het komt als gewone bon op <b>Te boeken</b> en gaat zo in Exact uit de voorraad. Uit de bak nemen de techniekers vrij. Bijna leeg? Dan krijg jij een melding.'
+    : 'Wat in een vrije bak ligt, mag je zo nemen. Knip af wat je nodig hebt; je hoeft niets in te geven. Bijna leeg? Tik <b>🙋 Bijna leeg</b>, dan vult het magazijn bij.';
+  if (!D.bakken.length) { $('lijst').innerHTML = '<p class="leeg">' + (D.team ? 'Nog geen bakken. Tik ➕ Nieuwe bak.' : 'Er zijn nog geen vrije bakken.') + '</p>'; return; }
+  $('lijst').innerHTML = D.bakken.map(b => bewerk === b.id ? form(b) : '<div class="bak' + (b.bijna_leeg ? ' leeg' : '') + (b.actief ? '' : ' uit') + '" data-id="' + b.id + '"><h2>🧺 ' + esc(b.naam) + (b.bijna_leeg ? ' <span class="badge">🙋 bijna leeg</span>' : '') + (b.actief ? '' : ' <span class="badge">niet in gebruik</span>') + '</h2>' +
+    '<div class="pl">' + [b.plaats ? '📍 ' + esc(b.plaats) : '', b.laatst_gevuld ? 'laatst gevuld ' + esc(dag(b.laatst_gevuld)) : 'nog niet gevuld', D.team && b.exact_klant ? 'Exact: ' + esc(b.exact_klant) : ''].filter(Boolean).join(' · ') + '</div>' +
+    (b.bijna_leeg ? '<div class="pl">🙋 ' + esc(b.bijna_leeg_door || '') + ' · ' + esc(dag(b.bijna_leeg_sinds)) + (b.bijna_leeg_tekst ? ' – "' + esc(b.bijna_leeg_tekst) + '"' : '') + '</div>' : '') +
+    '<div class="inh">' + (b.inhoud.length ? b.inhoud.map(x => '<div><span>' + esc(x.omschrijving) + '<br><small>' + esc(x.code) + '</small></span><small>' + (D.team ? esc(g(x.aantal)) + '× in 90 dagen' : '') + '<br>laatst ' + esc(dag(x.laatst)) + '</small></div>').join('') : '<div class="leeg">Nog niets in geboekt.</div>') + '</div>' +
+    '<div class="kn">' + (b.actief && !b.bijna_leeg ? '<button type="button" class="knop oranje" data-a="leeg">🙋 Bijna leeg</button>' : '') +
+    (D.team && b.actief ? '<button type="button" class="knop" data-a="uit">➕ Uitboeken in deze bak</button>' + (b.inhoud.length ? '<button type="button" class="knop wit" data-a="vul">🔁 Bijvullen</button>' : '') + (b.bijna_leeg ? '<button type="button" class="knop groen" data-a="gevuld">✓ Terug gevuld</button>' : '') : '') +
+    (D.team ? '<button type="button" class="knop wit" data-a="bewerk">✎</button>' : '') + '</div></div>').join('');
+}
+async function laad() {
+  try { D = await WISE.rpc('swift_bakken') || D; teken(); } catch (e) { $('lijst').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+async function bewaarForm(f) {
+  const v = k => { const i = f.querySelector('[data-f=' + k + ']'); return !i ? null : i.type === 'checkbox' ? i.checked : i.value; };
+  const id = f.dataset.form ? Number(f.dataset.form) : null;
+  const d = await WISE.rpc('swift_bak_zet', { p_id: id, p_naam: v('naam'), p_plaats: v('plaats'), p_exact_klant: v('exact_klant'), p_actief: id ? v('actief') : true });
+  if (!d || !d.ok) { toast({ naam: 'Geef de bak een naam.', bestaat: 'Die naam bestaat al.', geen_recht: 'Alleen het magazijn kan bakken beheren.' }[d && d.reden] || 'Lukte niet.'); return; }
+  bewerk = null; $('nieuw').innerHTML = ''; toast('Bewaard.'); laad();
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'nieuwb') { $('nieuw').innerHTML = form(null); $('nieuw').querySelector('input').focus(); return; }
+  const f = b.closest('.form');
+  if (f) { if (b.dataset.a === 'sluit') { bewerk = null; $('nieuw').innerHTML = ''; teken(); } else if (b.dataset.a === 'bewaar') { b.disabled = true; try { await bewaarForm(f); } finally { b.disabled = false; } } return; }
+  const k = b.closest('.bak'); if (!k) return; const bak = D.bakken.find(x => x.id === +k.dataset.id); if (!bak) return;
+  const a = b.dataset.a;
+  if (a === 'bewerk') { bewerk = bak.id; teken(); return; }
+  if (a === 'leeg') {
+    const t = prompt('Wat is (bijna) op? Mag leeg.', ''); if (t === null) return;
+    b.disabled = true; const d = await WISE.rpc('swift_bak_melding', { p_bak_id: bak.id, p_leeg: true, p_tekst: t });
+    toast(d && d.ok ? (d.al ? 'Was al gemeld – het magazijn weet het.' : '🙋 Gemeld. Het magazijn krijgt een melding.') : 'Lukte niet.'); laad(); return;
+  }
+  if (a === 'gevuld') { const d = await WISE.rpc('swift_bak_melding', { p_bak_id: bak.id, p_leeg: false }); toast(d && d.ok ? '✓ Melding weg.' : 'Lukte niet.'); laad(); return; }
+  if (a === 'uit' || a === 'vul') {
+    const vul = a === 'vul' ? bak.inhoud.map(x => ({ exact_id: x.exact_id, code: x.code, omschrijving: x.omschrijving, aantal: Math.max(1, Math.round(Number(x.aantal) / Math.max(1, Number(x.keer)))) })) : [];
+    try { sessionStorage.setItem('wise_bak', JSON.stringify({ id: bak.id, naam: bak.naam, vul })); } catch (er) {}
+    location.href = 'uitgifte.html?bak=' + bak.id; return;
+  }
+});
+WISE.klaar().then(laad).catch(e => toast(e.message));
+}
+</script>
+<script src="nav.js?v=20261205g"></script>
+</body>
+</html>

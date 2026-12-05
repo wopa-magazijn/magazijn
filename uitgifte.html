@@ -98,13 +98,13 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
   #bon .voet{text-align:center;font-size:9px;margin-top:4mm;border-top:1px solid #000;padding-top:1.5mm}
 }
 </style>
-<script src="auth.js?v=20261205f"></script>
-<script src="bon.js?v=20261205f"></script>
+<script src="auth.js?v=20261205g"></script>
+<script src="bon.js?v=20261205g"></script>
 </head>
 <body>
 <main>
 <div class="kop"><b>WISE</b><span id="kopnaam">BY WOPA · UITGIFTE</span></div>
-<div class="modus" id="modus"><a href="uitgifte.html" id="m-uit">📤 Uitgifte</a><a href="uitgifte.html?retour=1" id="m-ret">↩️ Retour</a></div>
+<div class="modus" id="modus"><a href="uitgifte.html" id="m-uit">📤 Uitgifte</a><a href="uitgifte.html?retour=1" id="m-ret">↩️ Retour</a><a href="bakken.html" id="m-bak">🧺 Vrije bak</a></div>
 <p class="sub" id="uitleg">Zoek of scan de artikels, druk een bon af en boek die daarna in Exact op de technieker.</p>
 
 <div class="rij">
@@ -160,9 +160,18 @@ async function post(path, body) {
   return r.json();
 }
 // 3/12: retour (technieker brengt materiaal terug) – zelfde scherm, andere bon
-const RET = new URLSearchParams(location.search).has('retour'), SOORT = RET ? 'retour' : 'uitgifte', LS = RET ? 'wopa_retour' : 'wopa_uitgifte';
+const RET = new URLSearchParams(location.search).has('retour'), SOORT = RET ? 'retour' : 'uitgifte';
+// 5/12: 🧺 uitboeken op een vrije bak (uitgifte.html?bak=ID): zelfde scherm, bon op naam van de bak
+const BAKID = RET ? null : Number(new URLSearchParams(location.search).get('bak')) || null;
+let BAK = null; try { BAK = BAKID ? JSON.parse(sessionStorage.getItem('wise_bak') || 'null') : null; } catch (e) {} if (BAK && BAK.id !== BAKID) BAK = null; if (BAKID && !BAK) BAK = { id: BAKID, naam: 'bak ' + BAKID, vul: [] };
+const LS = RET ? 'wopa_retour' : BAK ? 'wopa_bak_' + BAK.id : 'wopa_uitgifte';
 const DRUKTEKST = RET ? '↩️ Retour bewaren en bon afdrukken' : '🧾 Bewaren en bon afdrukken';
-$(RET ? 'm-ret' : 'm-uit').classList.add('aan');
+$(RET ? 'm-ret' : BAK ? 'm-bak' : 'm-uit').classList.add('aan');
+if (BAK) {
+  document.title = 'Vrije bak – WISE by WOPA'; $('kopnaam').textContent = 'BY WOPA · VRIJE BAK';
+  $('uitleg').innerHTML = 'Je boekt uit in <b>🧺 ' + esc(BAK.naam) + '</b>. Het komt als gewone bon op <b>Te boeken</b> en gaat zo in Exact uit de voorraad. Daarna nemen de techniekers er vrij uit.';
+  document.querySelector('.rij').style.display = 'none';
+}
 if (RET) {
   document.title = 'Retour – WISE by WOPA'; $('kopnaam').textContent = 'BY WOPA · RETOUR';
   $('uitleg').textContent = 'Een technieker brengt materiaal terug. Scan of zoek de artikels, druk de retourbon af en zet ze daarna in Exact terug op voorraad.';
@@ -173,6 +182,7 @@ if (RET) {
 const bewaar = () => { try { localStorage.setItem(LS, JSON.stringify({ tech: $('tech').value, proj: $('proj').value, regels })); localStorage.setItem('wopa_who', $('who').value); } catch (e) {} };
 let regels = [];
 try { const d = JSON.parse(localStorage.getItem(LS) || '{}'); regels = d.regels || []; $('tech').value = d.tech || ''; $('proj').value = d.proj || ''; } catch (e) {}
+if (BAK) { $('tech').value = '🧺 ' + BAK.naam; $('proj').value = 'Vrije bak'; if (!regels.length && (BAK.vul || []).length) regels = BAK.vul.slice(); }
 ['tech', 'proj', 'who'].forEach(id => $(id).addEventListener('change', bewaar));
 
 function tekenLijst() {
@@ -357,16 +367,19 @@ $('druk').addEventListener('click', async () => {
   $('druk').disabled = true; $('druk').textContent = 'Bewaren…';
   try {
     const arg = { p_soort: SOORT, p_technieker: $('tech').value, p_project: $('proj').value, p_regels: regels };
-    let d = await WISE.rpc('swift_uitgifte_bewaar', arg);
+    const opslaan = x => BAK ? WISE.rpc('swift_bak_uitboeken', { p_bak_id: BAK.id, p_regels: regels, p_toch: !!x.p_toch }) : WISE.rpc('swift_uitgifte_bewaar', x);
+    let d = await opslaan(arg);
     // 3/12: zelfde artikels en aantallen al bewaard in het laatste uur? Eerst vragen.
     if (d && d.reden === 'dubbel') {
       if (!confirm((RET ? 'Deze retour' : 'Deze uitgifte') + ' is al bewaard als bon #' + d.nr + ' (zelfde artikels en aantallen).\n\nToch nog eens bewaren als nieuwe bon?\n\nKies Annuleren als je bon #' + d.nr + ' gewoon opnieuw wil afdrukken (onderaan bij de recente bonnen).')) { toast('Niet opnieuw bewaard. Bon #' + d.nr + ' blijft de enige.'); return; }
-      d = await WISE.rpc('swift_uitgifte_bewaar', Object.assign({ p_toch: true }, arg));
+      d = await opslaan(Object.assign({ p_toch: true }, arg));
     }
+    if (d && d.reden === 'geen_bak') throw new Error('die bak bestaat niet (meer)');
     if (!d || !d.ok) throw new Error('niet bewaard');
     maakBon({ soort: SOORT, nr: d.nr, tijd: d.tijd, technieker: $('tech').value, project: $('proj').value, door: d.door, regels: regels.slice() });
     WISEBON.druk();
     regels = []; $('proj').value = ''; bewaar(); tekenLijst();
+    if (BAK) { try { localStorage.removeItem(LS); sessionStorage.removeItem('wise_bak'); } catch (e) {} toast('🧺 Bon #' + d.nr + ' bewaard voor ' + BAK.naam + '. Boek hem in Exact (Te boeken).'); setTimeout(() => { location.href = 'bakken.html'; }, 2500); } else
     toast(RET ? 'Retourbon #' + d.nr + ' bewaard. Zet de artikels nu terug op voorraad in Exact.' : 'Bon #' + d.nr + ' bewaard. Boek hem nu in Exact.');
     if (bonnen.length) laadBonnen();
   } catch (e) { toast('Bewaren lukte niet: ' + e.message + '. De lijst blijft staan.'); }
@@ -450,6 +463,6 @@ $('res').addEventListener('click', e => {
 
 }
 </script>
-<script src="nav.js?v=20261205f"></script>
+<script src="nav.js?v=20261205g"></script>
 </body>
 </html>
