@@ -1365,7 +1365,7 @@ window.wiseRadio = async function () {
     if (b || !ik || !ik.mag_uitgeven) return;
     const kop = document.querySelector('.kop'); if (!kop) return;
     const st = document.createElement('style');
-    st.textContent = '.swradio-b{margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swradio-b span{opacity:.75}.swradio-b.aan{border-color:#93c03f;background:light-dark(#eef7e6,#1f2a18)}';
+    st.textContent = '.swradio-b{margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kop .swradio-b b,.swradio-b b{font-size:15px;color:inherit;font-weight:800;letter-spacing:0}.kop .swradio-b span,.swradio-b span{opacity:.75;font-size:13.5px;color:inherit;font-weight:600;letter-spacing:0}.swradio-b.aan{border-color:#93c03f;background:light-dark(#eef7e6,#1f2a18)}';
     document.head.appendChild(st);
     b = document.createElement('button'); b.type = 'button'; b.className = 'swradio-b'; b.setAttribute('aria-label', 'Radio in het magazijn'); b.textContent = '📻 Radio';
     b.onclick = () => window.wiseRadio();
