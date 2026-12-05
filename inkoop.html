@@ -87,8 +87,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261205l"></script>
-<script src="bon.js?v=20261205l"></script>
+<script src="auth.js?v=20261205m"></script>
+<script src="bon.js?v=20261205m"></script>
 </head>
 <body>
 <main>
@@ -357,29 +357,51 @@ function drukAf(b, levs, nr, wanneer, door) {
 // ---------- 5/12: bestelbon van een leverancier inlezen (pdf, foto, Excel, Word) -> regels op de inkoopbon. Meteen, 0 n8n. ----------
 const laadScript = src => new Promise((ok, nok) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => nok(new Error('kon hulpprogramma niet laden')); document.head.appendChild(s); });
 const naarB64 = f => new Promise((ok, nok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => nok(r.error); r.readAsDataURL(f); });
+// 5/12: de AI-koppeling in de databank verdraagt geen grote bestanden (> ±120 kB). Daarom: tekst uit pdf/Excel/Word halen op het toestel,
+// en foto's (of gescande pdf-pagina's) sterk verkleinen tot een scherpe zwart-wit-JPEG van max. ±100 kB.
+const MAXB64 = 110000, MAXTXT = 90000;
+function canvasNaarJpeg(src, w0, h0) {
+  for (const px of [1600, 1400, 1200, 1000, 850]) for (const q of [0.7, 0.55, 0.42]) {
+    const s = Math.min(1, px / Math.max(w0, h0)), cv = document.createElement('canvas'); cv.width = Math.round(w0 * s); cv.height = Math.round(h0 * s);
+    const c = cv.getContext('2d'); c.filter = 'grayscale(1) contrast(1.25)'; c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(src, 0, 0, cv.width, cv.height);
+    const d = cv.toDataURL('image/jpeg', q).split(',')[1]; if (d.length <= MAXB64) return d;
+  }
+  throw new Error('De foto is te groot of te druk. Neem de foto dichter bij de bon, of gebruik de pdf.');
+}
+async function pdfLaden() {
+  if (!window.pdfjsLib) { await laadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; }
+  return pdfjsLib;
+}
 async function bestandNaarInhoud(f) {
   const n = f.name.toLowerCase();
-  if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/.test(n)) {   // foto van gsm: verkleinen (max 2200 px, JPEG) zodat ook 12+ MB foto's lukken
+  if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/.test(n)) {
     const img = await new Promise((ok, nok) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => ok(im); im.onerror = () => nok(new Error('Deze foto kan je toestel niet openen. Probeer een schermafbeelding of pdf.')); im.src = u; });
-    const s = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
-    cv.width = Math.round(img.naturalWidth * s); cv.height = Math.round(img.naturalHeight * s); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-    return { p_data: cv.toDataURL('image/jpeg', 0.85).split(',')[1], p_mime: 'image/jpeg', p_tekst: null };
+    return { p_data: canvasNaarJpeg(img, img.naturalWidth, img.naturalHeight), p_mime: 'image/jpeg', p_tekst: null };
   }
   if (/\.pdf$/.test(n)) {
-    if (f.size > 10 * 1024 * 1024) throw new Error('Pdf is groter dan 10 MB.');
-    return { p_data: await naarB64(f), p_mime: 'application/pdf', p_tekst: null };
+    const lib = await pdfLaden(), pdf = await lib.getDocument({ data: await f.arrayBuffer() }).promise; let t = '';
+    for (let i = 1; i <= Math.min(pdf.numPages, 15); i++) {
+      const pg = await pdf.getPage(i), tc = await pg.getTextContent(); let y = null, lijn = [];
+      tc.items.forEach(it => { const yy = Math.round(it.transform[5]); if (y !== null && Math.abs(yy - y) > 3) { t += lijn.join(' ') + '\n'; lijn = []; } y = yy; if (it.str.trim()) lijn.push(it.str.trim()); });
+      t += lijn.join(' ') + '\n--- pagina ' + i + ' ---\n';
+    }
+    if (t.replace(/[\s\-pagina\d]/g, '').length > 80) return { p_data: null, p_mime: null, p_tekst: t.slice(0, MAXTXT) };
+    const pg = await pdf.getPage(1), vp = pg.getViewport({ scale: 2 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;   // gescande pdf: eerste pagina als foto
+    await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    toast('Gescande pdf: alleen de eerste pagina wordt gelezen.');
+    return { p_data: canvasNaarJpeg(cv, cv.width, cv.height), p_mime: 'image/jpeg', p_tekst: null };
   }
   if (/\.(xlsx|xls|xlsm|csv)$/.test(n)) {
     if (!window.XLSX) await laadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
     const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-    return { p_data: null, p_mime: null, p_tekst: wb.SheetNames.slice(0, 5).map(s => '### ' + s + '\n' + XLSX.utils.sheet_to_csv(wb.Sheets[s], { FS: ' | ' })).join('\n\n').slice(0, 290000) };
+    return { p_data: null, p_mime: null, p_tekst: wb.SheetNames.slice(0, 5).map(s => '### ' + s + '\n' + XLSX.utils.sheet_to_csv(wb.Sheets[s], { FS: ' | ', blankrows: false })).join('\n\n').replace(/( \| )+\n/g, '\n').slice(0, MAXTXT) };
   }
   if (/\.docx$/.test(n)) {
     if (!window.mammoth) await laadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js');
     const r = await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() });
-    return { p_data: null, p_mime: null, p_tekst: String(r.value || '').slice(0, 290000) };
+    return { p_data: null, p_mime: null, p_tekst: String(r.value || '').slice(0, MAXTXT) };
   }
-  if (/\.txt$/.test(n)) return { p_data: null, p_mime: null, p_tekst: (await f.text()).slice(0, 290000) };
+  if (/\.txt$/.test(n)) return { p_data: null, p_mime: null, p_tekst: (await f.text()).slice(0, MAXTXT) };
   if (/\.doc$/.test(n)) throw new Error('Oud Word-bestand (.doc): sla het op als .docx of pdf.');
   throw new Error('Dit soort bestand ken ik niet. Gebruik pdf, foto, Excel of Word (.docx).');
 }
@@ -394,7 +416,7 @@ $('bbonf').addEventListener('change', async () => {
     const s = await WISE.rpc('swift_bestelbon_lees', Object.assign(inh, { p_naam: f.name }));
     if (!s || !s.ok) throw new Error({ geen_recht: 'Je hebt geen recht Inkoopbon.', te_veel: 'Te veel bonnen op korte tijd. Wacht even.', te_groot: 'Bestand is te groot.', leeg: 'Het bestand is leeg.', geen_sleutel: 'De AI is nog niet gekoppeld.' }[s && s.reden] || 'Inlezen lukte niet.');
     let d = null, t0 = Date.now();
-    while (Date.now() - t0 < 160000) {
+    while (Date.now() - t0 < 100000) {
       await new Promise(r => setTimeout(r, 1500));
       $('st').textContent = '📄 ' + f.name + ' wordt gelezen… ' + Math.round((Date.now() - t0) / 1000) + ' s';
       d = await WISE.rpc('swift_bestelbon_antwoord', { p_id: s.id }); if (d && d.klaar) break;
@@ -419,7 +441,7 @@ $('bbonf').addEventListener('change', async () => {
     bewaar(); teken();
     $('st').textContent = '📄 ' + L.length + ' regel(s) van de bestelbon: ' + gk + ' meteen herkend via de leverancierscode' + (L.length - gk - nv ? ' · ⚠️ ' + (L.length - gk - nv) + ' met twijfel: kies het juiste artikel' : '') + (nv ? ' · ❌ ' + nv + ' niet gevonden in Exact' : '') + '.';
     dubbelCheck(false);
-  } catch (e) { $('st').textContent = ''; toast('📄 ' + e.message); }
+  } catch (e) { $('st').innerHTML = '<span class="warn">📄 Niet gelukt: ' + esc(e.message) + '</span>'; toast('📄 ' + e.message); }
   finally { bezig = false; $('bbon').disabled = false; $('zet').disabled = false; }
 });
 // ---------- 5/12: alarm bij dubbele inkoop (zelfde artikel bij dezelfde leverancier in de laatste 2 dagen) ----------
@@ -571,6 +593,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261205l"></script>
+<script src="nav.js?v=20261205m"></script>
 </body>
 </html>
