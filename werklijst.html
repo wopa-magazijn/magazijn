@@ -37,8 +37,9 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;backgrou
 .btn.acc{background:var(--acc);color:#fff}
 .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
 .btn:disabled{opacity:.5}
-.item{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:start}
+.item{display:grid;grid-template-columns:28px 52px minmax(0,1fr);gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:start}
 .item:last-child{border-bottom:0}
+.item .wt{width:52px;height:52px;border-radius:10px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--mute);font-size:20px}.item .wt img{width:100%;height:100%;object-fit:contain}
 .item input{width:22px;height:22px;margin-top:3px;accent-color:var(--acc)}
 .item .o{font-weight:600;line-height:1.3}
 .item .c{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
@@ -52,7 +53,7 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;backgrou
 .leeg{color:var(--mute);font-size:15px}
 a{color:inherit}
 .nieuwrij{display:flex;flex-wrap:wrap;gap:8px;width:100%}.nieuwrij .btn{flex:1 1 260px}.of{width:100%;font-size:13px;color:var(--mute)}</style>
-<script src="auth.js?v=20261206i"></script>
+<script src="auth.js?v=20261206j"></script>
 </head>
 <body>
 <main>
@@ -119,7 +120,7 @@ function teken() {
   const hoofden = d.alle.filter(c => !c.pad.includes('›')).map(c => '<option value="' + c.id + '">Onder ' + esc(c.pad) + '</option>').join('');
   $('cats').innerHTML = d.categorie.length ? d.categorie.map((g, gi) => {
     const nieuw = g.categorie_id == null;
-    const items = g.items.map(i => '<label class="item"><input type="checkbox" data-id="' + i.id + '"' + ((nieuw ? !!g.nieuw : i.zekerheid !== 'laag') ? ' checked' : '') + '><span><span class="o">' + esc(i.omschrijving) + '</span>' + (i.zekerheid !== 'hoog' ? '<span class="z ' + esc(i.zekerheid) + '">' + esc(i.zekerheid) + '</span>' : '') + '<br><span class="c">' + esc(i.code) + ' · Exact: ' + esc(i.groep || '-') + (i.nieuw ? ' · voorstel: ' + esc(i.nieuw) : '') + '</span></span></label>').join('');
+    const items = g.items.map(i => '<label class="item"><input type="checkbox" data-id="' + i.id + '"' + ((nieuw ? !!g.nieuw : i.zekerheid !== 'laag') ? ' checked' : '') + '' + wt(i.exact_id) + '<span><span class="o">' + esc(i.omschrijving) + '</span>' + (i.zekerheid !== 'hoog' ? '<span class="z ' + esc(i.zekerheid) + '">' + esc(i.zekerheid) + '</span>' : '') + '<br><span class="c">' + esc(i.code) + ' · Exact: ' + esc(i.groep || '-') + (i.nieuw ? ' · voorstel: ' + esc(i.nieuw) : '') + '</span></span></label>').join('');
     const knoppen = d.mag ? (nieuw
       ? (g.nieuw ? '<div class="nieuwrij"><select data-g="' + gi + '" class="ouder" aria-label="Waar komt de nieuwe categorie"><option value="">Als hoofdcategorie</option>' + hoofden + '</select><button class="btn acc" data-a="nieuw" data-g="' + gi + '">✚ Maak “' + esc(g.nieuw) + '” en zet aangevinkte erin (<span class="tel">0</span>)</button></div><span class="of">of kies een bestaande:</span>' : '') + '<select data-g="' + gi + '" class="naar"><option value="">Kies bestaande categorie…</option>' + opts + '</select><button class="btn ghost" data-a="anders" data-g="' + gi + '">Daarin zetten</button><button class="btn ghost" data-a="afwijzen" data-g="' + gi + '">Afwijzen</button>'
       : '<button class="btn acc" data-a="goedkeuren" data-g="' + gi + '">Goedkeuren (<span class="tel">0</span>)</button><button class="btn ghost" data-a="afwijzen" data-g="' + gi + '">Afwijzen</button><select data-g="' + gi + '" class="naar"><option value="">Andere categorie…</option>' + opts + '</select>')
@@ -132,6 +133,16 @@ function teken() {
   tekenFotos();
   $('later').innerHTML = '<p class="leeg">TODO-artikels opruimen (' + esc(d.todo) + ') en ontbrekende prijzen (' + esc(d.zonder_prijs) + ') komen hier als volgende werklijst.</p>';
 }
+// 6/12: foto bij elk artikel in de categorie-werklijst
+function wt(id) { return '<span class="wt"' + (id ? ' data-fid="' + esc(id) + '"' : '') + '>📦</span>'; }
+const WTF = {}, WTG = new Set();
+async function vulWt() {
+  if (!window.WISE || !WISE.fotos) return;
+  const el = [...document.querySelectorAll('.wt[data-fid]')]; const nodig = [...new Set(el.map(e => e.dataset.fid))].filter(id => !WTG.has(id));
+  for (let i = 0; i < nodig.length; i += 60) { const st = nodig.slice(i, i + 60); st.forEach(id => WTG.add(id)); try { Object.assign(WTF, await WISE.fotos(st)); } catch (e) {} }
+  el.forEach(e => { const u = WTF[e.dataset.fid]; if (u && !e.querySelector('img')) e.innerHTML = '<img src="' + u + '" alt="" loading="lazy">'; });
+}
+['cats', 'inhoud'].forEach(k => new MutationObserver(() => { clearTimeout(vulWt.t); vulWt.t = setTimeout(vulWt, 150); }).observe($(k), { childList: true, subtree: true }));
 function tel(g) { const n = g.querySelectorAll('input[type=checkbox]:checked').length; const t = g.querySelector('.tel'); if (t) t.textContent = n; }
 $('cats').addEventListener('change', e => { const g = e.target.closest('.groep'); if (g) tel(g); });
 $('cats').addEventListener('toggle', e => { const g = e.target.closest('.groep'); if (!g) return; const p = data.categorie[Number(g.dataset.g)].pad; g.open ? open.add(p) : open.delete(p); }, true);
@@ -174,7 +185,7 @@ async function laadInhoud() {
     const knoppen = inhoud.mag ? '<div class="bar"><select id="naar"><option value="">Verplaats aangevinkte naar…</option>' + opts + '</select><button class="btn acc" id="verpl">Verplaatsen (<span id="tel2">0</span>)</button><button class="btn ghost" id="weg">Uit deze categorie halen</button><button class="btn ghost" id="alles2">Alles aan/uit</button></div>' : '';
     const hoofden = data.alle.filter(c => !c.pad.includes('›') && String(c.id) !== cid).map(c => '<option value="' + c.id + '">' + esc(c.pad) + '</option>').join('');
     const beheer = inhoud.mag ? '<div class="bar" style="position:static"><button class="btn ghost" id="cHernoem">Hernoemen</button>' + (!inhoud.hoofd ? '<select id="cOuder"><option value="">Onder andere hoofdcategorie…</option>' + hoofden + '</select>' : '') + '<button class="btn ghost" id="cWeg" style="color:#c92a2a">Categorie verwijderen</button></div>' : '';
-    $('inhoud').innerHTML = '<div class="groep" style="margin-top:10px"><div style="padding:12px 14px;font-weight:700">' + inhoud.items.length + ' artikels in deze categorie' + (inhoud.subs > 0 ? ' · ' + inhoud.subs + ' subcategorieën' : '') + '</div>' + beheer + knoppen + inhoud.items.map(i => '<label class="item"><input type="checkbox" data-x="' + esc(i.exact_id) + '"><span><span class="o">' + esc(i.omschrijving) + '</span><br><span class="c">' + esc(i.code) + ' · Exact: ' + esc(i.groep || '-') + '</span></span></label>').join('') + '</div>';
+    $('inhoud').innerHTML = '<div class="groep" style="margin-top:10px"><div style="padding:12px 14px;font-weight:700">' + inhoud.items.length + ' artikels in deze categorie' + (inhoud.subs > 0 ? ' · ' + inhoud.subs + ' subcategorieën' : '') + '</div>' + beheer + knoppen + inhoud.items.map(i => '<label class="item"><input type="checkbox" data-x="' + esc(i.exact_id) + '"' + wt(i.exact_id) + '<span><span class="o">' + esc(i.omschrijving) + '</span><br><span class="c">' + esc(i.code) + ' · Exact: ' + esc(i.groep || '-') + '</span></span></label>').join('') + '</div>';
   } catch (e) { $('inhoud').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 $('bekijk').addEventListener('change', laadInhoud);
@@ -365,7 +376,7 @@ async function laad() {
 }
 laad();
 </script>
-<script src="nav.js?v=20261206i"></script>
+<script src="nav.js?v=20261206j"></script>
 <script>
 // 6/12: zoekwoorden leren (0 n8n)
 (function () {
