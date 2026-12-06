@@ -84,7 +84,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .wfchips{display:flex;flex-wrap:wrap;gap:8px}.wfchips button{min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid var(--blauw);background:var(--blauwbg,#e8ebf7);color:var(--blauw);font:inherit;font-weight:800}
 .wfbox input#wfin{min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.wfall{font-size:14px;display:flex;gap:8px;align-items:center}.wfk2{display:flex;gap:8px;justify-content:space-between}
 .lijn{grid-template-columns:48px minmax(0,1fr) auto!important}.lfw{width:48px;height:48px;display:block}.lf{width:48px;height:48px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px}
-.wfk{margin-top:4px;min-height:32px;padding:2px 10px;border:1px dashed var(--line);border-radius:99px;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.wfk.aan{border:1px solid var(--blauw);color:var(--blauw);background:var(--blauwbg,#e8ebf7)}.wfk span{margin-left:4px;opacity:.7}
+.wfk{margin-top:4px;min-height:44px;padding:2px 14px;border:1px dashed var(--line);border-radius:99px;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.wfk.aan{border:1px solid var(--blauw);color:var(--blauw);background:var(--blauwbg,#e8ebf7)}.wfk span{margin-left:4px;opacity:.7}
 .busband{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:4px 0 6px;font-size:14px}.busband small{display:block;opacity:.75}
 .busk.aan{opacity:1;background:var(--blauwbg,#e8ebf7);border-color:var(--blauw)}
 .vrijk{display:inline-block;font-size:12px;font-weight:800;padding:1px 7px;border-radius:99px;background:var(--roodbg);color:var(--roodink);margin-left:4px}
@@ -99,7 +99,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261205u"></script>
+<script src="auth.js?v=20261206a"></script>
 </head>
 <body>
 <main>
@@ -115,7 +115,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 
 <button type="button" id="spraakb">🎙️ Hele bestelling inspreken</button>
 <form id="f" autocomplete="off">
-<span class="qw"><input id="q" placeholder="Zoek: typ, spreek in of scan" aria-label="Artikel zoeken" enterkeyhint="search"><button type="submit" id="zk" aria-label="Zoeken">🔎</button></span>
+<span class="qw"><input id="q" placeholder="Zoek artikel" aria-label="Artikel zoeken" enterkeyhint="search"><button type="submit" id="zk" aria-label="Zoeken">🔎</button></span>
 <button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
 <button type="button" id="scan" class="btn" aria-label="Barcode scannen">▥</button>
 </form>
@@ -123,9 +123,11 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <div class="res" id="res"></div>
 <div id="fav"></div>
 
+<section id="mandblok">
 <h2>Mijn bestelling <small id="tel">0 artikels</small></h2>
 <div id="lijst"></div>
 <div class="veld" style="margin-top:12px"><label for="opm">Opmerking voor het magazijn (mag leeg)</label><textarea id="opm" maxlength="500" placeholder="bv. ik haal het om 7u op"></textarea></div>
+</section>
 
 <div class="acties">
   <button class="btn" id="stuur">📨 Bestelling versturen</button>
@@ -142,7 +144,12 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const toast = t => { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 4000); };
+const toast = t => { const el = $('toast'); el.classList.remove('kanklik'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 4000); };
+// 6/12: ↩️ ongedaan maken in plaats van "ben je zeker?" (sneller, en niets is echt weg)
+const kiekje = () => ({ r: JSON.parse(JSON.stringify(mand.regels)), o: $('opm').value });
+const ongedaan = (tekst, k) => { const el = $('toast'); el.innerHTML = esc(tekst) + ' <button type="button" class="ong" style="margin-left:8px;min-height:40px;border:0;border-radius:10px;padding:0 12px;background:#93c03f;color:#14181f;font:inherit;font-weight:800;cursor:pointer">↩️ Ongedaan maken</button>';
+  el.classList.add('kanklik'); el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = 'none'; el.classList.remove('kanklik'); }, 9000);
+  el.querySelector('.ong').onclick = () => { mand.regels = k.r; $('opm').value = k.o; bewaar(); tekenLijst(); el.style.display = 'none'; el.classList.remove('kanklik'); if (window.wiseTril) wiseTril(); }; };
 window.toast = toast;
 const nieuweSleutel = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 const aantalTekst = n => { const v = Number(n); return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100).replace('.', ','); };
@@ -158,6 +165,8 @@ try { const d = JSON.parse(localStorage.getItem('wise_bestel') || 'null'); if (d
 if (!mand.sleutel) mand.sleutel = nieuweSleutel();
 const bewaar = () => { mand.proj = $('proj').value; mand.opm = $('opm').value; const ik = window.WISE && WISE.ik && WISE.ik(); if (ik && ik.id) mand.van = ik.id; try { localStorage.setItem('wise_bestel', JSON.stringify(mand)); } catch (e) {} };
 $('proj').value = mand.proj || ''; $('opm').value = mand.opm || '';
+// 6/12: een mand die al meer dan een dag niet verstuurd werd, telt (anoniem) als 'verlaten'
+if (mand.regels.length && mand.begin && Date.now() - mand.begin > 864e5 && !mand.verlaten) setTimeout(() => { mand.verlaten = 1; bewaar(); meet('verlaten', mand.begin, mand.regels.length); }, 5000);
 $('proj').addEventListener('input', () => { bewaar(); tekenChips(); });
 $('opm').addEventListener('input', bewaar);
 
@@ -188,9 +197,27 @@ function kiesBedoeling(r) {
     document.body.appendChild(o);
   });
 }
+// 6/12: verstuurknop toont hoeveel er in je mand zit en is grijs zolang de mand leeg is
+function stuurKnop() {
+  try { if (bezig) return; void bijNr; void info; } catch (e) { return; } // nog aan het opstarten
+  const n = mand.regels.length, b = $('stuur');
+  if (info && !info.open) { b.disabled = true; b.textContent = '🔒 Bestellen is nu dicht'; return; }
+  b.disabled = !n;
+  b.textContent = (bijNr ? '➕ Toevoegen aan #' + bijNr : '📨 Versturen') + (n ? ' (' + n + ')' : '');
+}
+// 6/12: zit er iets in je mand, dan staat de mand meteen onder het zoeken (favorieten zakken)
+function mandPlaats(n) {
+  const mb = $('mandblok'), fav = $('fav'); if (!mb || !fav) return;
+  if (n) { if (fav.previousElementSibling !== mb) fav.parentNode.insertBefore(mb, fav); }
+  else if (fav.nextElementSibling !== mb) fav.parentNode.insertBefore(mb, fav.nextSibling);
+}
+// 6/12: anoniem meten hoe lang een bestelling duurt (zonder naam)
+function meet(soort, begin, n) { try { WISE.rpc('swift_meting', { p_soort: soort, p_sec: begin ? Math.round((Date.now() - begin) / 1000) : null, p_n: n || 0 }).catch(() => {}); } catch (e) {} }
 function tekenLijst() {
   const n = mand.regels.length;
+  if (n && !mand.begin) mand.begin = Date.now(); if (!n) delete mand.begin;
   $('tel').textContent = n + (n === 1 ? ' artikel' : ' artikels');
+  mandPlaats(n); stuurKnop();
   if (!n) { $('lijst').innerHTML = '<p class="leeg">Nog niets gekozen. Zoek een artikel en tik op <b>+ Toevoegen</b>.</p>'; return; }
   const nW = mand.regels.filter(r => r.werf).length;
   $('lijst').innerHTML = '<div class="busband">🚐 ' + (nW === 0 ? 'Alles is voor je <b>bus</b>.' : nW === n ? 'Alles is voor een <b>werf</b>.' : (n - nW) + ' voor je <b>bus</b>, ' + nW + ' voor een <b>werf</b>.') + ' <small>Voor een werf? Tik 📍 Werf bij het artikel.</small></div>' + mand.regels.map((r, i) => '<div class="lijn">' + '<span class="lfw">' + (r.exact_id ? '<img class="lf" data-fid="' + esc(r.exact_id) + '" alt="" hidden>' : '') + '</span>' + '<div><div class="naam">' + esc(r.omschrijving) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (r.slot ? '<span class="vrijk">🔒 goedkeuring</span>' : '') + '</div><div class="code">' + (r.vrij ? 'het magazijn zoekt het op' : esc(r.code)) + '' + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') + '<button type="button" class="wfk' + (r.werf ? ' aan' : '') + '" data-werf="' + i + '">' + (r.werf ? '📍 ' + esc(r.werf) + ' <span aria-label="terug naar bus" data-bus="' + i + '">✕</span>' : '📍 Werf') + '</button></div><div class="stap"><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('') +
@@ -203,17 +230,17 @@ $('lijst').addEventListener('click', e => {
   if (b.dataset.werf != null) { kiesWerf(mand.regels[+b.dataset.werf]); return; }
   const stapV = r => { const e = ehVan(r); return e && !e.afgeleid && e.soort === 'heel' && e.per > 0 ? e.per : 1; };
   if (b.dataset.p != null) { const r = mand.regels[+b.dataset.p]; r.aantal = Math.min(10000, Number(r.aantal) + stapV(r)); r.gevraagd = null; r.aantalOk = false; }
-  if (b.dataset.m != null) { const i = +b.dataset.m, r = mand.regels[i]; r.aantal = Number(r.aantal) - stapV(r); r.gevraagd = null; r.aantalOk = false; if (r.aantal <= 0 && !confirm('"' + r.code + '" van de bestelling halen?')) r.aantal = 1; if (r.aantal <= 0) mand.regels.splice(i, 1); }
+  if (b.dataset.m != null) { const k = kiekje(), i = +b.dataset.m, r = mand.regels[i]; r.aantal = Number(r.aantal) - stapV(r); r.gevraagd = null; r.aantalOk = false; if (r.aantal <= 0) { mand.regels.splice(i, 1); bewaar(); tekenLijst(); ongedaan('"' + (r.omschrijving || r.code) + '" uit je bestelling gehaald.', k); return; } }
   bewaar(); tekenLijst();
 });
 $('lijst').addEventListener('change', e => {
   const n = e.target.dataset.n; if (n == null) return;
   let v = Number(String(e.target.value).replace(',', '.'));
-  if (!(v > 0)) { if (confirm('"' + mand.regels[+n].code + '" van de bestelling halen?')) mand.regels.splice(+n, 1); }
+  if (!(v > 0)) { const k = kiekje(), r = mand.regels[+n]; mand.regels.splice(+n, 1); bewaar(); tekenLijst(); ongedaan('"' + (r.omschrijving || r.code) + '" uit je bestelling gehaald.', k); return; }
   else { const r = mand.regels[+n]; r.aantal = Math.min(10000, Math.round(v * 100) / 100); r.gevraagd = null; r.aantalOk = false; const voor = r.aantal; rond(r); if (r.aantal !== voor) { r.gevraagd = voor; toast(ehTekst(r, voor)); } }
   bewaar(); tekenLijst();
 });
-$('wis').addEventListener('click', () => { if (mand.regels.length && !confirm('Alle artikels van deze bestelling wissen?')) return; mand.regels = []; $('opm').value = ''; bewaar(); tekenLijst(); });
+$('wis').addEventListener('click', () => { if (!mand.regels.length && !$('opm').value) return; if (mand.regels.length) meet('leeggemaakt', mand.begin, mand.regels.length); const k = kiekje(); mand.regels = []; $('opm').value = ''; bewaar(); tekenLijst(); ongedaan('Je bestelling is leeggemaakt.', k); });
 
 // ---- werf / project ----
 let projecten = [];
@@ -582,8 +609,7 @@ function tekenVenster() {
     el.className = 'band open';
     el.innerHTML = '✅ Het magazijn neemt bestellingen aan' + (v ? ' (jij kan bestellen tot ' + esc(v.split(' tot ')[1]) + ')' : '') + '.' + vroegst(info.vroegst_klaar);
   }
-  $('stuur').disabled = !info.open;
-  $('stuur').textContent = !info.open ? '🔒 Bestellen is nu dicht' : bijNr ? '➕ Toevoegen aan #' + bijNr : '📨 Bestelling versturen';
+  stuurKnop();
 }
 async function laadInfo() {
   try { info = await WISE.rpc('swift_bestel_info'); projecten = info.projecten || []; tekenChips(); tekenVenster(); }
@@ -663,13 +689,15 @@ $('stuur').addEventListener('click', async () => {
       else toast('Niet verstuurd' + (d && d.reden ? ': ' + d.reden : '') + '. Je lijstje blijft staan.');
       return;
     }
+    meet('bestelling', mand.begin, mand.regels.length);
     mand = { regels: [], proj: '', opm: '', sleutel: nieuweSleutel() }; $('proj').value = ''; $('opm').value = ''; bewaar(); tekenLijst(); tekenChips();
+    if (window.wiseTril) wiseTril([30, 60, 30]);
     toast(d.bij ? 'Toegevoegd aan bestelling #' + d.nr + '.' : 'Bestelling #' + d.nr + ' verstuurd' + (d.meteen ? '.' : ' – komt binnen op ' + DAG.format(new Date(d.vrij_vanaf)) + '.') + (d.vroegst_klaar ? ' Ten vroegste klaar om ' + UUR.format(new Date(d.vroegst_klaar)) + '.' : ''));
     zetBij(null);
     laadInfo(); laadMijn();
     window.scrollTo({ top: $('mijn').offsetTop - 80, behavior: 'smooth' });
   } catch (e) { if (WISE.netFout(e)) { netweg = true; return; } toast(/tijdelijk uit/i.test(e.message) ? '🚫 ' + e.message.replace(/^.*?(Bestellen staat)/, '$1') : 'Versturen lukte niet (' + e.message + '). Je lijstje blijft staan; probeer opnieuw – dubbel versturen kan niet.'); }
-  finally { bezig = false; if (info) tekenVenster(); else { $('stuur').disabled = false; $('stuur').textContent = bijNr ? '➕ Toevoegen aan #' + bijNr : '📨 Bestelling versturen'; } if (netweg) offlineBewaar(proj, tijd); }
+  finally { bezig = false; if (info) tekenVenster(); else stuurKnop(); if (netweg) offlineBewaar(proj, tijd); }
 });
 // 4/12: geen verbinding → met toestemming op de gsm bewaren en vanzelf versturen zodra er verbinding is (zie wiseWachtrij in nav.js)
 function offlineBewaar(proj, tijd) {
@@ -812,6 +840,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261205u"></script>
+<script src="nav.js?v=20261206a"></script>
 </body>
 </html>

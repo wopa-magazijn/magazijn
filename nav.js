@@ -217,13 +217,66 @@ window.wiseSpreek = function (o) {
   return true;
 };
 
+// 6/12: werkvloer – thema's, meldingen bovenaan (bedekken geen knoppen meer), grotere raakvlakken voor handschoenen, trillen.
+(function () {
+  const st = document.createElement('style');
+  st.textContent =
+    // thema's: de pagina's gebruiken dezelfde kleurvariabelen; hier overschreven per thema
+    'html[data-thema=zon]{--bg:#ffffff;--ink:#000000;--mute:#262a31;--line:#7b828d;--card:#eef1f5;--blauw:#1b2466;--ok:#1d5c08}' +
+    'html[data-thema=zon] body{font-weight:500}html[data-thema=zon] input,html[data-thema=zon] select,html[data-thema=zon] textarea{border-width:2px!important;border-color:#000!important}' +
+    'html[data-thema=zon] .card,html[data-thema=zon] .kaart,html[data-thema=zon] details{border-color:#7b828d!important}' +
+    'html[data-thema=wopa]{--bg:#eef2fa;--ink:#141a33;--mute:#4a5570;--line:#cfd8ea;--card:#ffffff}' +
+    'html[data-thema=nacht]{--bg:#0d1330;--ink:#eef1ff;--mute:#a8b1d8;--line:#28326a;--card:#161e47}' +
+    'html[data-thema=zacht]{--bg:#f8f4ee;--ink:#231e18;--mute:#6b6257;--line:#e6ddd0;--card:#fffdf9}' +
+    // meldingen (toast) bovenaan onder de menubalk, klikken gaan erdoor
+    '.toast{top:calc(env(safe-area-inset-top,0px) + 58px)!important;bottom:auto!important;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.22);font-weight:600;z-index:95!important}' +
+    '.toast.kanklik{pointer-events:auto}' +
+    // grotere raakvlakken zonder dat de schikking verschuift
+    '.uitlegok,.terug,.locin,.sterk,#swhulp{position:relative}.uitlegok::after,.terug::after,.locin::after{content:"";position:absolute;inset:-12px -6px}' +
+    '.sterk::after{content:"";position:absolute;inset:-8px}#swhulp{height:36px!important}' +
+    'html[data-thema=nacht] .kop b,html[data-thema=donker] .kop b{color:#c9d0ff!important}@media(prefers-color-scheme:dark){html[data-thema=auto] .kop b,html:not([data-thema]) .kop b{color:#c9d0ff!important}}' +
+    '@media(max-width:620px){#swnav a{font-size:11.5px!important;letter-spacing:-.1px}#swnav a i{font-size:21px}}' +
+    // groot scherm: ❓ Uitleg in de menubalk (botst niet met knoppen rechtsboven op de pagina)
+    '@media(min-width:1100px){#swhulp{position:fixed!important;top:12px!important;left:196px;right:auto!important;height:32px!important;background:rgba(255,255,255,.14)!important;color:#fff!important;border-color:rgba(255,255,255,.35)!important;z-index:60!important}}';
+  document.head.appendChild(st);
+  // korte tril als bevestiging (alleen waar de gsm het kan; geen fout als het niet kan)
+  window.wiseTril = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms || 25); } catch (e) {} };
+  // 6/12: onderdelen die de beheerder (nog) uit zette, verdwijnen van het scherm (stap voor stap invoeren)
+  const st3 = document.createElement('style');
+  st3.textContent = 'html.uit-radio .swradio-b{display:none!important}html.uit-bakken a[href*="bakken.html"]{display:none!important}html.uit-bestelbon #bbon{display:none!important}html.uit-beloningen #swik-pan .badg{display:none!important}';
+  document.head.appendChild(st3);
+  const zetUit = ik => { const u = (ik && ik.uit) || []; ['radio', 'bakken', 'bestelbon', 'beloningen'].forEach(k => document.documentElement.classList.toggle('uit-' + k, u.includes(k))); };
+  document.addEventListener('swift-ik', e => zetUit(e.detail));
+  try { if (window.WISE && WISE.ik) zetUit(WISE.ik()); } catch (e) {}
+  // elke geslaagde actie (melding met ✅, bewaard, verstuurd, toegevoegd, klaar) geeft een korte tril, op alle schermen
+  const kijk = () => { const t = document.getElementById('toast'); if (!t || t._tril) return; t._tril = true;
+    new MutationObserver(() => { if (t.style.display !== 'none' && /^(✅|🧺)|bewaard|verstuurd|toegevoegd|staat klaar|meegegeven/i.test(t.textContent || '')) window.wiseTril(25); }).observe(t, { attributes: true, attributeFilter: ['style'], childList: true, characterData: true, subtree: true }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kijk); else kijk();
+})();
+// 6/12: zoekwoorden zonder (volledig) resultaat onthouden, zodat de Werklijst ze kan leren. Alleen als je 3 s niets meer typt.
+(function () {
+  if (!window.WISE || !window.WISE.rpc || window.WISE._gemist) return;
+  const orig = window.WISE.rpc.bind(window.WISE); let t = null;
+  const pag = (location.pathname.split('/').pop() || 'index.html').replace('.html', '');
+  window.WISE._gemist = true;
+  window.WISE.rpc = async (fn, args) => {
+    const r = await orig(fn, args);
+    if (fn === 'swift_zoek') { try {
+      clearTimeout(t); const q = String((args && args.p_q) || '').trim();
+      const res = (r && r.resultaten) || [];
+      const vol = res.some(x => x && x.reden === 'past bij alles wat je vroeg') || ((r && r.buiten_profiel) || []).length;
+      if (q.length >= 3 && !vol) t = setTimeout(() => { const i = document.getElementById('q'); if (!i || i.value.trim() !== q) return; orig('swift_zoek_gemist', { p_q: q, p_scherm: pag }).catch(() => {}); }, 3000);
+    } catch (e) {} }
+    return r;
+  };
+})();
 // 1/12: ⚙️ Ik – eigen weergave per toestel (thema en tekstgrootte) en afmelden.
 (function () {
   const lees = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
   const schrijf = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   function pas() {
     const th = lees('wise_thema', 'auto'), tx = lees('wise_tekst', '1');
-    document.documentElement.style.colorScheme = th === 'licht' ? 'light' : th === 'donker' ? 'dark' : '';
+    document.documentElement.style.colorScheme = ['licht', 'zon', 'wopa', 'zacht'].includes(th) ? 'light' : ['donker', 'nacht'].includes(th) ? 'dark' : '';
     document.documentElement.dataset.thema = th;
     document.documentElement.style.zoom = tx === '1' ? '' : tx; document.body.style.zoom = '';
   }
@@ -243,7 +296,7 @@ window.wiseSpreek = function (o) {
   function toon() {
     const ik = window.WISE && window.WISE.ik && window.WISE.ik();
     pan.firstChild.innerHTML = '<h2>⚙️ ' + (ik && ik.naam ? ik.naam : 'Mijn instellingen') + '</h2>' +
-      '<div class="l">Thema</div>' + knoppen('wise_thema', [['auto', '🌗 Auto'], ['licht', '☀️ Licht'], ['donker', '🌙 Donker']]) +
+      '<div class="l">Thema</div>' + knoppen('wise_thema', [['auto', '🌗 Auto'], ['licht', '☀️ Licht'], ['donker', '🌙 Donker'], ['zon', '🔆 Zon'], ['wopa', '💙 WOPA'], ['nacht', '🌌 Nacht'], ['zacht', '🍂 Zacht']]) + '<small style="color:#5b6472;margin-top:-6px">🔆 Zon = extra contrast, voor buiten in de zon.</small>' +
       '<div class="l">Tekstgrootte</div>' + knoppen('wise_tekst', [['1', 'Normaal'], ['1.15', 'Groot'], ['1.3', 'Extra groot']]) +
       '<p>Deze keuze geldt voor dit toestel.</p>' + (window.WISE ? '<button type="button" class="push" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">📳 Meldingen op je gsm</button><button type="button" class="badg" style="min-height:46px;border:1px solid #b8860b;border-radius:12px;background:#fff8e1;color:#6b4e00;font:inherit;font-weight:700;cursor:pointer">🏅 Mijn badges</button>' : '') + (ik && ik.mag_uitgeven ? '<button type="button" class="meld" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔔 Mijn meldingsuren</button>' : '') +
       (window.WISE && window.WISE.tweefa && ik ? '<div class="l">Tweestapsverificatie</div>' + (ik.tweefa_aan
@@ -906,10 +959,14 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
   const TECH = { 'index.html': ['🔍 Artikel zoeken', 'Typ een stukje van de naam of de code, spreek in met 🎤 of scan de barcode.', 'Je ziet de naam, de code en, als die er is, een foto. Hoeveel er in het magazijn ligt, zie je als technieker niet: daar zorgt het magazijn voor.', 'Iets nodig? Tik bovenaan op 🛒 Bestellen.'] };
   const tekst = () => { const ik = window.WISE && window.WISE.ik && window.WISE.ik(); const tech = ik && ik.is_technieker && !ik.mag_uitgeven && !ik.is_beheerder; return (tech && TECH[p]) || h; };
   const vul = () => { const t = tekst(); pan.innerHTML = '<div role="dialog" aria-label="Hulp"><h3>' + t[0] + '</h3><ul>' + t.slice(1).map(x => '<li>' + x.replace(/[<>&]/g, '') + '</li>').join('') + '</ul><button type="button">Begrepen</button>' +
-    (window.WISE ? '<button type="button" class="swmeldk" style="background:transparent;color:inherit;border:1px solid rgba(127,127,127,.35)">💬 Iets melden of een idee geven</button>' : '') + '</div>'; };
+    (window.WISE ? '<button type="button" class="swmeldk" style="background:transparent;color:inherit;border:1px solid rgba(127,127,127,.35)">💬 Iets melden of een idee geven</button>' : '') + '</div>';
+    // 6/12: 🤖 WISE-hulp zit hier (geen zwevende knop meer die over andere knoppen ligt)
+    const ik = window.WISE && window.WISE.ik && window.WISE.ik();
+    if (ik && ik.ai_hulp && document.getElementById('aiknop')) pan.firstChild.querySelector('h3').insertAdjacentHTML('afterend', '<button type="button" class="swaik" style="margin:0 0 10px;background:#079455">🤖 Vraag het aan WISE-hulp</button>'); };
   vul();
   pan.addEventListener('click', e => {
     if (e.target.closest && e.target.closest('.swmeldk')) { pan.style.display = 'none'; if (window.wiseMeld) window.wiseMeld(); return; }
+    if (e.target.closest && e.target.closest('.swaik')) { pan.style.display = 'none'; const a = document.getElementById('aiknop'); if (a) a.click(); return; }
     if (e.target === pan || e.target.tagName === 'BUTTON') pan.style.display = 'none';
   });
   b.addEventListener('click', () => { vul(); pan.style.display = 'flex'; });
@@ -1143,7 +1200,8 @@ window.wiseEh = (function () {
       bewaar(); teken();
     }
   });
-  const toonKnop = ik => { knop.style.display = ik && ik.ai_hulp ? 'block' : 'none'; };
+  // 6/12: de zwevende 🤖-knop blijft verborgen; WISE-hulp opent via ❓ Uitleg → 🤖 (lag anders over knoppen)
+  const toonKnop = () => { knop.style.display = 'none'; };
   document.addEventListener('swift-ik', e => toonKnop(e.detail));
   try { toonKnop(WISE.ik && WISE.ik()); } catch (e) {}
 })();

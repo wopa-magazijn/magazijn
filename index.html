@@ -86,8 +86,35 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px}
 .alrust{padding:18px;border-radius:16px;background:#eaf5dc;color:#2f6b12;font-weight:700;font-size:17px}
 @media (prefers-color-scheme: dark){.alrust{background:#1f2c14;color:#9ad46a}}
 .zkop{font-size:18px;margin:4px 0 8px;color:var(--mute,#5b6472)}
+/* 6/12: zoekvak over de volle breedte, knoppen eronder */
+form{grid-template-columns:56px 56px 56px minmax(0,1fr)!important}#q{grid-column:1/-1}#go{grid-column:auto!important;min-height:56px}
+/* 6/12: groot scherm: tegels breder en het zoeken met resultaten naast elkaar */
+@media (min-width:1100px){
+  main{max-width:1320px!important;padding:26px 32px 60px!important}
+  #groet{font-size:38px}
+  .kaarten{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .kaart{min-height:96px;padding:18px 20px;box-shadow:0 6px 20px rgba(20,24,40,.06)}.kaart em{font-size:34px}
+  #zoekblok{background:var(--card,#f6f7f9);border:1px solid var(--line);border-radius:22px;padding:18px 22px 22px;margin-top:8px}
+  #zoekblok form{grid-template-columns:minmax(0,1fr) 62px 62px 62px 200px!important}
+  #zoekblok #q{grid-column:auto!important;min-height:62px;font-size:19px}
+  #zoekblok .res{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+}
+/* 6/12: magazijn op een groot scherm: live bord met de bestellingen van nu */
+#bord{display:none}
+@media (min-width:1100px){
+  #bord:not([hidden]){display:block;margin:4px 0 18px}
+  #bord .bk{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}#bord .bk h2{margin:0;font-size:22px}#bord .bk small{color:var(--mute)}
+  #bord .kol3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  #bord .kl{background:var(--card,#f6f7f9);border:1px solid var(--line);border-radius:20px;padding:14px;min-height:180px}
+  #bord .kl h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font-size:17px}#bord .kl h3 span{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 12px;font-size:15px}
+  #bord a.bo{display:block;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;color:var(--ink);text-decoration:none}
+  #bord a.bo:hover{box-shadow:0 8px 22px rgba(20,24,40,.10)}
+  #bord a.bo b{font-size:16px}#bord a.bo small{display:block;color:var(--mute);font-size:13.5px;margin-top:2px}
+  #bord .kl.n{border-top:5px solid #e8590c}#bord .kl.b{border-top:5px solid #f5b400}#bord .kl.k{border-top:5px solid #2f9e5b}
+  #bord .leegk{color:var(--mute);font-size:14px;padding:10px 2px}
+}
 </style>
-<script src="auth.js?v=20261205u"></script>
+<script src="auth.js?v=20261206a"></script>
 </head>
 <body>
 <main>
@@ -96,10 +123,12 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px}
 <div class="kaarten" id="kaarten"></div>
 <div id="wegband" class="wegband" hidden></div>
 </section>
+<section id="bord" hidden></section>
+<section id="zoekblok">
 <h2 class="zkop">🔎 Artikel zoeken</h2>
 <div class="who" style="display:none"><input id="who" type="hidden"><b data-swift-naam>aanmelden…</b></div>
 <form id="f" autocomplete="off">
-<input id="q" placeholder="bv. solis 8 kilowatt driefasig" aria-label="Wat zoek je?">
+<input id="q" placeholder="Zoek artikel, bv. solis 8 kW" aria-label="Wat zoek je?" enterkeyhint="search">
 <button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
 <button type="button" id="cam" class="btn" aria-label="Foto trekken">📷</button>
 <button type="button" id="scan" class="btn" aria-label="Barcode scannen" title="Barcode / EAN scannen" style="background:#2a347c;color:#fff;font-size:26px">▥</button>
@@ -110,6 +139,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px}
 <p class="gelezen" id="gel"></p>
 <div class="res" id="res"></div>
 <div id="alle"></div>
+</section>
 </main>
 <div class="toast" id="toast"></div>
 <script>
@@ -177,6 +207,10 @@ async function zoek(q) {
 }
 $('res').addEventListener('click', e => { if (e.target.id === 'aiknop') { e.stopPropagation(); zoekAI(last && last.q); } if (e.target.id === 'nieuwknop') { e.stopPropagation(); window.wiseNieuwArtikel(); } }, true);
 $('f').addEventListener('submit', e => { e.preventDefault(); lastFoto = null; $('gel').textContent = ''; zoek($('q').value); });
+// 6/12: zoeken terwijl je typt (na een korte pauze), zoals in Bestellen
+let typT = null, typLaatst = '';
+$('q').addEventListener('input', () => { clearTimeout(typT); const v = $('q').value.trim(); if (v.length < 3) { typLaatst = ''; return; }
+  typT = setTimeout(() => { if ($('q').value.trim() === v && v !== typLaatst) { typLaatst = v; lastFoto = null; $('gel').textContent = ''; zoek(v); } }, 600); });
 async function kiesKlik(e) {
   const f = e.target.closest('button[data-f]');
   if (f) { if (f.dataset.f === 'm') fM = fM === f.dataset.v ? '' : f.dataset.v; else fK = fK === f.dataset.v ? '' : f.dataset.v; tekenAlle(); return; }
@@ -317,13 +351,33 @@ $('foto').addEventListener('change', async () => {
 // 2/12: startscherm "Vandaag" – per persoon enkel wat nu te doen is (swift_vandaag, 0 n8n)
 (function () {
   const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // 6/12: live bord (groot scherm, team magazijn): Nieuw · Bezig · Klaar om op te halen, elke 30 s vernieuwd
+  async function bord() {
+    const el = document.getElementById('bord'); if (!el || !matchMedia('(min-width:1100px)').matches) return;
+    const ik = WISE.ik && WISE.ik(); if (!ik || !ik.mag_uitgeven) return;
+    let l; try { l = await WISE.rpc('swift_aanvraag_lijst', { p_alles: false }); } catch (er) { return; }
+    l = (l || []).filter(a => ['nieuw', 'in_behandeling', 'klaar'].includes(a.status));
+    const uur = t => t ? new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }) : '';
+    const kaartje = a => { const n = (a.regels || []).length; const w = [...new Set((a.regels || []).map(r => r.werf).filter(Boolean))];
+      return '<a class="bo" href="aanvragen.html"><b>#' + a.nr + ' · ' + e(a.technieker || '') + '</b><small>' + n + (n === 1 ? ' artikel' : ' artikels') + ' · ' + (w.length ? '📍 ' + e(w.join(', ')) : '🚐 bus') + ' · ' + uur(a.gemaakt) + (a.status === 'in_behandeling' && a.behandelaar ? ' · 👷 ' + e(a.behandelaar.split(' ')[0]) : '') + (a.status === 'klaar' && a.ophaalvak ? ' · 🗄️ ' + e(a.ophaalvak) : '') + '</small></a>'; };
+    const kol = (cls, titel, arr) => '<div class="kl ' + cls + '"><h3>' + titel + '<span>' + arr.length + '</span></h3>' + (arr.length ? arr.slice(0, 8).map(kaartje).join('') + (arr.length > 8 ? '<div class="leegk">+ ' + (arr.length - 8) + ' meer</div>' : '') : '<div class="leegk">Niets</div>') + '</div>';
+    el.innerHTML = '<div class="bk"><h2>📋 Bestellingen nu</h2><small>vernieuwt vanzelf · bijgewerkt ' + uur(new Date()) + '</small></div><div class="kol3">' +
+      kol('n', '🆕 Nieuw', l.filter(a => a.status === 'nieuw')) + kol('b', '👷 Bezig', l.filter(a => a.status === 'in_behandeling')) + kol('k', '✅ Klaar om op te halen', l.filter(a => a.status === 'klaar')) + '</div>';
+    el.hidden = false;
+  }
+  setTimeout(() => { bord(); setInterval(() => { if (!document.hidden) bord(); }, 30000); }, 1200);
   async function vandaag() {
     try {
       const d = await WISE.rpc('swift_vandaag', {}); if (!d || !d.ok) return;
       const u = Number(d.uur); const groet = u < 12 ? 'Goeiemorgen' : u < 18 ? 'Goeiemiddag' : 'Goeienavond';
       document.getElementById('groet').textContent = groet + (d.naam ? ' ' + d.naam : '');
       const k = d.kaarten || [];
-      document.getElementById('kaarten').innerHTML = k.length ? k.map(c => '<a class="kaart ' + e(c.soort || '') + '" href="' + e(c.link) + '"><i>' + e(c.icoon) + '</i><div><b>' + e(c.titel) + '</b><span>' + e(c.tekst) + '</span></div>' + (c.aantal != null ? '<em>' + e(c.aantal) + '</em>' : '') + '</a>').join('')
+      // 6/12: een berg werk (Exact verbeteren, Werklijst) voelt als een muur: toon "5 voor vandaag", de rest staat erachter
+      const BERG = /(^|\/)(exact|werklijst)\.html/;
+      const kaart = c => { const berg = c.aantal != null && Number(c.aantal) > 10 && BERG.test(String(c.link || '')) && c.soort !== 'hoofd';
+        const tekst = berg ? '🎯 Vandaag 5 doen · nog ' + c.aantal + ' in totaal' : c.tekst;
+        return '<a class="kaart ' + e(c.soort || '') + '" href="' + e(c.link) + '"><i>' + e(c.icoon) + '</i><div><b>' + e(c.titel) + '</b><span>' + e(tekst) + '</span></div>' + (c.aantal != null ? '<em' + (berg ? ' title="nog ' + e(c.aantal) + ' in totaal"' : '') + '>' + (berg ? '5' : e(c.aantal)) + '</em>' : '') + '</a>'; };
+      document.getElementById('kaarten').innerHTML = k.length ? k.map(kaart).join('')
         : '<div class="alrust">✓ Alles in orde – er wacht niets op jou.</div>';
       document.getElementById('vandaag').hidden = false;
       // 5/12: 🧠 Exact beter maken – de 5 belangrijkste voor vandaag (beheerder)
@@ -344,6 +398,6 @@ $('foto').addEventListener('change', async () => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
 })();
 </script>
-<script src="nav.js?v=20261205u"></script>
+<script src="nav.js?v=20261206a"></script>
 </body>
 </html>

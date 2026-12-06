@@ -52,7 +52,7 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;backgrou
 .leeg{color:var(--mute);font-size:15px}
 a{color:inherit}
 .nieuwrij{display:flex;flex-wrap:wrap;gap:8px;width:100%}.nieuwrij .btn{flex:1 1 260px}.of{width:100%;font-size:13px;color:var(--mute)}</style>
-<script src="auth.js?v=20261205u"></script>
+<script src="auth.js?v=20261206a"></script>
 </head>
 <body>
 <main>
@@ -62,6 +62,10 @@ a{color:inherit}
 
 <div class="tiles" id="tiles"></div>
 <p class="status" id="st">Laden…</p>
+
+<h2>🔎 Gezocht, maar niet gevonden</h2>
+<p class="sub">Woorden waarmee iemand zocht zonder dat WISE het juiste artikel vond, en "niet gevonden"-regels uit bestellingen (laatste 60 dagen, zonder namen). Koppel een woord aan het juiste artikel: vanaf dan vindt iedereen het meteen.</p>
+<div id="gemist"><p class="leeg">Laden…</p></div>
 
 <h2>1. Categorieën nakijken</h2>
 <p class="sub">Gemini stelde per artikel een eigen categorie voor. Open een groep, haal het vinkje weg bij wat niet klopt en tik <b>Goedkeuren</b>. Wat je niet aanvinkt, blijft gewoon op de lijst staan.</p>
@@ -361,6 +365,57 @@ async function laad() {
 }
 laad();
 </script>
-<script src="nav.js?v=20261205u"></script>
+<script src="nav.js?v=20261206a"></script>
+<script>
+// 6/12: zoekwoorden leren (0 n8n)
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const st = document.createElement('style');
+  st.textContent = '.gm{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--card)}.gm .t{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.gm .t b{font-size:17px}.gm .t small{color:var(--mute)}' +
+    '.gm .kn{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.gm .kn button,.gm .vs button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;padding:0 12px;cursor:pointer}' +
+    '.gm .kn button.h{background:#2a347c;border-color:#2a347c;color:#fff}.gm .zk{display:flex;gap:6px;margin-top:8px}.gm .zk input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);font:inherit}' +
+    '.gm .vs{display:flex;flex-direction:column;gap:6px;margin-top:8px}.gm .vs button{text-align:left;font-weight:600}.gm .vs button small{display:block;color:var(--mute);font-weight:400}.gm .bdg{font-size:12px;border-radius:99px;padding:2px 8px;background:var(--bg);border:1px solid var(--line)}';
+  document.head.appendChild(st);
+  let items = [];
+  async function laad() {
+    const el = $('gemist'); if (!el || !window.WISE) return;
+    try { const d = await WISE.rpc('swift_zoek_gemist_lijst', {}); if (!d || !d.ok) { el.innerHTML = '<p class="leeg">' + (d && d.reden === 'geen_recht' ? 'Alleen voor wie mag inleren.' : 'Niet beschikbaar.') + '</p>'; return; }
+      items = d.items || []; teken(); } catch (e) { el.innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+  }
+  function teken() {
+    const el = $('gemist');
+    if (!items.length) { el.innerHTML = '<p class="leeg">✓ Niets: alles wat gezocht werd, werd ook gevonden.</p>'; return; }
+    el.innerHTML = items.map((x, i) => '<div class="gm" data-i="' + i + '"><div class="t"><b>"' + esc(x.q) + '"</b><small>' + x.aantal + '× · ' + x.mensen + (x.mensen === 1 ? ' persoon' : ' personen') + '</small>' +
+      (x.zoek ? '<span class="bdg">🔎 gezocht</span>' : '') + (x.vrij ? '<span class="bdg">⚠️ "niet gevonden" in een bestelling</span>' : '') + '</div>' +
+      '<div class="kn"><button type="button" class="h" data-a="koppel">🔗 Koppel aan een artikel</button><button type="button" data-a="weg">Negeren</button></div><div class="extra"></div></div>').join('');
+  }
+  async function zoekIn(box, q) {
+    const vs = box.querySelector('.vs'); vs.innerHTML = '<p class="leeg">Zoeken…</p>';
+    try { const d = await WISE.rpc('swift_zoek', { p_q: q }); const r = ((d && d.resultaten) || []).slice(0, 8);
+      vs.innerHTML = r.length ? r.map(a => '<button type="button" data-kies="' + esc(a.exact_id) + '">' + esc(a.omschrijving) + '<small>' + esc(a.code) + '</small></button>').join('') : '<p class="leeg">Niets gevonden. Probeer een ander woord (merk, type, code).</p>';
+    } catch (e) { vs.innerHTML = '<p class="leeg">Zoeken lukte niet.</p>'; }
+  }
+  document.addEventListener('click', async e => {
+    const kaart = e.target.closest('#gemist .gm'); if (!kaart) return; const x = items[+kaart.dataset.i]; if (!x) return;
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 'koppel') {
+      const ex = kaart.querySelector('.extra');
+      ex.innerHTML = '<form class="zk"><input value="' + esc(x.q) + '" aria-label="Zoek het juiste artikel"><button type="submit" class="h" style="min-height:44px;border:0;border-radius:10px;background:#2a347c;color:#fff;font:inherit;font-weight:700;padding:0 12px">🔎</button></form><div class="vs"></div>';
+      ex.querySelector('form').onsubmit = ev => { ev.preventDefault(); zoekIn(ex, ex.querySelector('input').value.trim()); };
+      ex.querySelector('input').focus(); zoekIn(ex, x.q); return;
+    }
+    if (b.dataset.a === 'weg' || b.dataset.kies) {
+      b.disabled = true;
+      try { const d = await WISE.rpc('swift_zoek_gemist_actie', { p_q: x.q, p_exact_id: b.dataset.kies || null });
+        if (!d || !d.ok) throw new Error((d && d.reden) || 'lukte niet');
+        items.splice(+kaart.dataset.i, 1); teken();
+        if (window.toast) window.toast(b.dataset.kies ? '✅ "' + x.q + '" geleerd: zoeken vindt nu ' + d.code + '.' : 'Genegeerd.');
+      } catch (er) { b.disabled = false; alert('Lukte niet: ' + er.message); }
+    }
+  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', laad); else setTimeout(laad, 300);
+})();
+</script>
 </body>
 </html>

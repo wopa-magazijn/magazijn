@@ -30,6 +30,7 @@ h2 .n{font-size:13px;background:var(--card);border:1px solid var(--line);border-
 details.a{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:10px;overflow:hidden}
 details.a[open]{border-color:var(--blauw)}
 details.a>summary{list-style:none;cursor:pointer;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+.b-start{grid-column:1/-1;min-height:54px;border:0;border-radius:12px;background:var(--blauw);color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer}details.a[open] .b-start{display:none}
 details.a>summary::-webkit-details-marker{display:none}
 .s1{font-weight:800;font-size:17px;overflow-wrap:anywhere}
 .s2{font-size:14px;color:var(--mute)}
@@ -46,7 +47,7 @@ details.a>summary::-webkit-details-marker{display:none}
 .r .nm{font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .r .cd{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .r .loc{font-size:13px;font-weight:700;color:var(--blauwink)}
-.r .loc .locw{display:inline-block;margin:0 0 0 6px;min-height:28px;padding:0 8px;border-style:solid;border-color:#c9cfe0;color:var(--blauwink)}
+.r .loc .locw{display:inline-block;margin:0 0 0 6px;min-height:40px;min-width:40px;padding:0 10px;border-style:solid;border-color:#c9cfe0;color:var(--blauwink)}
 .r .locin{display:block;margin-top:4px;min-height:34px;border:1px dashed #b3261e;border-radius:9px;background:transparent;color:#b3261e;font:inherit;font-size:13px;font-weight:700;padding:0 10px;cursor:pointer}
 .r .ro{font-size:14px;margin-top:2px}
 .r .vr{font-size:13px;color:var(--mute)}.r .vr b{color:var(--ink)}
@@ -102,9 +103,22 @@ details.a>summary::-webkit-details-marker{display:none}
 .vrijw .vrijzoek{display:block;width:100%;margin:8px 0 4px;min-height:46px;font-weight:800;background:#2a347c;color:#fff;border-color:#2a347c}.vrijw small{display:block;opacity:.8}.vrijkop{margin:0 0 6px;font-size:15px}
 .aa img.rf{display:block;width:56px;height:56px;object-fit:contain;background:#fff;border:1px solid #e3e6ec;border-radius:8px;margin-top:6px;cursor:zoom-in}.fotogroot{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}.fotogroot img{max-width:100%;max-height:100%;background:#fff;border-radius:12px}
 .extra .res img.zf{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:6px;flex:none;margin-right:8px}
+/* 6/12: toogweergave op een laptop of groot scherm: bestellingen naast elkaar, een open bestelling over de volle breedte met de regels in 2 kolommen */
+@media (min-width:1100px){
+  main{max-width:1480px!important;padding:18px 32px 60px!important}
+  #lijst{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:14px 18px;align-items:start}
+  #lijst>*:not(details.a){grid-column:1/-1}
+  #lijst>h2{margin:18px 0 0}
+  #lijst>details.a{margin:0;box-shadow:0 6px 20px rgba(20,24,40,.06)}
+  #lijst>details.a[open]{grid-column:1/-1;box-shadow:0 14px 40px rgba(20,24,40,.12)}
+  details.a[open]>.in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+  details.a[open]>.in>:not(.r){grid-column:1/-1}
+  .b-start{min-height:58px;font-size:18px}
+  .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+}
 </style>
-<script src="auth.js?v=20261205u"></script>
-<script src="bon.js?v=20261205u"></script>
+<script src="auth.js?v=20261206a"></script>
+<script src="bon.js?v=20261206a"></script>
 </head>
 <body>
 <main>
@@ -203,7 +217,10 @@ function kaart(a) {
     : '<span class="tag t-' + esc(a.status) + '">' + esc(STATUS[a.status] || a.status) + '</span>';
   // 2/12: eigen bestelling – een collega zet klaar, geeft mee en keurt goed (de databank weigert het ook)
   const eigen = !!(ik && a.technieker === ik.naam && ['nieuw', 'in_behandeling', 'klaar'].includes(a.status));
-  let h = '<details class="a" data-nr="' + a.nr + '"' + (open.has(a.nr) ? ' open' : '') + '><summary><div><div class="s1">#' + a.nr + ' · ' + esc(a.technieker) + '</div><div class="s2">' + s2 + '</div></div>' + tag + '</summary><div class="in">';
+  // 6/12: grote startknop zonder eerst open te klappen
+  const kanStart = a.status === 'nieuw' && !a.behandelaar && !eigen && !a.ter_goedkeuring && !a.wacht && !a.wacht_levering;
+  let h = '<details class="a" data-nr="' + a.nr + '"' + (open.has(a.nr) ? ' open' : '') + '><summary><div><div class="s1">#' + a.nr + ' · ' + esc(a.technieker) + '</div><div class="s2">' + s2 + '</div></div>' + tag +
+    (kanStart ? '<button type="button" class="b-start" data-act="pak">▶ Begin met #' + a.nr + ' · ' + regels.length + (regels.length === 1 ? ' artikel' : ' artikels') + '</button>' : '') + '</summary><div class="in">';
   if (a.ter_goedkeuring && a.status === 'nieuw') {
     h += '<div class="gk">🛑 <b>Ter goedkeuring:</b> ' + esc(a.goedkeuring_reden || 'buiten de limieten') + '<br><small>Er is nog geen bon afgedrukt en niemand kreeg een melding. Keur goed als het klopt.</small></div>' +
       (a.opmerking ? '<div class="opm">💬 ' + esc(a.opmerking) + '</div>' : '') +
@@ -441,6 +458,7 @@ $('lijst').addEventListener('click', async e => {
   const det = e.target.closest('details.a'); if (!det) return;
   const nr = +det.dataset.nr, a = lijst.find(x => x.nr === nr); if (!a) return;
   const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.classList.contains('b-start')) { e.preventDefault(); open.add(nr); det.open = true; }
   try {
     // 1/12: locatie ingeven als Exact er geen heeft
     if (b.dataset.loc) {
@@ -641,6 +659,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261205u"></script>
+<script src="nav.js?v=20261206a"></script>
 </body>
 </html>

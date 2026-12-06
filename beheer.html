@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261205u"></script>
+<script src="auth.js?v=20261206a"></script>
 </head>
 <body>
 <main>
@@ -140,6 +140,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <details class="groep" id="pgroep"><summary>🖨️ Bonprinter<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="prt"><p class="sub">Laden…</p></div></details>
 <h2 class="vak" id="v-systeem">🧹 Systeem</h2>
 <details class="groep" id="meldgroep"><summary>💬 Meldingen en ideeën van gebruikers<span class="n" id="meldn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="meld"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="vlotgroep"><summary>📏 Hoe vlot gaat het? (laatste 30 dagen, zonder namen)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="vlot"><p class="leeg">Laden…</p></div></details>
 <details class="groep" id="systeemgroep"><summary>🩺 Systeemstatus (wordt elke 5 min nagekeken)<span class="n" id="sysn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sys"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="schoongroep"><summary>🧹 Schone start (alles terug op 0)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="schoon"><p class="sub">Laden…</p></div></details>
 
@@ -158,7 +159,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3000); }
 const ROLLEN = [['is_technieker', '🔧 Technieker'], ['actief', '✅ Actief']];
-const RECHTEN = [['mag_aanvragen', '🧰 Aanvragen'], ['mag_voorraad_zien', '👀 Voorraad zien'], ['mag_uitgeven', '🧾 Uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['mag_afboeken_exact', '📋 Afboeken in Exact'], ['mag_inkoopbon', '🛍️ Inkoopbon (inkoper)'], ['mag_bestelverzoek', '📝 Bestelverzoek'], ['scan_klaarzetten', '▥ Scannen bij klaarzetten'], ['ai_hulp', '🤖 WISE-hulp (AI)'], ['is_beheerder', '👑 Beheerder']];
+const RECHTEN = [['mag_aanvragen', '🛒 Bestellen'], ['mag_voorraad_zien', '👀 Voorraad zien'], ['mag_uitgeven', '📥 Klaarzetten en uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['mag_afboeken_exact', '📋 Afboeken in Exact'], ['mag_inkoopbon', '🛍️ Inkoopbon (inkoper)'], ['mag_bestelverzoek', '📝 Bestelverzoek'], ['scan_klaarzetten', '▥ Scannen bij klaarzetten'], ['ai_hulp', '🤖 WISE-hulp (AI)'], ['is_beheerder', '👑 Beheerder']];
 const GROEPEN = [
   // 2/12: groepen volgen uit wat iemand mag (niet apart aanduiden), zo staat niemand "verkeerd"
   ['👑 Beheerders', g => g.actief && g.is_beheerder, true],
@@ -281,7 +282,11 @@ async function laadInst() {
       '<label class="keuze"><span>Laatste uitgifte</span><select id="i-laatst">' + ['12:00', '13:00', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00'].map(u => '<option' + ((i.laatste_uitgifte || '15:00') === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></label>' +
       '<p class="sub" style="margin:6px 0 0">Bestellen kan altijd. Bestellingen en bonnetjes komen binnen op werkdagen ' + esc(i.magazijn_venster) + '. Wat vóór ' + esc(i.vroegst_klaar || '08:00') + ' binnenkomt, is ten vroegste klaar om ' + esc(i.vroegst_klaar || '08:00') + '. Overdag: binnenkomst + de klaarzettijd, zonder de middagpauze mee te tellen. Lukt dat niet meer vóór de laatste uitgifte, dan is het de volgende werkdag bij de start. Zet het magazijn het vroeger klaar, dan krijgt de technieker de melding "vroeger klaar dan voorzien". Het uur staat ook op de bestelbon.</p>' +
       '<label class="tg"><span>📉 Lage voorraad maakt zelf een bestelverzoek voor inkoop (pas aanzetten als de minimums in Exact ingesteld zijn)</span><input type="checkbox" id="i-lv"' +
-      '<label class="tg"><span>🏅 Beloningen: badges per persoon en ⭐ WISE-ster van de week op de tv (iedereen kan zelf uitzetten via ⚙️ Ik)</span><input type="checkbox" id="i-bel"' + (i.beloningen ? ' checked' : '') + '></label>' + (i.lage_voorraad ? ' checked' : '') + '></label>' +
+      '<label class="tg"><span>🏅 Beloningen: badges per persoon en ⭐ WISE-ster van de week op de tv (iedereen kan zelf uitzetten via ⚙️ Ik)</span><input type="checkbox" id="i-bel"' + (i.beloningen ? ' checked' : '') + '></label>' +
+      '<p class="leeg" style="margin:10px 0 4px"><b>🧩 Onderdelen stap voor stap invoeren.</b> Zet uit wat je bij de start nog niet wil tonen en zet het later aan (met een bericht in 🆕 Wat is nieuw). Uit = verdwijnt van alle schermen; er gaat niets verloren.</p>' +
+      '<label class="tg"><span>📻 Radio op de tv</span><input type="checkbox" class="i-ond" data-k="onderdeel_radio"' + (i.onderdeel_radio !== false ? ' checked' : '') + '></label>' +
+      '<label class="tg"><span>🧺 Vrije bakken</span><input type="checkbox" class="i-ond" data-k="onderdeel_bakken"' + (i.onderdeel_bakken !== false ? ' checked' : '') + '></label>' +
+      '<label class="tg"><span>📄 Bestelbon inlezen (Inkoop)</span><input type="checkbox" class="i-ond" data-k="onderdeel_bestelbon"' + (i.onderdeel_bestelbon !== false ? ' checked' : '') + '></label>' + (i.lage_voorraad ? ' checked' : '') + '></label>' +
       '<div id="i-kdx"></div>' +
       '<div class="kop2">Sluitingsdagen (geen werkdag)</div>' +
       (i.sluitingsdagen.length ? periodes(i.sluitingsdagen).map(p => '<div class="sl"><span><b>' + dagT(p.van) + (p.tot !== p.van ? ' t.e.m. ' + dagT(p.tot) : '') + '</b>' + (p.omschrijving ? ' · ' + esc(p.omschrijving) : '') + '</span><button type="button" data-weg="' + p.van + '" data-tot="' + p.tot + '">Weg</button></div>').join('') : '<p class="sub" style="margin:0">Nog geen sluitingsdagen.</p>') +
@@ -306,6 +311,8 @@ $('inst').addEventListener('change', async e => {
     try { const r = await WISE.rpc('swift_kardex_slot', { p_aan: aan }); if (!r.ok) throw new Error(r.reden); toast(aan ? 'Kardex vergrendeld.' : 'Kardex ontgrendeld.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
   if (e.target.id === 'i-lv') { const aan = e.target.checked; if (!confirm(aan ? 'Lage voorraad AANzetten?\n\nZakt een artikel na een uitgifte onder het minimum (bestelpunt) uit Exact, dan maakt WISE zelf een bestelverzoek voor inkoop. Alleen zinvol als de minimums in Exact ingesteld zijn.' : 'Lage voorraad UITzetten? Er komen dan geen automatische bestelverzoeken meer.')) { e.target.checked = !aan; return; }
     try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'lage_voorraad', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'Lage voorraad staat aan.' : 'Lage voorraad staat uit.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
+  if (e.target.classList && e.target.classList.contains('i-ond')) { const aan = e.target.checked, k = e.target.dataset.k;
+    try { await WISE.rpc('swift_instelling_zet', { p_sleutel: k, p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'Staat aan. Iedereen ziet het na herladen.' : 'Staat uit: verdwijnt van de schermen na herladen.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
   if (e.target.id === 'i-bel') { const aan = e.target.checked;
     try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'beloningen', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'Beloningen staan aan.' : 'Beloningen staan uit: geen badges en geen WISE-ster meer op de tv.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
   if (e.target.id === 'i-bon') { const aan = e.target.checked; if (!confirm(aan ? 'Bonnetjes weer afdrukken bij elke bestelling?' : 'Bonnetjes UITzetten? Bestellingen blijven gewoon in WISE zichtbaar.')) { e.target.checked = !aan; return; }
@@ -913,6 +920,24 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261205u"></script>
+<script src="nav.js?v=20261206a"></script>
+<script>
+// 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
+(function () {
+  const g = document.getElementById('vlotgroep'); if (!g) return;
+  const tijd = s => s == null ? '–' : s < 90 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min';
+  g.addEventListener('toggle', async () => { if (!g.open) return; const el = document.getElementById('vlot');
+    try { const d = await WISE.rpc('swift_meting_overzicht', {}); const b = d.bestelling || {}, u = d.uitgifte || {}, k = d.klaarzetten || {};
+      const rij = (l, w, t) => '<tr><td style="padding:6px 8px 6px 0">' + l + '</td><td style="padding:6px 0;font-weight:800;text-align:right;white-space:nowrap">' + w + '</td></tr>' + (t ? '<tr><td colspan="2" style="padding:0 0 8px;color:var(--mute);font-size:13px">' + t + '</td></tr>' : '');
+      el.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:15px">' +
+        rij('🛒 Bestelling maken (van eerste artikel tot versturen)', tijd(b.mediaan_sec), (b.aantal || 0) + ' bestellingen · 9 op 10 binnen ' + tijd(b.p90_sec) + ' · gemiddeld ' + (b.gem_regels || 0) + ' regels') +
+        rij('🗑️ Mandjes leeggemaakt', d.leeggemaakt || 0) + rij('💤 Mandjes niet verstuurd (ouder dan 1 dag)', d.verlaten || 0) +
+        rij('📥 Klaarzetten (van binnenkomen tot klaar)', k.mediaan_min == null ? '–' : k.mediaan_min + ' min', (k.aantal || 0) + ' bestellingen') +
+        rij('🧾 Uitgifte aan de toog (eerste artikel tot bewaren)', tijd(u.mediaan_sec), (u.aantal || 0) + ' bonnen') +
+        rij('🔎 Gezocht maar niet gevonden', d.gemist || 0, 'Leer ze in de Werklijst → "Gezocht, maar niet gevonden".') + rij('⚠️ "Niet gevonden"-regels in bestellingen', d.vrij || 0) + '</table>' +
+        '<p class="leeg" style="margin-top:6px">Mediaan = de middelste waarde: de helft gaat sneller, de helft trager. Er wordt niets per persoon bijgehouden.</p>';
+    } catch (e) { el.innerHTML = '<p class="leeg">Laden lukte niet: ' + String(e.message).replace(/</g, '') + '</p>'; } });
+})();
+</script>
 </body>
 </html>
