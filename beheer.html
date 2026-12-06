@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261206g"></script>
+<script src="auth.js?v=20261206h"></script>
 </head>
 <body>
 <main>
@@ -116,6 +116,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <div id="groepen"></div>
 <details class="groep" id="nieuwgroep"><summary>➕ Nieuwe persoon<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary>
 <form id="nform" class="nieuw"><input name="n" placeholder="Voornaam Achternaam" required>
+<label class="keuze"><span>👥 Zelfde rechten als</span><select name="van" id="nvan"><option value="">— niemand (alleen bestellen) —</option></select></label>
 <div class="r"><label class="tg" style="flex:1"><span>🔧 Technieker</span><input type="checkbox" name="t" checked></label><label class="tg" style="flex:1"><span>👀 Voorraad zien</span><input type="checkbox" name="b"></label></div>
 <button>Toevoegen</button>
 <p class="sub" style="margin:0">Standaard mag een nieuwe persoon alleen materiaal bestellen. Extra rechten zet je daarna aan.</p></form></details>
@@ -127,6 +128,12 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <label class="keuze"><span>Groep</span><select id="rg-g"><option value="beheerders">👑 Beheerders</option><option value="magazijn">📦 Magazijn (klaarzetten en uitgeven)</option><option value="techniekers">🔧 Techniekers</option><option value="bureau">🏢 Bureau (geen technieker, geen magazijn)</option><option value="iedereen">Iedereen (actief)</option></select></label>
 <label class="keuze"><span>Recht</span><select id="rg-r"></select></label>
 <div class="slnieuw" style="grid-template-columns:1fr 1fr"><button type="button" class="knop2" id="rg-aan">✅ Aan voor de groep</button><button type="button" class="knop2" id="rg-uit">⛔ Uit voor de groep</button></div></div></details>
+<details class="groep" id="medgroep"><summary>📢 Mededeling voor iedereen<span class="n" id="medn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
+<p class="sub" style="margin:0 0 8px">Komt bovenaan Start bij wie je kiest, tot de einddatum. Bv. "Magazijn vrijdag vanaf 12:00 dicht".</p>
+<form id="medform"><textarea name="t" rows="2" maxlength="300" placeholder="Typ de mededeling…" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--lijn,#d0d5dd)"></textarea>
+<div class="r" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><select name="v" style="flex:1;min-height:44px"><option value="iedereen">Voor iedereen</option><option value="techniekers">Alleen techniekers</option><option value="magazijn">Alleen magazijn</option></select>
+<label style="flex:1;display:flex;align-items:center;gap:6px">tot <input type="date" name="tot" style="flex:1;min-height:44px"></label></div><button>📢 Plaatsen</button></form>
+<div id="medlijst"></div></div></details>
 <details class="groep" id="nieuwsgroep"><summary>🆕 Wat is nieuw (bericht na een update)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="nws"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="mpgroep"><summary>🧰 Techniekerprofielen (wat mag besteld worden)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="mp"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="bpgroep"><summary>📈 Besteld per technieker (week · maand · jaar)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><div class="rij" id="bp-k" style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="knop2" data-p="week">Per week</button><button type="button" class="knop2" data-p="maand">Per maand</button><button type="button" class="knop2" data-p="jaar">Per jaar</button><button type="button" class="knop2" id="bp-csv">⬇️ Excel (CSV)</button></div><div id="bp" style="overflow-x:auto"><p class="sub">Kies week, maand of jaar.</p></div></div></details>
@@ -141,6 +148,9 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <details class="groep" id="geluidgroep"><summary>🔔 Belletjes op de tv<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="gel"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="pgroep"><summary>🖨️ Bonprinter<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="prt"><p class="sub">Laden…</p></div></details>
 <h2 class="vak" id="v-systeem">🧹 Systeem</h2>
+<details class="groep" id="loggroep"><summary>🔍 Wie deed wat? (logboek)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
+<input class="zoek" id="logq" type="search" placeholder="Artikelcode, naam of actie (bv. XVB, Stefan, rechten, eenheid)" autocomplete="off">
+<div id="loglijst"><p class="sub">Typ minstens 2 tekens. Je ziet de laatste 60 wijzigingen die passen.</p></div></div></details>
 <details class="groep" id="meldgroep"><summary>💬 Meldingen en ideeën van gebruikers<span class="n" id="meldn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="meld"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="vlotgroep"><summary>📏 Hoe vlot gaat het? (laatste 30 dagen, zonder namen)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="vlot"><p class="leeg">Laden…</p></div></details>
 <details class="groep" id="systeemgroep"><summary>🩺 Systeemstatus (wordt elke 5 min nagekeken)<span class="n" id="sysn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sys"><p class="sub">Laden…</p></div></details>
@@ -172,7 +182,8 @@ const GROEPEN = [
 let lijst = [];
 const openP = new Set(), openG = new Set(GROEPEN.filter(x => x[2]).map(x => x[0]));
 async function laad() {
-  try { lijst = await WISE.rpc('swift_gebruikers'); lijst.sort((a, b) => String(a.naam).localeCompare(String(b.naam), 'nl')); teken(); }
+  try { lijst = await WISE.rpc('swift_gebruikers'); lijst.sort((a, b) => String(a.naam).localeCompare(String(b.naam), 'nl')); teken();
+    const nv = $('nvan'); if (nv) { const w = nv.value; nv.innerHTML = '<option value="">— niemand (alleen bestellen) —</option>' + lijst.filter(g => g.actief !== false).map(g => '<option value="' + esc(g.id) + '">' + esc(g.naam) + '</option>').join(''); nv.value = w; } }
   catch (e) { $('fout').textContent = 'Laden lukte niet: ' + e.message; $('fout').style.display = 'block'; }
 }
 const tg = (g, [k, t]) => '<label class="tg"><span>' + t + '</span><input type="checkbox" data-id="' + g.id + '" data-r="' + k + '"' + (g[k] ? ' checked' : '') + '></label>';
@@ -202,7 +213,11 @@ $('zoek').addEventListener('input', teken);
 document.addEventListener('toggle', e => { const d = e.target; if (!d.dataset) return; if (d.dataset.p) d.open ? openP.add(d.dataset.p) : openP.delete(d.dataset.p); if (d.dataset.g && !$('zoek').value) d.open ? openG.add(d.dataset.g) : openG.delete(d.dataset.g); }, true);
 $('nform').addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target;
-  try { await WISE.rpc('swift_gebruiker_nieuw', { p_naam: f.n.value, p_technieker: f.t.checked, p_bureau: f.b.checked }); toast(f.n.value + ' toegevoegd.'); f.n.value = ''; await laad(); }
+  try { const d = await WISE.rpc('swift_gebruiker_nieuw', { p_naam: f.n.value, p_technieker: f.t.checked, p_bureau: f.b.checked });
+    // 6/12: 👥 zelfde rechten als een collega (rechten + techniekerprofiel; nooit beheerder)
+    let extra = '';
+    if (f.van.value && d && d.id) { const k = await WISE.rpc('swift_rechten_kopieer', { p_naar: d.id, p_van: f.van.value }); if (k && k.ok) extra = ' Rechten van ' + f.van.selectedOptions[0].textContent + ' overgenomen.'; else extra = ' Rechten overnemen lukte niet: ' + ((k && k.fout) || '?'); }
+    toast(f.n.value + ' toegevoegd.' + extra); f.n.value = ''; f.van.value = ''; await laad(); }
   catch (err) { toast('Lukte niet: ' + err.message); }
 });
 document.querySelector('main').addEventListener('change', async e => {
@@ -633,6 +648,29 @@ $('klaar').addEventListener('click', e => {
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 laadKlaar();
+// 6/12: 📢 mededelingen
+async function laadMed() {
+  try { const m = await WISE.rpc('swift_mededelingen'); const l = (m && m.beheer) || [];
+    $('medn').textContent = l.length; $('medn').style.visibility = l.length ? 'visible' : 'hidden';
+    const dag = t => new Date(t).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+    $('medlijst').innerHTML = l.map(x => '<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--lijn,#e3e6ea)"><div style="flex:1">📢 ' + esc(x.tekst) + '<br><small class="sub">' + esc({ iedereen: 'iedereen', techniekers: 'techniekers', magazijn: 'magazijn' }[x.voor]) + ' · tot ' + esc(dag(x.tot)) + ' · ' + esc(x.door || '') + '</small></div><button type="button" class="knop2" data-medweg="' + x.id + '" style="width:auto;padding:0 10px">Weghalen</button></div>').join('');
+  } catch (e) { $('medlijst').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+{ const f = $('medform'), d = new Date(Date.now() + 7 * 864e5); f.tot.value = d.toISOString().slice(0, 10);
+  f.addEventListener('submit', async e => { e.preventDefault();
+    const tot = new Date(f.tot.value + 'T23:59:00');
+    try { const d = await WISE.rpc('swift_mededeling_zet', { p_tekst: f.t.value, p_voor: f.v.value, p_tot: tot.toISOString() }); if (!d || !d.ok) throw new Error((d && d.fout) || 'niet gelukt'); f.t.value = ''; toast('📢 Mededeling geplaatst.'); laadMed(); }
+    catch (er) { toast('Lukte niet: ' + er.message); } });
+  $('medlijst').addEventListener('click', async e => { const b = e.target.closest('[data-medweg]'); if (!b) return; if (!confirm('Deze mededeling weghalen?')) return;
+    try { await WISE.rpc('swift_mededeling_weg', { p_id: Number(b.dataset.medweg) }); laadMed(); } catch (er) { toast('Lukte niet: ' + er.message); } }); }
+laadMed();
+// 6/12: 🔍 wie deed wat?
+{ let t = null;
+  $('logq').addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => { const q = $('logq').value.trim(); if (q.length < 2) { $('loglijst').innerHTML = '<p class="sub">Typ minstens 2 tekens.</p>'; return; }
+    try { const l = await WISE.rpc('swift_logboek_zoek', { p_q: q }) || [];
+      const tijd = x => new Date(x).toLocaleString('nl-BE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+      $('loglijst').innerHTML = l.length ? l.map(x => '<div style="padding:7px 0;border-top:1px solid var(--lijn,#e3e6ea);font-size:14px"><b>' + esc(x.actie) + '</b> · ' + esc(x.wat || '') + '<br><small class="sub">' + esc(tijd(x.op)) + ' · ' + esc(x.wie) + (x.details && x.details !== '{}' ? ' · ' + esc(x.details.replace(/[{}"]/g, '').slice(0, 140)) : '') + '</small></div>').join('') : '<p class="sub">Niets gevonden voor "' + esc(q) + '".</p>';
+    } catch (er) { $('loglijst').innerHTML = '<p class="sub">Lukte niet: ' + esc(er.message) + '</p>'; } }, 350); }); }
 // 6/12: 🔎 zoeken in Beheer – toont alleen de blokken die passen en klapt ze open (titel én inhoud)
 (function () {
   const q = $('bzoek'), info = $('bzoekn'); if (!q) return;
@@ -941,7 +979,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261206g"></script>
+<script src="nav.js?v=20261206h"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {

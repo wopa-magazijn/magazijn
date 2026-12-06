@@ -116,13 +116,17 @@ form{grid-template-columns:56px 56px 56px minmax(0,1fr)!important}#q{grid-column
 .akaart{position:relative;border:2px solid #2a347c;border-radius:16px;padding:10px 40px 10px 12px;margin:8px 0;background:light-dark(#f2f4fb,#1b2133);font-size:14.5px}
 .akaart .akk b{display:block;font-size:16px}.akaart .akk small{color:var(--mute,#5b6472)}.akaart .akf{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 2px;font-weight:600}.akaart .akr{margin-top:4px}
 .akaart .akx{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;border-radius:10px;background:transparent;color:inherit;font-size:18px;cursor:pointer}
+.med{background:light-dark(#fff8e1,#2b2414);border:2px solid light-dark(#f2c46d,#7a5a1a);border-radius:14px;padding:10px 12px;margin:0 0 10px;font-weight:700;font-size:15.5px;line-height:1.35}.med small{display:block;font-weight:500;font-size:12.5px;opacity:.75;margin-top:2px}
+.gkblok{border:2px solid light-dark(#f2b8b5,#7a2e2a);border-radius:16px;padding:10px 12px;background:light-dark(#fef3f2,#2e1a19)}.gkr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e3e6ea);font-size:14px}.gkr span{font-size:13.5px}
+.gkk{display:flex;gap:6px}.gkk button{width:48px;height:48px;border:0;border-radius:12px;font-size:20px;font-weight:800;cursor:pointer;background:#079455;color:#fff}.gkk button[data-gk=nee]{background:#b42318}
 </style>
-<script src="auth.js?v=20261206g"></script>
+<script src="auth.js?v=20261206h"></script>
 </head>
 <body>
 <main>
 <section id="vandaag" hidden>
 <h1 id="groet">Goeiedag</h1>
+<div id="mededeling" hidden></div>
 <div class="kaarten" id="kaarten"></div>
 <div id="wegband" class="wegband" hidden></div>
 </section>
@@ -247,6 +251,11 @@ $('res').addEventListener('click', async e => {
 }, true);
 // 1/12: barcode scannen. De code wordt gezocht; kies je daarna een artikel, dan onthoudt WISE de barcode voor dat artikel.
 document.addEventListener('click', e => { if (e.target.closest('#akaart .akx')) $('akaart').hidden = true; });
+document.addEventListener('click', async ev => { const b = ev.target.closest('.gkblok [data-gk]'); if (!b) return; const nr = Number(b.dataset.nr), ja = b.dataset.gk === 'ja';
+  let reden = null; if (!ja) { reden = prompt('#' + nr + ' weigeren? Waarom? (de technieker ziet dit)', 'Te veel besteld'); if (reden == null) return; } else if (!confirm('#' + nr + ' goedkeuren? De bon wordt afgedrukt en de bestelling komt bij Nieuw.')) return;
+  b.disabled = true; try { const d = await WISE.rpc('swift_aanvraag_goedkeuring', { p_nr: nr, p_ok: ja, p_reden: reden }); if (d && d.ok === false) throw new Error(d.reden || 'niet gelukt');
+    b.closest('.gkr').remove(); const t = document.getElementById('toast'); if (t) { t.textContent = '#' + nr + (ja ? ' goedgekeurd.' : ' geweigerd.'); t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2500); }
+    if (!document.querySelector('.gkblok .gkr')) document.querySelector('.gkblok').remove(); } catch (er) { b.disabled = false; alert('Lukte niet: ' + er.message); } });
 let scanCode = '', scanKaart = false;
 async function toonAkaart(id) {
   const el = $('akaart');
@@ -402,6 +411,14 @@ $('foto').addEventListener('change', async () => {
       document.getElementById('kaarten').innerHTML = k.length ? k.map(kaart).join('')
         : '<div class="alrust">✓ Alles in orde – er wacht niets op jou.</div>';
       document.getElementById('vandaag').hidden = false;
+      // 6/12: 📢 mededeling van de beheerder (tot de einddatum)
+      try { const m = await WISE.rpc('swift_mededelingen'); const l = (m && m.voor_mij) || [], el = document.getElementById('mededeling');
+        el.innerHTML = l.map(x => '<div class="med">📢 ' + e(x.tekst) + '<small>' + e(x.door || '') + '</small></div>').join(''); el.hidden = !l.length; } catch (er) {}
+      // 6/12: 🔒 goedkeuren meteen vanaf Start (beheerder): de kaart wordt een lijstje met ✓ / ✕
+      try { const kg = [...document.querySelectorAll('#kaarten a.kaart')].find(a => (a.querySelector('b') || {}).textContent === 'Goedkeuren');
+        if (kg) { const gl = await WISE.rpc('swift_goedkeuring_lijst') || [];
+          if (gl.length) { const d = document.createElement('div'); d.className = 'gkblok'; d.innerHTML = '<b>🔒 Goedkeuren (' + gl.length + ')</b>' + gl.map(x => '<div class="gkr"><div><b>#' + e(x.nr) + ' · ' + e(x.technieker) + '</b> <small>' + e(x.project || '') + '</small><br><small>' + e(x.regels || '') + '</small><br><span>🛑 ' + e(x.reden || 'buiten de limieten') + '</span></div><div class="gkk"><button type="button" data-gk="ja" data-nr="' + e(x.nr) + '">✓</button><button type="button" data-gk="nee" data-nr="' + e(x.nr) + '">✕</button></div></div>').join('');
+            kg.replaceWith(d); } } } catch (er) {}
       // 5/12: 🧠 Exact beter maken – de 5 belangrijkste voor vandaag (beheerder)
       try { const ik1 = WISE.ik && WISE.ik(); if (ik1 && ik1.is_beheerder && !document.getElementById('beterkaart')) { const bv = await WISE.rpc('swift_beter_vandaag', {});
         if (bv && bv.ok && bv.open > 0) document.getElementById('kaarten').insertAdjacentHTML('beforeend', '<a class="kaart" id="beterkaart" href="exact.html"><i>🧠</i><div><b>Exact beter maken</b><span>' + (bv.top || []).slice(0, 3).map(t => e(t.code || t.omschrijving || '')).join(' · ') + (bv.open > 3 ? ' …' : '') + '</span></div><em>' + Math.min(5, bv.open) + '</em></a>'); } } catch (x) {}
@@ -420,6 +437,6 @@ $('foto').addEventListener('change', async () => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
 })();
 </script>
-<script src="nav.js?v=20261206g"></script>
+<script src="nav.js?v=20261206h"></script>
 </body>
 </html>
