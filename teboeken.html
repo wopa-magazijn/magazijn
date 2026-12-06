@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261206b"></script>
+<script src="auth.js?v=20261206c"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -114,7 +114,7 @@ function teken() {
   if (ontv.length) {
     $('lijst').innerHTML += '<h2 style="font-size:20px;margin:22px 0 4px">📦 Ontvangsten in Exact boeken</h2><p class="sub" style="margin:0 0 6px">Het magazijn vinkte deze leveringen af in WISE. Boek de ontvangst in Exact op de inkooporder (Inkoop → Ontvangsten). Je hoeft hier niets af te vinken: bij de volgende Exact-stand (3× per werkdag) ziet WISE de ontvangst en verdwijnt de regel vanzelf.</p>' +
       ontv.map((o, i) => '<div class="groep' + (o.te_laat ? ' laat' : '') + '"><div class="gk"><b>Order ' + esc(o.nummer) + ' · ' + esc(o.leverancier || '') + '</b><span>' + esc(o.sinds) + (o.te_laat ? ' <span class="tag">te laat</span>' : '') + '</span></div><div class="bonnen">Afgevinkt door ' + esc(o.door) + '</div>' +
-        '<table><tr><th style="text-align:right">Binnen</th><th>Artikel</th></tr>' + (o.regels || []).map(r => '<tr><td class="n">' + esc(getal(r.aantal)) + '</td><td><div class="c">' + esc(r.code || '') + '</div><div class="o">' + esc(r.omschrijving || '') + '</div><div class="v">besteld ' + esc(getal(r.besteld)) + ' · al in Exact ' + esc(getal(r.exact)) + (r.locatie ? ' · 🗄️ ' + esc(r.locatie) : '') + '</div></td></tr>').join('') + '</table>' +
+        '<table><tr><th style="text-align:right">Binnen</th><th>Artikel</th></tr>' + (o.regels || []).map(r => '<tr><td class="n">' + esc(getal(r.aantal)) + '</td><td><div class="c">' + esc(r.code || '') + '</div><div class="o">' + esc(r.omschrijving || '') + '</div><div class="v">besteld ' + esc(getal(r.besteld)) + ' · al in Exact ' + esc(getal(r.exact)) + (r.locatie ? ' · 🗄️ ' + esc(r.locatie) : '') + '</div>' + (r.eenheid ? '<div class="v">📏 ' + esc(r.eenheid) + '</div>' : '') + (r.verdacht && r.verdacht.uitleg ? '<div class="v" style="color:#b42318;font-weight:700">⚠️ Eenheid nakijken: ' + esc(r.verdacht.uitleg) + '. Boek in Exact wat er echt binnen is en zet de inkooporder recht.</div>' : '') + '</td></tr>').join('') + '</table>' +
         '<div class="kn" style="grid-template-columns:1fr"><button class="btn wit" data-ok="' + i + '">📋 Kopieer</button></div></div>').join('');
   }
   // 1/12: locaties die in WISE ingegeven werden en nog in Exact moeten
@@ -210,6 +210,6 @@ $('lijst').addEventListener('click', async e => {
 teken(); $('lijst').innerHTML = '<p class="leeg">Tik op <b>Lijst laden</b>.</p>';
 }
 </script>
-<script src="nav.js?v=20261206b"></script>
+<script src="nav.js?v=20261206c"></script>
 </body>
 </html>

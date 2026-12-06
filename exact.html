@@ -45,7 +45,7 @@ button,input{font:inherit;font-size:16px}
 .leeg{color:var(--mute);font-size:15px}
 .recht{background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600}
 </style>
-<script src="auth.js?v=20261206b"></script>
+<script src="auth.js?v=20261206c"></script>
 </head>
 <body>
 <main>
@@ -54,6 +54,7 @@ button,input{font:inherit;font-size:16px}
 <div id="recht" class="recht" style="display:none">Deze lijst is voor wie in Exact mag werken (recht "Afboeken in Exact" of beheerder).</div>
 <div id="werk" style="display:none">
 <button type="button" class="knop blauw" id="nieuwart" style="width:100%;margin:0 0 12px">🆕 Nieuw artikel via foto of bon</button>
+<a id="ehfout" href="eenheden.html#fout" style="display:none;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:light-dark(#fef3f2,#3a1d1b);color:light-dark(#b42318,#ff9b91);font-weight:800;text-decoration:none"></a>
 <div class="tegels" id="tegels"></div>
 <div class="uitleg" id="hoe"></div>
 <div class="balk"><input id="q" type="search" autocomplete="off" placeholder="Zoek op code of omschrijving"><button type="button" class="knop" id="dl">📥 Download (Excel)</button><button type="button" class="knop" id="laad">↻</button></div>
@@ -164,8 +165,12 @@ $('dl').addEventListener('click', () => {
   a.download = 'exact-verbeteren-' + (tab === 'alles' ? 'alles' : SOORT[tab][1].toLowerCase().replace(/[^a-z]+/g, '-')) + '-' + new Date().toISOString().slice(0, 10) + '.csv';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 });
-WISE.klaar().then(ik => { if (!(ik.mag_afboeken || ik.is_beheerder)) { $('recht').style.display = 'block'; return; } $('werk').style.display = 'block'; laad(); }).catch(e => toast(e.message));
+WISE.klaar().then(ik => { if (!(ik.mag_afboeken || ik.is_beheerder)) { $('recht').style.display = 'block'; return; } $('werk').style.display = 'block'; laad();
+  // 6/12: voorraden die door een verkeerde eenheid (rol/meter, doos/stuk) waarschijnlijk niet kloppen
+  if (ik.is_beheerder || ik.mag_uitgeven) WISE.rpc('swift_eenheid_fouten').then(l => { const n = (l || []).length; if (!n) return; const w = (l || []).reduce((t, x) => t + Math.abs(Number(x.waarde) || 0), 0);
+    $('ehfout').textContent = '⚠️ ' + n + ' artikel' + (n > 1 ? 's' : '') + ' met een vermoedelijke eenheidsfout in de voorraad' + (w ? ' (± € ' + Math.round(w).toLocaleString('nl-BE') + ')' : '') + ' → nakijken'; $('ehfout').style.display = 'block'; }).catch(() => {});
+}).catch(e => toast(e.message));
 </script>
-<script src="nav.js?v=20261206b"></script>
+<script src="nav.js?v=20261206c"></script>
 </body>
 </html>

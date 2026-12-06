@@ -1528,20 +1528,31 @@ window.wiseWachter = (function () {
     const nodig = [...new Set(ids.filter(id => id && !(id in NORM)))];
     if (!nodig.length || !window.WISE) return;
     try {
-      const [n, e] = await Promise.all([WISE.rpc('swift_normaal', { p_ids: nodig.slice(0, 200) }), WISE.rpc('swift_eenheid_lees', { p_ids: nodig.slice(0, 300) })]);
+      // 6/12: swift_eenheid_wacht = ingestelde eenheid, anders een zeker voorstel uit facturen/naam
+      const [n, e] = await Promise.all([WISE.rpc('swift_normaal', { p_ids: nodig.slice(0, 200) }), WISE.rpc('swift_eenheid_wacht', { p_ids: nodig.slice(0, 300) })]);
       nodig.forEach(id => { NORM[id] = (n || {})[id] || null; EH[id] = (e || {})[id] || null; });
     } catch (er) { /* niet erg: dan geen controle */ }
   }
   // modus: 'uit' (uitgeven/bestellen), 'in' (inkoop), 'telling'
   function vlag(r, modus) {
-    const n = NORM[r.exact_id], e = EH[r.exact_id], a = Number(r.aantal); if (!(a > 0) && modus !== 'telling') return '';
+    const n = NORM[r.exact_id], a = Number(r.aantal); if (!(a > 0) && modus !== 'telling') return '';
+    // 6/12: geen eenheid gekend? Dan wat de naam zegt (bv. "rol 100 m", "per 25 stuks")
+    const e = EH[r.exact_id] || (window.wiseEh && window.wiseEh.afleiden(r.omschrijving)) || null;
     const naam = String(r.omschrijving || r.code || '').slice(0, 50);
+    const vpw = e && (e.verpakking || (e.eenheid === 'm' ? 'rol' : 'doos')), mvv = k => window.wiseEh ? window.wiseEh.mv(k, vpw) : vpw, ew = e && (e.eenheid === 'm' ? 'meter' : 'stuks');
     if (modus === 'telling') {
       const v = Number(r.voorraad);
+      // 6/12: geteld in stuks/meters bij een rol/doos-artikel (ook als de Exact-voorraad zelf al fout is)
+      if (e && e.soort === 'pak' && e.per > 1 && a >= e.per && a >= 20 && a % e.per === 0) return naam + ': geteld ' + g(a) + ' – Exact telt per ' + vpw + ' van ' + g(e.per) + ' ' + (e.eenheid === 'm' ? 'm' : 'stuks') + '. Tel je ' + ew + '? ' + g(a) + ' ' + ew + ' = ' + g(a / e.per) + ' ' + mvv(a / e.per) + '.';
       if (r.voorraad != null && isFinite(v) && v > 0 && a > 0 && (a / v >= 10 || v / a >= 10) && Math.abs(a - v) >= 10) return naam + ': geteld ' + g(a) + ', Exact zegt ' + g(v) + (e && e.soort === 'pak' && e.eenheid === 'm' ? ' (Exact telt per ' + (e.verpakking || 'rol') + ' van ' + g(e.per) + ' m: tel je meters?)' : ' – rollen/dozen of stuks/meters?');
       return '';
     }
-    if (e && e.soort === 'pak' && e.per > 1 && e.eenheid === 'm' && a >= 20 && a % e.per === 0) return naam + ': ' + g(a) + ' – in Exact is 1 = ' + (e.verpakking || 'rol') + ' van ' + g(e.per) + ' m. Bedoel je ' + g(a / e.per) + ' ' + (e.verpakking || 'rol') + (a / e.per === 1 ? '' : 'len') + '?';
+    // 6/12: rol/doos-artikel en een aantal dat op meters/stuks lijkt (500 bij een rol van 100 m, 300 bij een doos van 50)
+    if (e && e.soort === 'pak' && e.per > 1 && a >= e.per && a >= 20 && (a % e.per === 0 || (n && Number(modus === 'in' ? n.in : n.uit) > 0 && a >= 10 * Number(modus === 'in' ? n.in : n.uit))))
+      return naam + ': ' + g(a) + ' – in Exact is 1 = ' + vpw + ' van ' + g(e.per) + ' ' + (e.eenheid === 'm' ? 'm' : 'stuks') + '. Bedoel je ' + g(a) + ' ' + ew + ' = ' + g(Math.round(a / e.per * 100) / 100) + ' ' + mvv(a / e.per) + '?';
+    // 6/12: artikel per meter en een heel klein aantal bij inkoop/ontvangst (3 = 3 rollen?)
+    if (e && (e.soort === 'knip' || e.soort === 'heel') && modus === 'in' && a <= 10 && (e.rol > 0 || (n && Number(n.in) >= 50)))
+      return naam + ': ' + g(a) + ' – in Exact telt dit artikel in meter' + (n && Number(n.in) >= 50 ? ' (meestal ±' + g(n.in) + ')' : '') + '. Zijn het ' + g(a) + ' rol(len)? Dan is het ' + (e.rol > 0 ? g(a * e.rol) + ' m' : 'het aantal meter op de rollen') + '.';
     const med = n && Number(modus === 'in' ? n.in : n.uit), cnt = n && Number(modus === 'in' ? n.in_n : n.uit_n);
     if (med > 0 && cnt >= 3 && a >= Math.max(10 * med, med + 20)) return naam + ': ' + g(a) + ' – meestal ±' + g(med) + '. Klopt dat, of is het een andere eenheid (rol/doos/meter)?';
     return '';

@@ -30,6 +30,7 @@ button,input{font:inherit;font-size:16px}
 .rg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:10px 12px;border-top:1px solid var(--line);align-items:center}
 .rg .nm{font-weight:700;line-height:1.25;overflow-wrap:anywhere}.rg .cd{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .tel{font-size:14px;margin-top:2px}.tel b{font-size:15px}
+.vdw{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--roodbg);color:var(--roodink, #b42318);font-size:14px;line-height:1.35}
 .chip{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;margin:3px 4px 0 0}
 .c-ok{background:var(--okbg);color:var(--ok)}.c-wacht{background:var(--geelbg);color:var(--geelink)}.c-info{background:var(--blauwbg);color:var(--blauwink)}.c-rood{background:var(--roodbg);color:var(--roodink)}
 .act{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
@@ -45,7 +46,7 @@ button,input{font:inherit;font-size:16px}
 .leeg{color:var(--mute);font-size:15px}
 .recht{background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600}
 </style>
-<script src="auth.js?v=20261206b"></script>
+<script src="auth.js?v=20261206c"></script>
 </head>
 <body>
 <main>
@@ -69,6 +70,8 @@ const getal = n => { const v = Number(n) || 0; return Number.isInteger(v) ? Stri
 const dag = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'numeric' }) : '';
 let orders = [], tab = 'open', filterIds = null, keuze = {}, bezig = false;
 const rest = r => Math.max(0, Number(r.aantal) - Number(r.exact) - Number(r.wise_open));
+// 6/12: bij een verdacht aantal (500 m op een rol-artikel) staat het waarschijnlijke juiste aantal al klaar
+const stdA = r => { const j = r.verdacht && r.verdacht.soort === 'te_veel' ? Number(r.verdacht.juist) : 0; return j > 0 && j <= rest(r) ? j : rest(r); };
 const regelStatus = r => Number(r.exact) >= Number(r.aantal) ? 'exact' : rest(r) <= 0 ? 'wacht' : 'open';
 function past(o) {
   const q = $('q').value.trim().toLowerCase();
@@ -81,7 +84,7 @@ function past(o) {
   return String(o.nummer).includes(q) || String(o.leverancier || '').toLowerCase().includes(q) || rg.some(r => (String(r.code || '') + ' ' + String(r.omschrijving || '') + ' ' + String(r.levcode || '')).toLowerCase().includes(q));
 }
 function regelHtml(o, r) {
-  const st = regelStatus(r), rs = rest(r), k = keuze[r.id] ?? rs;
+  const st = regelStatus(r), rs = rest(r), k = keuze[r.id] ?? stdA(r);
   const extra = (r.locatie ? '<span class="chip c-info">🗄️ ' + esc(r.locatie) + '</span>' : '') +
     (r.project ? '<span class="chip c-info">🏗️ ' + esc(r.project) + '</span>' : '') +
     (r.nalevering || []).map(n => '<span class="chip c-rood">🔁 nalevering #' + esc(n.nr) + ' ' + esc(n.technieker || '') + '</span>').join('') +
@@ -92,16 +95,18 @@ function regelHtml(o, r) {
     const wacht = (r.wise_ids || []).map(w => '<div class="wachtt">📋 ' + esc(getal(w.aantal)) + ' afgevinkt door ' + esc(w.door) + ' ' + esc(w.tijd) + ' – nog in Exact zetten' + (w.mijn || WISE.ik().is_beheerder || WISE.ik().mag_afboeken ? ' <button type="button" class="ong" data-ong="' + w.id + '">↩︎ ongedaan</button>' : '') + '</div>').join('');
     rechts = '<div class="act" style="flex-direction:column;align-items:flex-end">' + wacht + (rs > 0 ? '<div class="act"><div class="stap"><button type="button" data-min="' + r.id + '" aria-label="Eén minder">−</button><input inputmode="decimal" data-a="' + r.id + '" value="' + esc(getal(k)) + '" aria-label="Aantal binnen"><button type="button" data-plus="' + r.id + '" aria-label="Eén meer">+</button></div><button type="button" class="bin" data-bin="' + r.id + '">✓ Binnen</button></div>' : '') + '</div>';
   }
-  const eh = EHO[r.exact_id], ehc = eh && eh.soort === 'pak' && eh.per > 0 && eh.eenheid === 'm' ? '<span class="chip c-info">📏 1 = ' + esc(eh.verpakking || 'rol') + ' van ' + esc(getal(eh.per)) + ' m · besteld ' + esc(getal(r.aantal)) + ' = <b>' + esc(getal(r.aantal * eh.per)) + ' m</b> op de leverbon</span>' : eh && eh.soort === 'stuk' && eh.per > 1 ? '<span class="chip c-info">📏 doos = ' + esc(getal(eh.per)) + ' stuks</span>' : '';
+  const eh = EHO[r.exact_id], ehc = eh && eh.soort === 'pak' && eh.per > 0 && eh.eenheid === 'm' ? '<span class="chip c-info">📏 1 = ' + esc(eh.verpakking || 'rol') + ' van ' + esc(getal(eh.per)) + ' m · besteld ' + esc(getal(r.aantal)) + ' = <b>' + esc(getal(r.aantal * eh.per)) + ' m</b> op de leverbon</span>' : eh && eh.soort === 'stuk' && eh.per > 1 ? '<span class="chip c-info">📏 doos = ' + esc(getal(eh.per)) + ' stuks</span>' : r.eenheid ? '<span class="chip c-info">📏 ' + esc(r.eenheid) + '</span>' : '';
+  // 6/12: aantal op de inkooporder lijkt in een andere eenheid (bv. 500 m op een rol-artikel)
+  const vd = r.verdacht && r.verdacht.uitleg && st === 'open' ? '<div class="vdw">⚠️ <b>Eenheid nakijken:</b> ' + esc(r.verdacht.uitleg) + '. Kijk op de leverbon wat er echt binnen is' + (r.verdacht.juist ? ' (waarschijnlijk <b>' + esc(getal(r.verdacht.juist)) + '</b>)' : '') + ' en laat de inkooporder in Exact rechtzetten.</div>' : '';
   return '<div class="rg" data-r="' + r.id + '"><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + esc(r.code || '') + (r.levcode && r.levcode !== r.code ? ' · lev.code ' + esc(r.levcode) : '') + '</div>' +
-    '<div class="tel">Besteld <b>' + esc(getal(r.aantal)) + '</b> · in Exact <b>' + esc(getal(r.exact)) + '</b>' + (Number(r.wise_open) ? ' · in WISE afgevinkt <b>' + esc(getal(r.wise_open)) + '</b>' : '') + (st === 'open' ? ' · nog <b>' + esc(getal(rs)) + '</b>' : '') + '</div>' + extra + ehc + '</div>' + rechts + '</div>';
+    '<div class="tel">Besteld <b>' + esc(getal(r.aantal)) + '</b> · in Exact <b>' + esc(getal(r.exact)) + '</b>' + (Number(r.wise_open) ? ' · in WISE afgevinkt <b>' + esc(getal(r.wise_open)) + '</b>' : '') + (st === 'open' ? ' · nog <b>' + esc(getal(rs)) + '</b>' : '') + '</div>' + extra + ehc + vd + '</div>' + rechts + '</div>';
 }
 // 5/12: eenheden (📏): Cebeo-bon in meter, Exact in rollen → WISE rekent om
 const EHO = {}, EHO_G = new Set();
 async function laadEho() {
   const ids = [...new Set(orders.flatMap(o => (o.regels || []).map(r => r.exact_id)).filter(id => id && !EHO_G.has(id)))]; if (!ids.length) return;
   ids.forEach(id => EHO_G.add(id));
-  try { for (let i = 0; i < ids.length; i += 300) Object.assign(EHO, await WISE.rpc('swift_eenheid_lees', { p_ids: ids.slice(i, i + 300) }) || {}); teken(); } catch (e) {}
+  try { for (let i = 0; i < ids.length; i += 300) Object.assign(EHO, await WISE.rpc('swift_eenheid_wacht', { p_ids: ids.slice(i, i + 300) }) || {}); teken(); } catch (e) {}
 }
 function teken() {
   setTimeout(laadEho, 0);
@@ -135,17 +140,25 @@ const vind = id => { for (const o of orders) for (const r of (o.regels || [])) i
 $('lijst').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.plus || b.dataset.min) { const id = b.dataset.plus || b.dataset.min, r = vind(id); if (!r) return;
-    let v = Number(keuze[id] ?? rest(r)) + (b.dataset.plus ? 1 : -1); v = Math.max(1, Math.min(rest(r), v)); keuze[id] = v;
+    let v = Number(keuze[id] ?? stdA(r)) + (b.dataset.plus ? 1 : -1); v = Math.max(1, Math.min(rest(r), v)); keuze[id] = v;
     b.parentNode.querySelector('input').value = getal(v); if (b.dataset.plus && v >= rest(r)) toast('Maximum: er staat nog ' + getal(rest(r)) + ' open op deze regel.'); return; }
-  if (b.dataset.bin) { const r = vind(b.dataset.bin); if (!r) return; let v = Number(keuze[r.id] ?? rest(r)); if (!(v > 0)) return;
+  if (b.dataset.bin) { const r = vind(b.dataset.bin); if (!r) return; let v = Number(keuze[r.id] ?? stdA(r)); if (!(v > 0)) return;
     const eh = EHO[r.exact_id];
     if (eh && eh.soort === 'pak' && eh.per > 1 && eh.eenheid === 'm' && v > rest(r) && v / eh.per <= rest(r) + 1e-9 && Math.abs(v / eh.per - Math.round(v / eh.per)) < 1e-9) {
       if (!confirm(getal(v) + ' – zijn dat meters van de leverbon?\n\n' + getal(v) + ' m = ' + getal(v / eh.per) + ' × ' + (eh.verpakking || 'rol') + ' van ' + getal(eh.per) + ' m.\n\nOK = ' + getal(v / eh.per) + ' boeken (Exact telt in ' + (eh.verpakking || 'rol') + 'len).')) return;
       v = v / eh.per; keuze[r.id] = v;
     }
+    // 6/12: verdacht aantal op de inkooporder → eerst nakijken
+    if (r.verdacht && r.verdacht.uitleg && !(r.verdacht.soort === 'te_veel' && Number(r.verdacht.juist) > 0 && v <= Number(r.verdacht.juist))) {
+      const j = Number(r.verdacht.juist);
+      if (j > 0 && j <= rest(r) && j !== v && confirm('⚠️ Eenheid nakijken\n\n' + r.verdacht.uitleg + '.\n\nOK = ' + getal(j) + ' afvinken (wat er waarschijnlijk echt binnen is).\nAnnuleren = een ander aantal kiezen.')) { v = j; }
+      else if (!confirm('Toch ' + getal(v) + ' afvinken?\n\nKijk op de leverbon. Klopt het niet: pas het aantal aan (− / +) en laat de inkooporder in Exact rechtzetten.')) return;
+    }
     await zet([{ id: r.id, aantal: v }], b); return; }
   if (b.dataset.alles) { const o = orders.find(x => x.po_id === b.dataset.alles); if (!o) return;
     const rg = o.regels.filter(r => regelStatus(r) === 'open').map(r => ({ id: r.id, aantal: rest(r) }));
+    const vdl = o.regels.filter(r => regelStatus(r) === 'open' && r.verdacht && r.verdacht.uitleg);
+    if (vdl.length) { toast('⚠️ ' + vdl.length + ' regel(s) met een vreemde eenheid: vink die apart af.'); return; }
     if (!confirm('Alles van order #' + o.nummer + ' (' + rg.length + ' regels) als binnen afvinken?')) return; await zet(rg, b); return; }
   if (b.dataset.ong) { const reden = prompt('Waarom ongedaan maken? (bv. verkeerd afgevinkt)'); if (reden === null) return; b.disabled = true;
     try { const d = await WISE.rpc('swift_ontvangen_annuleer', { p_id: Number(b.dataset.ong), p_reden: reden }); toast(d && d.ok ? 'Ongedaan gemaakt.' : 'Kon niet (al in Exact?).'); await laad(); }
@@ -156,7 +169,7 @@ $('lijst').addEventListener('change', e => { const t = e.target; if (!t.dataset.
   if (eh && eh.soort === 'pak' && eh.per > 1 && eh.eenheid === 'm' && v > rest(r) && v / eh.per <= rest(r) + 1e-9 && Math.abs(v / eh.per - Math.round(v / eh.per)) < 1e-9) {
     const n = v / eh.per; if (confirm(getal(v) + ' – zijn dat meters van de leverbon?\n\n' + getal(v) + ' m = ' + getal(n) + ' × ' + (eh.verpakking || 'rol') + ' van ' + getal(eh.per) + ' m.\nOK = ' + getal(n) + ' boeken (Exact telt per ' + (eh.verpakking || 'rol') + ').')) { keuze[r.id] = n; t.value = getal(n); return; }
   }
-  if (v > 0 && v <= rest(r)) keuze[r.id] = v; else { toast('Tussen 1 en ' + getal(rest(r)) + '.'); t.value = getal(keuze[r.id] ?? rest(r)); } });
+  if (v > 0 && v <= rest(r)) keuze[r.id] = v; else { toast('Tussen 1 en ' + getal(rest(r)) + '.'); t.value = getal(keuze[r.id] ?? stdA(r)); } });
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; tab = b.dataset.t; document.querySelectorAll('.tabs [data-t]').forEach(x => x.classList.toggle('aan', x === b)); teken(); });
 $('laad').addEventListener('click', laad);
 let qT; $('q').addEventListener('input', () => { clearTimeout(qT); filterIds = null; qT = setTimeout(teken, 150); });
@@ -172,6 +185,6 @@ $('scan').addEventListener('click', async () => {
 WISE.klaar().then(ik => { if (!ik.mag_ontvangen) { $('recht').style.display = 'block'; return; } $('werk').style.display = 'block'; laad(); }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261206b"></script>
+<script src="nav.js?v=20261206c"></script>
 </body>
 </html>
