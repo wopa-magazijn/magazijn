@@ -103,7 +103,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
   const SB_KEY = 'sb_publishable_Mjad2893nbrxQ-4mn_UcTw_0ZGILPxC';
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const h = new URLSearchParams(location.hash.slice(1));
+  const h = new URLSearchParams(location.hash.slice(1)); new URLSearchParams(location.search).forEach((v, k) => { if (!h.has(k)) h.set(k, v); });
   const DEMO = h.has('demo');
   let code = h.get('c') || '';
   try { if (code) { localStorage.setItem('wise_tv_code', code); history.replaceState(null, '', location.pathname); } else code = localStorage.getItem('wise_tv_code') || ''; } catch (e) {}
