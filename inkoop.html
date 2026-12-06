@@ -87,8 +87,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261206c"></script>
-<script src="bon.js?v=20261206c"></script>
+<script src="auth.js?v=20261206d"></script>
+<script src="bon.js?v=20261206d"></script>
 </head>
 <body>
 <main>
@@ -97,7 +97,7 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 <div class="tabs" id="wissel" style="display:none;margin:0 0 12px"><a href="inkoop.html" id="w-bon" class="aan" style="text-decoration:none;display:inline-flex;align-items:center;min-height:44px;border-radius:99px;padding:0 16px;font-weight:800;border:1px solid var(--line)">🛍️ Inkoopbon</a><a href="inkoop.html?lijstje=1" id="w-lijst" style="text-decoration:none;display:inline-flex;align-items:center;min-height:44px;border-radius:99px;padding:0 16px;font-weight:800;border:1px solid var(--line)">📝 Bestellijstje</a></div>
 <div id="recht" style="display:none;background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600">Je hebt geen recht "Inkoopbon". Vraag het aan een beheerder (Beheer → Rechten).</div>
 
-<section id="verzoeken" style="display:none"><h2>📥 Bestelverzoeken <small id="vtel"></small></h2><div id="vlijst"><p class="leeg">Laden…</p></div>
+<section id="verzoeken" style="display:none"><h2>📥 Inkoopvragen <small id="vtel"></small></h2><div id="vlijst"><p class="leeg">Laden…</p></div>
 <details class="af"><summary>Afgehandeld (laatste 3 weken)</summary><div id="vrecent"></div></details></section>
 <div id="werk">
 <div class="rij"><textarea id="in" placeholder="bv. 3 omvormer 10k"></textarea><button type="button" class="btn" id="mic" aria-label="Inspreken">🎤</button><button type="button" class="btn" id="scan" aria-label="Barcode scannen">▥</button></div>
@@ -112,7 +112,7 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 <div class="knoppen" id="bonknop"><button type="button" class="btn blauw" id="bewaar">💾 Bewaren en afdrukken</button><button type="button" class="btn licht" id="druk">🖨️ Alleen afdrukken</button></div>
 </div>
 
-<section id="mijn" style="display:none"><h2>📝 Mijn bestelverzoeken</h2><div id="mlijst"><p class="leeg">Laden…</p></div></section>
+<section id="mijn" style="display:none"><h2>📝 Mijn inkoopvragen</h2><div id="mlijst"><p class="leeg">Laden…</p></div></section>
 <h2 id="lkop">Bewaarde inkoopbonnen <small id="ltel"></small></h2>
 <div id="lijst"><p class="leeg">Laden…</p></div>
 </main>
@@ -510,7 +510,7 @@ $('mic').addEventListener('click', () => {
 });
 
 teken();
-// ---------- bestelverzoeken (het digitale "gele briefje") ----------
+// ---------- inkoopvragen (het digitale "gele briefje") ----------
 const STAT = { nieuw: '🆕 Nieuw – nog niet bekeken', in_behandeling: '👀 Bij de inkoop', deels: '🛒 Deels besteld', besteld: '🛒 Besteld', binnen: '✅ Binnen', niet: '✕ Niet besteld', geannuleerd: 'Geannuleerd' };
 const RST = { besteld: '🛒 besteld', binnen: '✅ binnen', niet: '✕ niet besteld' };
 function vzRegel(r) {
@@ -527,7 +527,7 @@ let verzoeken = [];
 async function laadVerzoeken() {
   try { const d = await WISE.rpc('swift_bestelverzoek_lijst'); verzoeken = d.open || [];
     $('vtel').textContent = verzoeken.length ? verzoeken.length + ' open' : '';
-    $('vlijst').innerHTML = verzoeken.length ? verzoeken.map(v => vzKaart(v, '<div class="k"><button type="button" class="blauw" data-vb="' + v.nr + '">➕ Op mijn inkoopbon</button><button type="button" style="background:var(--ok);color:#fff" data-vs="' + v.nr + '">✓ Besteld</button><button type="button" style="background:var(--roodbg);color:var(--roodink)" data-vn="' + v.nr + '">✕ Niet bestellen</button></div>')).join('') : '<p class="leeg">Geen open bestelverzoeken 🎉</p>';
+    $('vlijst').innerHTML = verzoeken.length ? verzoeken.map(v => vzKaart(v, '<div class="k"><button type="button" class="blauw" data-vb="' + v.nr + '">➕ Op mijn inkoopbon</button><button type="button" style="background:var(--ok);color:#fff" data-vs="' + v.nr + '">✓ Besteld</button><button type="button" style="background:var(--roodbg);color:var(--roodink)" data-vn="' + v.nr + '">✕ Niet bestellen</button></div>')).join('') : '<p class="leeg">Geen open inkoopvragen 🎉</p>';
     $('vrecent').innerHTML = (d.recent || []).length ? d.recent.map(v => vzKaart(v)).join('') : '<p class="leeg">Niets afgehandeld de laatste 3 weken.</p>';
   } catch (e) { $('vlijst').innerHTML = '<p class="leeg">' + esc(e.message) + '</p>'; }
 }
@@ -552,7 +552,7 @@ async function laadMijn() {
   try { const l = await WISE.rpc('swift_bestelverzoek_mijn');
     if (modus === 'bon' && !l.length) { $('mijn').style.display = 'none'; return; }
     $('mijn').style.display = 'block';
-    $('mlijst').innerHTML = l.length ? l.map(v => vzKaart(v, v.status === 'nieuw' ? '<div class="k"><button type="button" class="licht" data-ann="' + v.nr + '">Annuleren</button></div>' : '')).join('') : '<p class="leeg">Je hebt nog geen bestelverzoeken gemaakt.</p>';
+    $('mlijst').innerHTML = l.length ? l.map(v => vzKaart(v, v.status === 'nieuw' ? '<div class="k"><button type="button" class="licht" data-ann="' + v.nr + '">Annuleren</button></div>' : '')).join('') : '<p class="leeg">Je hebt nog geen inkoopvragen gemaakt.</p>';
   } catch (e) { $('mlijst').innerHTML = '<p class="leeg">' + esc(e.message) + '</p>'; }
 }
 $('mijn').addEventListener('click', async e => {
@@ -566,8 +566,8 @@ async function stuurVerzoek() {
   try {
     const d = await WISE.rpc('swift_bestelverzoek_bewaar', { p_opmerking: $('vopm').value, p_dringend: $('dringend').checked, p_nodig_voor: $('nodig').value,
       p_regels: bon.regels.map(r => ({ invoer: r.invoer, exact_id: r.exact_id, code: r.code || null, omschrijving: r.omschrijving || null, aantal: Number(r.aantal), gevonden: !!r.gevonden, leverancier: null, opmerking: r.eenheid || null })) });
-    if (!d.ok) { toast(d.reden === 'geen_recht' ? 'Je hebt geen recht Bestelverzoek.' : 'Niet verstuurd.'); return; }
-    toast(d.dubbel ? 'Dit lijstje was al verstuurd (#' + d.nr + ').' : '📨 Bestelverzoek #' + d.nr + ' is verstuurd naar de inkoop.');
+    if (!d.ok) { toast(d.reden === 'geen_recht' ? 'Je hebt geen recht Inkoopvraag.' : 'Niet verstuurd.'); return; }
+    toast(d.dubbel ? 'Dit lijstje was al verstuurd (#' + d.nr + ').' : '📨 Inkoopvraag #' + d.nr + ' is verstuurd naar de inkoop.');
     bon = { titel: '', regels: [] }; $('vopm').value = ''; $('nodig').value = ''; $('dringend').checked = false; bewaar(); teken(); laadMijn();
   } catch (e) { toast('Versturen lukte niet: ' + e.message + '. Het lijstje blijft staan.'); }
   finally { $('bewaar').disabled = false; }
@@ -584,7 +584,7 @@ function zetModusVerzoek() {
   $('vzk').insertAdjacentHTML('afterbegin', '<p class="stapkop lbl">Voor wie of wat? (mag leeg)</p>'); $('bonknop').before($('vzk'));
   $('werk').insertAdjacentHTML('afterbegin', '<p class="stapkop" style="margin-top:0">1 · Typ, spreek of scan</p>');
   $('bewaar').style.cssText = 'width:100%;background:#3f7d1c;color:#fff;min-height:56px;font-size:18px';
-  $('recht').textContent = 'Je hebt geen recht "Bestelverzoek". Vraag het aan een beheerder (Beheer → Rechten).';
+  $('recht').textContent = 'Je hebt geen recht "Inkoopvraag". Vraag het aan een beheerder (Beheer → Rechten).';
 }
 const naarHash = () => { const h = location.hash.slice(1); if (h === 'verzoeken' || h === 'mijn') { const el = $(h); if (el && el.style.display !== 'none') setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 300); } };
 window.addEventListener('hashchange', naarHash);
@@ -603,6 +603,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261206c"></script>
+<script src="nav.js?v=20261206d"></script>
 </body>
 </html>

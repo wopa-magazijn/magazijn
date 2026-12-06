@@ -100,7 +100,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261206c"></script>
+<script src="auth.js?v=20261206d"></script>
 </head>
 <body>
 <main>
@@ -259,11 +259,11 @@ $('chips').addEventListener('click', e => { const b = e.target.closest('button[d
 let laatste = [], toonAlles = false, vraag = '', buiten = [], toonBuiten = false;
 function toon() {
   const toch = '<button type="button" class="toch" id="toch">➕ Niet gevonden? Zet "' + esc(vraag) + '" er toch op' + (fotoVan(vraag) ? ' <small>(📷 met je foto)</small>' : '') + '</button>';
-  // 3/12: artikels buiten je monteurprofiel staan apart, met slotje (enkel met goedkeuring)
+  // 3/12: artikels buiten je techniekerprofiel staan apart, met slotje (enkel met goedkeuring)
   const slot = !buiten.length ? '' : (toonBuiten
-    ? '<p class="sub" style="margin:10px 0 4px">🔒 <b>Buiten je monteurprofiel</b> – enkel met goedkeuring van een beheerder:</p>' + buiten.slice(0, 20).map((r, i) => '<div class="kaart" style="opacity:.75">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">🔒 ' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + '</div></div><button class="plus" data-b="' + i + '" style="background:#eef0f4;color:#14181f">Vragen</button></div>').join('')
-    : '<button type="button" class="btn" id="buitenk" style="width:100%;background:var(--card);color:var(--ink);border:1px dashed var(--line);margin-top:6px">🔒 ' + buiten.length + ' buiten je monteurprofiel tonen</button>');
-  if (!laatste.length) { $('st').textContent = buiten.length ? 'Niets in jouw monteurprofiel voor "' + vraag + '".' : 'Niets gevonden voor "' + vraag + '". Probeer een ander woord, het merk of de code – of zet het er toch op, dan zoekt het magazijn het op.'; $('res').innerHTML = slot + toch; return; }
+    ? '<p class="sub" style="margin:10px 0 4px">🔒 <b>Buiten je techniekerprofiel</b> – enkel met goedkeuring van een beheerder:</p>' + buiten.slice(0, 20).map((r, i) => '<div class="kaart" style="opacity:.75">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">🔒 ' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + '</div></div><button class="plus" data-b="' + i + '" style="background:#eef0f4;color:#14181f">Vragen</button></div>').join('')
+    : '<button type="button" class="btn" id="buitenk" style="width:100%;background:var(--card);color:var(--ink);border:1px dashed var(--line);margin-top:6px">🔒 ' + buiten.length + ' buiten je techniekerprofiel tonen</button>');
+  if (!laatste.length) { $('st').textContent = buiten.length ? 'Niets in jouw techniekerprofiel voor "' + vraag + '".' : 'Niets gevonden voor "' + vraag + '". Probeer een ander woord, het merk of de code – of zet het er toch op, dan zoekt het magazijn het op.'; $('res').innerHTML = slot + toch; return; }
   const n = toonAlles ? laatste.length : Math.min(10, laatste.length);
   $('st').textContent = laatste.length + ' gevonden voor "' + vraag + '"' + (laatste.length > 10 ? ' – tip: zeg er het merk of vermogen bij' : '');
   $('res').innerHTML = laatste.slice(0, n).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + (r.exact_id ? '<button type="button" class="sterk" data-ster="' + esc(r.exact_id) + '" aria-label="Favoriet">' + (STER.has(r.exact_id) ? '★' : '☆') + '</button>' : '') + esc(r.code) + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</div>' + (r.vz && window.wiseVz ? '<div>' + wiseVz(r.vz, r.verwacht) + '</div>' : '') + '</div><button class="plus" data-i="' + i + '">+ Toevoegen</button></div>').join('') +
@@ -347,7 +347,7 @@ $('res').addEventListener('click', e => {
   const bb = e.target.closest('button[data-b]');
   if (bb) {
     const r = buiten[+bb.dataset.b]; if (!r) return;
-    const reden = prompt('"' + r.code + '" zit niet in jouw monteurprofiel. Je bestelling gaat dan eerst langs goedkeuring bij een beheerder.\n\nWaarom heb je dit nodig?');
+    const reden = prompt('"' + r.code + '" zit niet in jouw techniekerprofiel. Je bestelling gaat dan eerst langs goedkeuring bij een beheerder.\n\nWaarom heb je dit nodig?');
     if (reden == null) return;
     if (reden.trim().length < 3) { toast('Geef een korte reden, dan kan de beheerder beslissen.'); return; }
     const al = mand.regels.find(x => !x.vrij && x.code === r.code);
@@ -646,12 +646,12 @@ async function laadInfo() {
   try { info = await WISE.rpc('swift_bestel_info'); projecten = info.projecten || []; tekenChips(); tekenVenster(); }
   catch (e) { if (WISE.netFout(e)) { $('venster').className = 'band later'; $('venster').textContent = '📴 Geen verbinding. Je kan toch bestellen: je bestelling wordt op je gsm bewaard en vertrekt zodra je verbinding hebt.'; } else { $('venster').className = 'band dicht'; $('venster').textContent = 'Kon niet nagaan of bestellen open is: ' + e.message; } }
   laadCat();
-  // 3/12: monteurprofiel – zonder profiel staat alles op slot (enkel met goedkeuring)
+  // 3/12: techniekerprofiel – zonder profiel staat alles op slot (enkel met goedkeuring)
   WISE.rpc('swift_monteur_mijn').then(m => {
     if (!m || !m.beperkt || (m.profielen || []).length) return;
     const p = document.createElement('p'); p.id = 'geenprof'; p.className = 'sub';
     p.style.cssText = 'background:#fde7d9;color:#7a2e05;border-radius:10px;padding:8px 10px;margin:0 0 8px';
-    p.textContent = '🔒 Je hebt nog geen monteurprofiel. Alles wat je bestelt gaat eerst langs goedkeuring. Vraag een beheerder om je profiel in te stellen.';
+    p.textContent = '🔒 Je hebt nog geen techniekerprofiel. Alles wat je bestelt gaat eerst langs goedkeuring. Vraag een beheerder om je profiel in te stellen.';
     $('f').parentNode.insertBefore(p, $('f'));
   }).catch(() => {});
 }
@@ -802,7 +802,7 @@ function tekenMijn() {
     else if (a.status === 'nieuw' && a.ter_goedkeuring) wie = '🛑 Het magazijn kijkt deze bestelling eerst na (' + esc(a.goedkeuring_reden || 'buiten de gewone limieten') + '). Je krijgt bericht zodra ze goedgekeurd is.';
     else if (a.status === 'nieuw') wie = (a.wacht ? 'Komt binnen op ' + esc(wanneer(a.vrij_vanaf)) : 'Nog niemand eraan begonnen') + (a.vroegst_klaar && new Date(a.vroegst_klaar) > new Date() ? ' · ⏰ ten vroegste klaar om ' + esc(UUR.format(new Date(a.vroegst_klaar))) : '');
     else if (a.status === 'in_behandeling') wie = esc(a.behandelaar || 'Het magazijn') + ' zet ze klaar';
-    else if (a.status === 'klaar') wie = (a.ophaalvak ? '📍 <b>Ligt in vak ' + esc(a.ophaalvak) + '</b><br>' : '') + 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' + esc(wanneer(a.klaargezet_op)) + (a.vroeger_klaar ? '<br>👍 Vroeger klaar dan voorzien – met dank aan ' + esc(a.klaargezet_door) + '!' : '');
+    else if (a.status === 'klaar') wie = (a.ophaalvak ? '🧺 <b>Ligt in ophaalvak ' + esc(a.ophaalvak) + '</b><br>' : '') + 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' + esc(wanneer(a.klaargezet_op)) + (a.vroeger_klaar ? '<br>👍 Vroeger klaar dan voorzien – met dank aan ' + esc(a.klaargezet_door) + '!' : '');
     else if (a.status === 'opgehaald') wie = (a.klaargezet_door ? 'Klaargezet door ' + esc(a.klaargezet_door) + ' · ' : '') + 'meegegeven door <b>' + esc(a.uitgegeven_door) + '</b> · ' + esc(wanneer(a.uitgegeven_op)) +
       (a.opgehaald_door && a.opgehaald_door !== a.technieker ? '<br>⚠️ Opgehaald door <b>' + esc(a.opgehaald_door) + '</b>' : '') + (a.ontvangen_op ? '<br>✓ Ontvangen bevestigd ' + esc(wanneer(a.ontvangen_op)) : '');
     else if (a.status === 'geannuleerd') wie = 'Geannuleerd door ' + esc(a.geannuleerd_door || '');
@@ -873,6 +873,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261206c"></script>
+<script src="nav.js?v=20261206d"></script>
 </body>
 </html>

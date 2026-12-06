@@ -231,7 +231,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
       if (it.levering) info.push('<span class="tag">deel wacht op levering</span>');
     }
     info.unshift('<span><b>' + it.regels + '</b> ' + (it.regels === 1 ? 'artikel' : 'artikels') + '</span>');
-    if (it.status === 'klaar' && it.vak) info.unshift('<span class="vakgroot">🗄️ vak <b>' + esc(it.vak) + '</b></span>');
+    if (it.status === 'klaar' && it.vak) info.unshift('<span class="vakgroot">🧺 ophaalvak <b>' + esc(it.vak) + '</b></span>');
     const oud = it.status === 'nieuw' && !it.wacht_tot && !it.vroegst_later ? (m >= 60 ? ' heel-oud' : m >= 30 ? ' oud' : '') : '';
     return (it.status === 'mee' ? '<div class="wie">✅ ' + esc(it.wie || '?') + '</div><div class="nr">#' + esc(it.nr) + '</div>' : '<div class="wie">' + esc(it.wie || '?') + '</div><div class="nr">#' + esc(it.nr) + '</div>') +
       (it.status === 'mee' ? '' : '<div class="info">' + info.join('') + '</div>') + '<!--' + oud + '-->';
