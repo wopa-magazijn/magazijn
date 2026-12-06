@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261206h"></script>
+<script src="auth.js?v=20261206i"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--
@@ -79,7 +79,7 @@ input,button,select{font:inherit;font-size:16px}
   <div class="tabs" id="tabs"></div>
   <select class="zoek" id="lev" aria-label="Leverancier"><option value="">Alle leveranciers</option></select>
   <input class="zoek" id="q" type="search" placeholder="🔎 Zoek (bv. XGB, 3G2,5, goot, kapje)">
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px"><button type="button" class="knop wit" id="spiekb">🖨️ Spiekbrief afdrukken</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px"><button type="button" class="knop wit" id="spiekb">🖨️ Eenhedenlijst voor aan de toog (A4)</button></div>
   <div id="lijst"></div>
 </div>
 </main>
@@ -283,7 +283,7 @@ $('spiekb').addEventListener('click', () => {
   if (!l.length) { toast('Nog niets ingesteld.'); return; }
   const wat = k => ({ pak: '1 ' + (k.verpakking || 'rol') + ' van ' + g(k.per) + (k.eenheid === 'st' ? ' st' : ' m'), heel: '1 meter (hele rollen van ' + g(k.per) + ' m)', knip: '1 meter', stuk: '1 stuk' + (k.per ? ' (doos ' + g(k.per) + ')' : '') })[k.soort] || '';
   const mee = k => ({ pak: 'per ' + (k.verpakking || 'rol'), heel: 'hele rollen', knip: 'afknippen per meter', stuk: 'per stuk' + (k.per ? ' of per doos' : '') })[k.soort] || '';
-  let h = '<h2>📏 WISE – zo geven we uit en zo bestellen we</h2><div style="font-size:11px;color:#555">Afgedrukt ' + new Date().toLocaleDateString('nl-BE') + ' · ' + l.length + ' artikels</div>', grp = '';
+  let h = '<h2>📏 Eenhedenlijst voor aan de toog – zo geven we uit en zo bestellen we</h2><div style="font-size:11px;color:#555">Afgedrukt ' + new Date().toLocaleDateString('nl-BE') + ' · ' + l.length + ' artikels</div>', grp = '';
   l.forEach(x => { if (x.groepNaam !== grp) { if (grp) h += '</table>'; grp = x.groepNaam; h += '<h3>' + esc(grp) + '</h3><table><tr><th>Artikel</th><th>Code</th><th>1 in Exact =</th><th>Meegeven</th><th>Bestellen</th></tr>'; }
     const lev = (x.lev || []).find(l => /cebeo/i.test(l.lev)) || (x.lev || [])[0]; h += '<tr><td>' + esc(x.omschrijving) + '</td><td>' + esc(x.code) + '</td><td>' + esc(wat(x.ingesteld)) + '</td><td>' + esc(mee(x.ingesteld)) + '</td><td>' + esc(lev ? lev.lev + (lev.code ? ' ' + lev.code : '') : '') + '</td></tr>'; });
   $('spiek').innerHTML = h + '</table>'; window.print();
@@ -297,6 +297,6 @@ WISE.klaar().then(async ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261206h"></script>
+<script src="nav.js?v=20261206i"></script>
 </body>
 </html>
