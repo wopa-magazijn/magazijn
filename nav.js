@@ -946,7 +946,7 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
   const h = HULP[p]; if (!h) return;
   const st = document.createElement('style');
   // 3/12: ❓ als klein knopje rechtsboven onder de balk (scrollt mee weg, bedekt nooit knoppen of inhoud onderaan)
-  st.textContent = '#swhulp{position:absolute;right:8px;z-index:40;height:30px;padding:0 10px;border-radius:999px;border:1px solid rgba(42,52,124,.25);background:light-dark(#fff,#1a1e26);color:light-dark(#2a347c,#c9d0ff);font:800 13px/1 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer;opacity:.9}' +
+  st.textContent = '#swhulp{position:relative;float:right;margin:8px 0 6px 10px;z-index:5;height:30px;padding:0 10px;border-radius:999px;border:1px solid rgba(42,52,124,.25);background:light-dark(#fff,#1a1e26);color:light-dark(#2a347c,#c9d0ff);font:800 13px/1 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer;opacity:.9}' +
     '#swhulp:hover{opacity:1}@media print{#swhulp,#swhulp-pan{display:none!important}}' +
     '#swhulp-pan{position:fixed;inset:0;z-index:74;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;padding:12px;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
     '#swhulp-pan>div{background:light-dark(#fff,#1a1e26);color:light-dark(#14181f,#eef1f5);border-radius:16px;max-width:460px;width:100%;padding:16px 16px 12px;box-sizing:border-box;max-height:85vh;overflow:auto}' +
@@ -970,15 +970,9 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
     if (e.target === pan || e.target.tagName === 'BUTTON') pan.style.display = 'none';
   });
   b.addEventListener('click', () => { vul(); pan.style.display = 'flex'; });
-  // net onder de WISE-balk, rechts; staat er rechts al iets op die hoogte, dan iets lager
-  const plaats = () => {
-    const n = document.getElementById('swnav'); const top = (n ? n.getBoundingClientRect().bottom + scrollY : 0) + 6;
-    b.style.top = top + 'px';
-    // 4/12: de knop mag de titel niet overlappen (bv. "Goeienavond Frederik" op een gsm)
-    const br = b.getBoundingClientRect();
-    document.querySelectorAll('h1, h2').forEach(t => { const r = t.getBoundingClientRect(); if (r.width && r.top < br.bottom && r.bottom > br.top && r.right > br.left - 4) t.style.paddingRight = Math.ceil(r.right - br.left + 6) + 'px'; });
-  };
-  const zet = () => { document.body.appendChild(b); document.body.appendChild(pan); plaats(); setTimeout(plaats, 300); setTimeout(plaats, 1500); addEventListener('resize', plaats); };
+  // 6/12: in de pagina zelf (float rechts bovenaan), zodat titels en knoppen er netjes omheen lopen en er nooit iets onder verdwijnt (ook niet na scrollen)
+  const plaats = () => {};
+  const zet = () => { const m = document.querySelector('main') || document.body; m.insertBefore(b, m.firstChild); document.body.appendChild(pan); };
   if (document.body) zet(); else document.addEventListener('DOMContentLoaded', zet);
 })();
 // 3/12: de oude n8n-adressen die gewoon databankwerk zijn, gaan nu rechtstreeks naar WISE (met de eigen login).
