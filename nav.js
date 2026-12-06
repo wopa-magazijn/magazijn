@@ -229,11 +229,13 @@ window.wiseSpreek = function (o) {
     'html[data-thema=nacht]{--bg:#0d1330;--ink:#eef1ff;--mute:#a8b1d8;--line:#28326a;--card:#161e47}' +
     'html[data-thema=zacht]{--bg:#f8f4ee;--ink:#231e18;--mute:#6b6257;--line:#e6ddd0;--card:#fffdf9}' +
     // meldingen (toast) bovenaan onder de menubalk, klikken gaan erdoor
+    'main{overflow-wrap:break-word}main h1,main h2,main h3,main b,main strong,main .t,main .titel,main .naam,main .kop{overflow-wrap:anywhere}' +
     '.toast{top:calc(env(safe-area-inset-top,0px) + 58px)!important;bottom:auto!important;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.22);font-weight:600;z-index:95!important}' +
     '.toast.kanklik{pointer-events:auto}' +
     // grotere raakvlakken zonder dat de schikking verschuift
     '.uitlegok,.terug,.locin,.sterk,#swhulp{position:relative}.uitlegok::after,.terug::after,.locin::after{content:"";position:absolute;inset:-12px -6px}' +
     '.sterk::after{content:"";position:absolute;inset:-8px}#swhulp{height:36px!important}' +
+    'html[data-thema=nacht] .kaart em,html[data-thema=donker] .kaart em{color:#c9d0ff}@media(prefers-color-scheme:dark){html[data-thema=auto] .kaart em,html:not([data-thema]) .kaart em{color:#c9d0ff}}html[data-thema=nacht] .kaart.dringend em,html[data-thema=donker] .kaart.dringend em{color:#ff8787}' +
     'html[data-thema=nacht] .kop b,html[data-thema=donker] .kop b{color:#c9d0ff!important}@media(prefers-color-scheme:dark){html[data-thema=auto] .kop b,html:not([data-thema]) .kop b{color:#c9d0ff!important}}' +
     '@media(max-width:620px){#swnav a{font-size:11.5px!important;letter-spacing:-.1px}#swnav a i{font-size:21px}}' +
     // groot scherm: ❓ Uitleg in de menubalk (botst niet met knoppen rechtsboven op de pagina)
@@ -301,6 +303,7 @@ window.wiseSpreek = function (o) {
       '<div class="l">Tekstgrootte</div>' + knoppen('wise_tekst', [['1', 'Normaal'], ['1.15', 'Groot'], ['1.3', 'Extra groot']]) +
       '<div class="l">Feestsfeer</div>' + knoppen('wise_feest', [['aan', '🎉 Aan'], ['groet', 'Enkel groet'], ['uit', 'Uit']]) + '<small style="color:#5b6472;margin-top:-6px">' + ((window.wiseFeest && window.wiseFeest.naam()) ? 'Nu: ' + window.wiseFeest.naam() + '. ' : '') + 'Versiering per seizoen en een groet op feestdagen.</small>' +
       '<div class="l">Mop van de dag</div>' + knoppen('wise_mop', [['aan', '😄 Aan'], ['uit', 'Uit']]) +
+      (lees('wise_mop', 'aan') === 'aan' && window.wiseMopSoorten ? (() => { const uid = (ik && (ik.id || ik.naam)) || 'x'; let ms = null; try { ms = JSON.parse(lees('wise_mopsoorten_' + uid, 'null')); } catch (e) {} if (!Array.isArray(ms)) ms = ['vak', 'algemeen']; return '<div class="k" style="grid-template-columns:repeat(2,minmax(0,1fr))">' + window.wiseMopSoorten.map(([k, t]) => '<button type="button" data-ms="' + k + '" data-uid="' + uid + '"' + (ms.includes(k) ? ' class="aan"' : '') + '>' + t + '</button>').join('') + '</div>'; })() : '') +
       '<p>Deze keuze geldt voor dit toestel.</p>' + (window.WISE ? '<button type="button" class="push" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">📳 Meldingen op je gsm</button><button type="button" class="badg" style="min-height:46px;border:1px solid #b8860b;border-radius:12px;background:#fff8e1;color:#6b4e00;font:inherit;font-weight:700;cursor:pointer">🏅 Mijn badges</button>' : '') + (ik && ik.mag_uitgeven ? '<button type="button" class="meld" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔔 Mijn meldingsuren</button>' : '') +
       (window.WISE && window.WISE.tweefa && ik ? '<div class="l">Tweestapsverificatie</div>' + (ik.tweefa_aan
           ? '<p>🔐 <b>Aan</b>: bij elke nieuwe aanmelding vraagt WISE een code uit je authenticator-app.</p><button type="button" data-tf="extra" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">➕ Reservetoestel toevoegen</button>'
@@ -312,6 +315,7 @@ window.wiseSpreek = function (o) {
     const b = e.target.closest('button');
     if (e.target === pan || (b && b.classList.contains('dicht'))) { pan.style.display = 'none'; return; }
     if (b && b.dataset.k) { schrijf(b.dataset.k, b.dataset.v); pas(); toon(); return; }
+    if (b && b.dataset.ms && b.dataset.uid) { let ms = null; try { ms = JSON.parse(lees('wise_mopsoorten_' + b.dataset.uid, 'null')); } catch (er) {} if (!Array.isArray(ms)) ms = ['vak', 'algemeen']; ms = ms.includes(b.dataset.ms) ? ms.filter(x => x !== b.dataset.ms) : ms.concat(b.dataset.ms); schrijf('wise_mopsoorten_' + b.dataset.uid, JSON.stringify(ms)); const oud = document.getElementById('swmop'); if (oud) oud.remove(); toon(); return; }
     if (b && b.dataset.tf) { pan.style.display = 'none'; window.WISE.tweefa(b.dataset.tf).then(ok => { toon(); if (ok) alert(b.dataset.tf === 'extra' ? '✓ Reservetoestel toegevoegd.' : '✓ Tweestapsverificatie staat aan. Bewaar je gsm goed; zet eventueel ook een reservetoestel.'); }).catch(er => alert('Lukte niet: ' + er.message)); return; }
     if (b && b.classList.contains('meld')) { pan.style.display = 'none'; window.wiseMeldingen(); return; }
     if (b && b.classList.contains('push')) { toonPush(false); return; }
@@ -1685,13 +1689,13 @@ window.wiseAankoop = (function () {
   window.wiseFeest = { sfeer: () => sfeer(vandaag), naam: () => { const s = sfeer(vandaag); return s ? SFEER[s].naam : ''; }, groet: () => groet(vandaag) };
 
   const st = document.createElement('style');
-  st.textContent = '#swfeest{position:absolute;left:0;right:0;bottom:-11px;height:14px;pointer-events:none;overflow:hidden;display:flex;justify-content:space-around;align-items:flex-start;z-index:2}' +
+  st.textContent = '#swnav.feest{padding-bottom:13px}#swfeest{position:absolute;left:0;right:0;bottom:1px;height:12px;pointer-events:none;overflow:hidden;display:flex;justify-content:space-around;align-items:flex-start;z-index:2}' +
     '#swfeest i{font-style:normal;font-size:11px;line-height:12px;flex:0 0 auto}' +
-    '#swfeest .lj{width:8px;height:11px;border-radius:50% 50% 45% 45%;margin-top:3px;box-shadow:0 0 6px currentColor;background:currentColor;animation:swfl 2.4s ease-in-out infinite}' +
+    '#swfeest .lj{width:7px;height:9px;border-radius:50% 50% 45% 45%;margin-top:3px;box-shadow:0 0 6px currentColor;background:currentColor;animation:swfl 2.4s ease-in-out infinite}' +
     '#swfeest .lj:nth-child(3n){animation-delay:.8s}#swfeest .lj:nth-child(3n+1){animation-delay:1.6s}' +
     '#swfeest::before{content:"";position:absolute;left:0;right:0;top:2px;height:1px;background:rgba(120,120,120,.5)}' +
     '@keyframes swfl{0%,100%{opacity:1}50%{opacity:.35}}' +
-    '#swfeest.vlag{bottom:-6px;height:8px;background:linear-gradient(90deg,#111 0 33.3%,#fdda24 33.3% 66.6%,#ef3340 66.6%)}#swfeest.vlag::before{display:none}' +
+    '#swfeest.vlag{bottom:0;height:6px;background:linear-gradient(90deg,#111 0 33.3%,#fdda24 33.3% 66.6%,#ef3340 66.6%)}#swfeest.vlag::before{display:none}' +
     '#swnav .swfl{margin-left:6px;font-size:14px}' +
     '.swval{position:fixed;top:-30px;z-index:45;pointer-events:none;user-select:none;animation:swval linear forwards;will-change:transform}' +
     '@keyframes swval{to{transform:translate(var(--dx),105vh) rotate(var(--r));opacity:.15}}' +
@@ -1732,7 +1736,7 @@ window.wiseAankoop = (function () {
   }
   function pas() {
     const nav = document.getElementById('swnav'); if (!nav) return;
-    const oud = document.getElementById('swfeest'); if (oud) oud.remove();
+    const oud = document.getElementById('swfeest'); if (oud) oud.remove(); nav.classList.remove('feest');
     const ol = nav.querySelector('.swfl'); if (ol) ol.remove();
     document.querySelectorAll('.swval').forEach(e => e.remove());
     const s = sfeer(vandaag);
@@ -1745,7 +1749,7 @@ window.wiseAankoop = (function () {
     else if (S.lichtjes) { const n = Math.max(12, Math.round(innerWidth / 34)); sl.innerHTML = Array.from({ length: n }, (_, i) => '<i class="lj" style="color:' + S.lichtjes[i % S.lichtjes.length] + '"></i>').join(''); }
     else if (S.slinger) { const t = Array.from(S.slinger.match(/\p{Extended_Pictographic}️?/gu) || []); const n = Math.max(8, Math.round(innerWidth / 46)); sl.innerHTML = Array.from({ length: n }, (_, i) => '<i>' + t[i % t.length] + '</i>').join(''); }
     else return;
-    nav.appendChild(sl);
+    nav.appendChild(sl); nav.classList.add('feest');
     // even laten vallen: 1 keer per pagina, enkel de eerste seconden
     setTimeout(() => laatVallen(s), 400);
   }
@@ -1796,6 +1800,21 @@ window.wiseAankoop = (function () {
   document.head.appendChild(st);
 
   // ---------- mop van de dag ----------
+  const MS = [['vak', '🔧 Vak en werf'], ['algemeen', '😄 Algemeen'], ['pikant', '🌶️ Pikant (18+)'], ['blondjes', '👱‍♀️ Blondjes'], ['mannen_vrouwen', '👫 Mannen en vrouwen']];
+  window.wiseMopSoorten = MS;
+  function kiesSoorten(anker, uid) {
+    if (document.getElementById('swmop')) return;
+    const kies = new Set(['vak', 'algemeen']);
+    const d = document.createElement('section'); d.id = 'swmop'; d.setAttribute('aria-label', 'Kies je moppen');
+    const teken = () => { d.innerHTML = '<div class="t">😄 Mop van de dag</div><div class="v">Welke moppen wil je zien?</div><p class="zt" style="margin:4px 0 0">Elke dag één mop uit wat je kiest. Je kunt het later aanpassen in ⚙️ Ik.</p>' +
+      '<div class="r">' + MS.map(([k, t]) => '<button type="button" data-ms="' + k + '"' + (kies.has(k) ? ' class="aan"' : '') + '>' + t + '</button>').join('') + '</div>' +
+      '<div class="r"><button type="button" data-ms="bewaar" class="aan">Bewaren</button><button type="button" data-ms="geen">Geen moppen</button></div>'; };
+    teken();
+    d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.ms;
+      if (k === 'bewaar' || k === 'geen') { schrijf('wise_mopsoorten_' + uid, JSON.stringify(k === 'geen' ? [] : [...kies])); if (k === 'geen') schrijf('wise_mop', 'uit'); d.remove(); mopBezig = false; mop(); return; }
+      kies.has(k) ? kies.delete(k) : kies.add(k); teken(); });
+    anker.insertAdjacentElement('afterend', d);
+  }
   const pag = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   let mopBezig = false;
   async function mop() {
@@ -1803,11 +1822,15 @@ window.wiseAankoop = (function () {
     if (mopBezig) return; mopBezig = true;
     if (lees('wise_mop', 'aan') !== 'aan' || !window.WISE || !WISE.rpc) return;
     const anker = document.getElementById('kaarten'); if (!anker || document.getElementById('swmop')) return;
-    let m; try { m = await WISE.rpc('swift_mop_vandaag', {}); } catch (e) { return; }
+    const uid = (WISE.ik && WISE.ik() && (WISE.ik().id || WISE.ik().naam)) || 'x';
+    let soorten = null; try { soorten = JSON.parse(lees('wise_mopsoorten_' + uid, 'null')); } catch (e) {}
+    if (!Array.isArray(soorten)) { kiesSoorten(anker, uid); return; }
+    if (!soorten.length) return;
+    let m; try { m = await WISE.rpc('swift_mop_vandaag', { p_soorten: soorten }); } catch (e) { return; }
     if (!m || !m.ok || m.geen || !m.vraag) return;
     const d = document.createElement('section'); d.id = 'swmop'; d.setAttribute('aria-label', 'Mop van de dag');
     const toon = (open) => {
-      d.innerHTML = '<div class="t">😄 Mop van de dag</div><div class="v">' + esc(m.vraag) + '</div>' +
+      d.innerHTML = '<div class="t">' + ((MS.find(x => x[0] === m.soort) || [0, '😄'])[1].split(' ')[0]) + ' Mop van de dag</div><div class="v">' + esc(m.vraag) + '</div>' +
         (m.clou ? (open ? '<div class="c">' + esc(m.clou) + '</div>' : '<div class="r"><button type="button" data-m="clou">👀 Toon de clou</button></div>') : '') +
         ((open || !m.clou) ? '<div class="r"><button type="button" data-m="1"' + (m.mijn === 1 ? ' class="aan"' : '') + '>😂 ' + (m.op || '') + '</button><button type="button" data-m="-1"' + (m.mijn === -1 ? ' class="aan"' : '') + '>🙄 ' + (m.neer || '') + '</button>' +
           (m.beheerder ? '<button type="button" data-m="0" title="Deze mop nooit meer tonen">🗑️</button>' : '') + '<span class="zt">elke dag een nieuwe</span></div>' : '');
