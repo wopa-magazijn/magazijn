@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261206o"></script>
+<script src="auth.js?v=20261206p"></script>
 </head>
 <body>
 <main>
@@ -137,6 +137,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <details class="groep" id="nieuwsgroep"><summary>🆕 Wat is nieuw (bericht na een update)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="nws"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="mpgroep"><summary>🧰 Techniekerprofielen (wat mag besteld worden)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="mp"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="bpgroep"><summary>📈 Besteld per technieker (week · maand · jaar)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><div class="rij" id="bp-k" style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="knop2" data-p="week">Per week</button><button type="button" class="knop2" data-p="maand">Per maand</button><button type="button" class="knop2" data-p="jaar">Per jaar</button><button type="button" class="knop2" id="bp-csv">⬇️ Excel (CSV)</button></div><div id="bp" style="overflow-x:auto"><p class="sub">Kies week, maand of jaar.</p></div></div></details>
+<details class="groep" id="gvgroep"><summary>💬 Teamgevoel (anoniem)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="gv"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="mrgroep"><summary>📊 Maandrapport per technieker<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><label class="keuze"><span>Maand</span><select id="mr-m"></select></label><div id="mr"><p class="sub">Laden…</p></div></div></details>
 <h2 class="vak" id="v-magazijn">📦 Magazijn</h2>
 <details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
@@ -594,19 +595,49 @@ async function laadLamp() {
   try {
     const r = await WISE.rpc('wise_lamp_lees'); if (!r.ok) throw new Error(r.reden); const c = r.conf;
     $('lamp').innerHTML = '<p class="sub" style="margin:0 0 8px">Een lamp met rood, geel en groen (bv. Adafruit 5125) aan de USB van het WISE-kastje. Ze werkt alleen als het magazijn open is, net zoals de bonprinter. Niet op het netwerk, geen n8n.</p>' +
-      '<div class="lampst"><i style="background:#ef4444"></i><span><b>Rood knippert</b> zolang een nieuwe bestelling niet aangenomen is</span></div>' +
+      '<div class="lampst"><i style="background:#ef4444"></i><span><b>Rood knippert</b> zolang een nieuwe bestelling niet aangenomen is' + (Number(c.rood_max) > 0 ? ' (max. ' + c.rood_max + ' min, daarna ' + (c.rood_na === 'uit' ? 'uit' : 'vast rood') + '; een nieuwe bestelling start het knipperen opnieuw)' : '') + '</span></div>' +
       '<div class="lampst"><i style="background:#eab308"></i><span><b>Geel</b> even knipperen als iemand ▶ Ik zet deze klaar tikt</span></div>' +
       '<div class="lampst"><i style="background:#22c55e"></i><span><b>Groen</b> even knipperen als ✅ Staat klaar getikt wordt</span></div>' +
       '<form id="lamp-f" class="prtf" style="margin-top:8px"><label class="keuze"><span>Lamp</span><select name="aan"><option value="ja"' + (c.aan === 'ja' ? ' selected' : '') + '>Aan</option><option value="nee"' + (c.aan !== 'ja' ? ' selected' : '') + '>Uit</option></select></label>' +
       '<label class="keuze"><span>Zoemer</span><select name="zoemer"><option value="uit"' + (c.zoemer === 'uit' ? ' selected' : '') + '>Uit</option><option value="kort"' + (c.zoemer === 'kort' ? ' selected' : '') + '>Kort piepje bij een nieuwe bestelling</option><option value="mee"' + (c.zoemer === 'mee' ? ' selected' : '') + '>Piept mee met rood tot ze aangenomen is</option></select></label>' +
+      '<label class="keuze"><span>Rood knippert maximaal</span><select name="rood_max">' + [[0, 'onbeperkt (tot aangenomen)'], [1, '1 minuut'], [2, '2 minuten'], [3, '3 minuten'], [5, '5 minuten'], [10, '10 minuten'], [15, '15 minuten'], [30, '30 minuten'], [60, '1 uur']].map(([v, t]) => '<option value="' + v + '"' + (Number(c.rood_max || 0) === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
+      '<label class="keuze"><span>Daarna</span><select name="rood_na"><option value="vast"' + (c.rood_na !== 'uit' ? ' selected' : '') + '>Rood blijft vast branden tot aangenomen</option><option value="uit"' + (c.rood_na === 'uit' ? ' selected' : '') + '>Rood gaat uit</option></select></label>' +
       '<label class="keuze"><span>Geel (seconden)</span><input name="geel" type="number" min="1" max="30" value="' + esc(c.geel) + '"></label><label class="keuze"><span>Groen (seconden)</span><input name="groen" type="number" min="1" max="30" value="' + esc(c.groen) + '"></label>' +
       '<p class="sub" style="margin:6px 0">' + (r.kastje_online ? '🟢 Kastje online' : '⚪ Kastje niet online') + (r.lamp_status ? ' · lamp: ' + esc(r.lamp_status) : ' · nog geen lamp gemeld') + '</p>' +
       '<div class="slnieuw" style="grid-template-columns:1fr 1fr"><button class="knop2">💾 Bewaren</button><button type="button" class="knop2" id="lamp-test">🧪 Test (rood, geel, groen)</button></div></form>';
   } catch (e) { $('lamp').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 $('lampgroep').addEventListener('toggle', () => { if ($('lampgroep').open) laadLamp(); });
+// 6/12: 💬 teamgevoel – enkel totalen per team, pas vanaf 3 antwoorden (zo blijft het anoniem)
+const GV_L = { zin_in_de_dag: '💪 Zin in de dag', drukke_planning: '📅 Drukke planning', rustige_dag: '😌 Rustige dag', materiaal_lag_klaar: '📦 Materiaal lag klaar', materiaal_ontbrak: '❓ Materiaal ontbrak', planning_wijzigde: '🔀 Planning wijzigde', planning_klopte: '✅ Planning klopte', werkdruk_hoog: '⏱️ Werkdruk hoog', vlot_gewerkt: '🚀 Vlot gewerkt', technisch_probleem: '🔧 Technisch probleem', klus_gelukt: '🏆 Klus gelukt', tevreden_klant: '😊 Tevreden klant', lastige_situatie_klant: '😬 Lastige situatie bij klant', goed_samengewerkt: '🤝 Goed samengewerkt', communicatie_liep_mis: '📞 Communicatie liep mis', gereedschap_of_bus: '🚐 Gereedschap of bus', weer: '🌧️ Het weer', verkeer: '🚗 Verkeer', veel_administratie: '📝 Veel papierwerk', iets_geleerd: '💡 Iets geleerd', wise_hielp: '📱 WISE hielp', wise_werkte_tegen: '📵 WISE werkte tegen' };
+const gvE = v => v == null ? '' : ['', '😣', '😕', '😐', '🙂', '😄'][Math.round(v)] + ' ' + String(v).replace('.', ',');
+const gvC = (v, n) => n >= 3 ? gvE(v) : (n ? '<span class="sub">te weinig</span>' : '–');
+async function laadGevoel() {
+  try {
+    const r = await WISE.rpc('swift_gevoel_overzicht', { p_dagen: 14 }); if (!r.ok) throw new Error(r.reden || 'fout');
+    const dagT = d => new Date(d + 'T12:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+    let h = '<label class="tg"><span>💬 Elke werkdag vragen "hoe voel je je?" (begin en einde van de dag)</span><input type="checkbox" id="gv-aan"' + (r.aan ? ' checked' : '') + '></label>' +
+      '<p class="sub" style="margin:4px 0 10px">🔒 Anoniem: WISE bewaart niet wie wat antwoordde, enkel het team (techniekers, magazijn, kantoor). Een cijfer verschijnt pas vanaf 3 antwoorden. Redenen zijn altijd situaties, nooit personen. Iedereen kan "liever niet" kiezen.</p>';
+    if (!r.alle.length) h += '<p class="leeg">Nog geen antwoorden.</p>';
+    else {
+      h += '<div style="overflow-x:auto"><table class="tbl" style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left">Dag</th><th>Begin</th><th>Einde</th><th>Verschil</th></tr>' +
+        r.alle.map(x => { const ok = x.n_start >= 3 && x.n_einde >= 3; const v = ok ? Math.round((x.einde - x.start) * 10) / 10 : null;
+          return '<tr><td><b>' + dagT(x.dag) + '</b></td><td>' + gvC(x.start, x.n_start) + '</td><td>' + gvC(x.einde, x.n_einde) + '</td><td>' + (v == null ? '' : (v <= -0.8 ? '🔻 ' : v >= 0.5 ? '🔺 ' : '') + String(v).replace('.', ',')) + '</td></tr>' +
+            r.dagen.filter(t => t.dag === x.dag && (t.n_start >= 3 || t.n_einde >= 3)).map(t => '<tr class="sub"><td style="padding-left:14px">' + esc(t.team) + '</td><td>' + gvC(t.start, t.n_start) + '</td><td>' + gvC(t.einde, t.n_einde) + '</td><td></td></tr>').join(''); }).join('') + '</table></div>';
+      if (r.situaties.length) h += '<div class="kop2" style="margin-top:12px">Wat speelde er (laatste 14 dagen)?</div>' +
+        r.situaties.map(s => '<div class="sl"><span>' + (GV_L[s.situatie] || esc(s.situatie)) + ' <b>×' + s.n + '</b></span><span class="sub">gem. ' + gvE(s.gem) + (s.bij_slecht ? ' · ' + s.bij_slecht + '× bij een slechte dag' : '') + '</span></div>').join('');
+    }
+    $('gv').innerHTML = h;
+  } catch (e) { $('gv').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('gvgroep').addEventListener('toggle', () => { if ($('gvgroep').open) laadGevoel(); });
+$('gv').addEventListener('change', async e => {
+  if (e.target.id !== 'gv-aan') return; const aan = e.target.checked;
+  try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'gevoel', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'De gevoelsvraag staat aan.' : 'De gevoelsvraag staat uit.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); }
+});
+
 $('lamp').addEventListener('submit', async e => {
-  e.preventDefault(); const f = e.target; const conf = { aan: f.aan.value, zoemer: f.zoemer.value, geel: String(f.geel.value), groen: String(f.groen.value) };
+  e.preventDefault(); const f = e.target; const conf = { aan: f.aan.value, zoemer: f.zoemer.value, geel: String(f.geel.value), groen: String(f.groen.value), rood_max: String(f.rood_max.value), rood_na: f.rood_na.value };
   try { const r = await WISE.rpc('wise_lamp_zet', { p_conf: conf }); if (!r.ok) throw new Error(r.reden); toast('Bewaard. Het kastje neemt het binnen enkele seconden over.'); laadLamp(); } catch (er) { toast('Niet bewaard: ' + er.message); }
 });
 $('lamp').addEventListener('click', async e => {
@@ -1040,7 +1071,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261206o"></script>
+<script src="nav.js?v=20261206p"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {

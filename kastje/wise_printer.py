@@ -318,6 +318,7 @@ class Lamp:
         self.c = c; self.s = None; self.poort = None; self.stand = {}
         self.prev_bezig = None; self.prev_klaar = None; self.prev_nieuw = 0
         self.geel_tot = 0; self.groen_tot = 0; self.piep_tot = 0; self.test_gezien = None; self.status_gemeld = (None, 0)
+        self.rood_sinds = None  # 6/12: sinds wanneer rood knippert (voor de limiet)
 
     def _open(self):
         if self.s:
@@ -383,14 +384,24 @@ class Lamp:
                 self.groen_tot = nu + int(conf.get('groen') or 5)
             if nieuw > self.prev_nieuw and conf.get('zoemer') == 'kort':
                 self.piep_tot = nu + 0.4
+        # rode limiet: knipperen start (opnieuw) bij een nieuwe bestelling, en stopt na rood_max minuten
+        if nieuw <= 0:
+            self.rood_sinds = None
+        elif self.rood_sinds is None or nieuw > self.prev_nieuw:
+            self.rood_sinds = nu
         self.prev_bezig, self.prev_klaar, self.prev_nieuw = bezig, klaar, nieuw
         if conf.get('aan') != 'ja' or not r.get('open'):
             self.alles_uit(); return
-        self._zet('rood', 2 if nieuw > 0 else 1)
+        try:
+            rmax = int(conf.get('rood_max') or 0)
+        except (TypeError, ValueError):
+            rmax = 0
+        knip = nieuw > 0 and not (rmax > 0 and self.rood_sinds is not None and nu - self.rood_sinds > rmax * 60)
+        self._zet('rood', 2 if knip else (0 if nieuw > 0 and conf.get('rood_na') != 'uit' else 1))
         self._zet('geel', 2 if nu < self.geel_tot else 1)
         self._zet('groen', 2 if nu < self.groen_tot else 1)
         if conf.get('zoemer') == 'mee':
-            self._zet('zoemer', 2 if nieuw > 0 else 1)
+            self._zet('zoemer', 2 if knip else 1)
         elif nu < self.piep_tot:
             self._zet('zoemer', 0); time.sleep(max(0, self.piep_tot - time.time())); self._zet('zoemer', 1); self.piep_tot = 0
         else:
