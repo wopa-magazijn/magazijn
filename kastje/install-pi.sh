@@ -35,7 +35,7 @@ read -r -p "Tv op werkdagen om 06:00 aan en om 19:00 uit via HDMI-CEC? (ja/nee) 
 echo; echo "→ Systeem bijwerken en pakketten installeren (kan 10 minuten duren)…"
 apt-get update -qq
 DEBIAN_FRONTEND=noninteractive apt-get -y -qq full-upgrade >/dev/null
-DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-pil unattended-upgrades ufw cec-utils curl >/dev/null
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-pil python3-serial unattended-upgrades ufw cec-utils curl >/dev/null
 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq chromium-browser >/dev/null 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq chromium >/dev/null
 CHROMIUM="$(command -v chromium-browser || command -v chromium)"
 timedatectl set-timezone Europe/Brussels 2>/dev/null || true
@@ -61,7 +61,7 @@ systemctl disable --now bluetooth hciuart >/dev/null 2>&1 || true
 if [ -n "$PSLEUTEL" ]; then
   echo "→ Printerdienst installeren (instellingen van de printer komen uit WISE)…"
   id wise >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin wise
-  usermod -aG lp wise
+  usermod -aG lp wise; usermod -aG dialout wise   # dialout = signaallamp (USB-toren)
   mkdir -p /opt/wise /etc/wise
   curl -fsSL "$BASIS/kastje/wise_printer.py" -o /opt/wise/wise_printer.py
   curl -fsSL "$BASIS/wopa-logo-zw.png" -o /opt/wise/wopa-logo-zw.png
@@ -86,7 +86,7 @@ Wants=network-online.target
 [Service]
 User=wise
 Group=wise
-SupplementaryGroups=lp
+SupplementaryGroups=lp dialout
 ExecStart=/usr/bin/python3 /opt/wise/wise_printer.py
 Restart=always
 RestartSec=10
@@ -97,6 +97,8 @@ PrivateTmp=yes
 DevicePolicy=closed
 DeviceAllow=char-usb rw
 DeviceAllow=/dev/usb/lp0 rw
+DeviceAllow=char-ttyUSB rw
+DeviceAllow=char-ttyACM rw
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectKernelLogs=yes

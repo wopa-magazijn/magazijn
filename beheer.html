@@ -61,7 +61,7 @@ details.p>summary .st{grid-column:1/3;font-size:12px;color:var(--mute);margin-to
 .mpc{display:flex;align-items:center;gap:8px;font-size:15px;min-height:34px}.mpc input{width:20px;height:20px}.mph{border-top:1px solid var(--line);padding:4px 0}.mps{margin-left:28px}.mps summary{font-size:13px;color:var(--sub,#5b6472);cursor:pointer}
 .r2{display:flex;gap:8px;flex-wrap:wrap}.l2{font-weight:800;margin:12px 0 6px}.mpt{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 6px;background:var(--bg)}
 .mpchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mpchips button{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:var(--card);color:var(--ink);cursor:pointer;min-height:34px}
-.mpchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}.mpwarn{color:#b45309;font-size:13px;font-weight:700}
+.mpchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}.mpux{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}.mpux .uxr{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:4px 0;font-size:14px}.mpux .uxr button,.mpux .uxres button{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:5px 9px;background:var(--bg);cursor:pointer}.mpux select,.mpux input{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;margin:4px 0}.mpux .uxres{display:grid;gap:4px}.mpux .uxres>div{display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:14px}.lampst{display:flex;gap:10px;align-items:center;margin:6px 0}.lampst i{width:16px;height:16px;border-radius:50%;display:inline-block}.mpwarn{color:#b45309;font-size:13px;font-weight:700}
 .knop2{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:42px;cursor:pointer;padding:0 12px}
 .inst{padding:8px 4px 4px;display:grid;gap:8px}
 .sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);font-size:15px}
@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261206l"></script>
+<script src="auth.js?v=20261206n"></script>
 </head>
 <body>
 <main>
@@ -147,6 +147,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <details class="groep" id="tgroep"><summary>📺 Toestellen (tv-schermen)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="tst"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="geluidgroep"><summary>🔔 Belletjes op de tv<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="gel"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="pgroep"><summary>🖨️ Bonprinter<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="prt"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="lampgroep"><summary>🚨 Signaallamp in het magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="lamp"><p class="sub">Laden…</p></div></details>
 <h2 class="vak" id="v-systeem">🧹 Systeem</h2>
 <details class="groep" id="loggroep"><summary>🔍 Wie deed wat? (logboek)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
 <input class="zoek" id="logq" type="search" placeholder="Artikelcode, naam of actie (bv. XVB, Stefan, rechten, eenheid)" autocomplete="off">
@@ -550,8 +551,68 @@ function tekenMp() {
     '<form class="slnieuw" id="mp-nieuw" style="grid-template-columns:1fr auto"><input name="n" placeholder="Nieuw profiel, bv. Warmtepomp monteur" required maxlength="40"><button class="knop2">➕ Profiel</button></form>' +
     '<div class="l2">Techniekers</div>' +
     d.techniekers.map(t => '<div class="mpt"><div><b>' + esc(t.naam) + '</b>' + (!t.beperkt ? ' <span class="sub">· magazijn/beheer: niet beperkt</span>' : !t.profielen.length ? ' <span class="mpwarn">· geen profiel = alles op goedkeuring</span>' : '') + '</div><div class="mpchips">' +
-      d.profielen.map(p => '<button type="button" data-mpt="' + t.id + '" data-mpk="' + p.id + '" class="' + (t.profielen.includes(p.id) ? 'aan' : '') + '">' + esc(p.naam) + '</button>').join('') + '</div></div>').join('');
+      d.profielen.map(p => '<button type="button" data-mpt="' + t.id + '" data-mpk="' + p.id + '" class="' + (t.profielen.includes(p.id) ? 'aan' : '') + '">' + esc(p.naam) + '</button>').join('') + (t.beperkt ? '<button type="button" data-mpux="' + t.id + '" style="border-style:dashed">⚙️ Uitzonderingen</button>' : '') + '</div><div class="mpux" data-uxvan="' + t.id + '" hidden></div></div>').join('');
 }
+
+// 6/12: uitzonderingen per technieker (bovenop zijn profielen)
+async function laadUx(id) {
+  const box = document.querySelector('.mpux[data-uxvan="' + id + '"]'); if (!box) return;
+  box.hidden = false; box.innerHTML = '<p class="sub">Laden…</p>';
+  try {
+    const r = await WISE.rpc('swift_uitz_lees', { p_gebruiker: id }); if (!r.ok) throw new Error(r.reden);
+    const pad = c => { const m = {}; MP.categorieen.forEach(x => m[x.id] = x); let n = c.naam, o = c.ouder; while (o && m[o]) { n = m[o].naam + ' › ' + n; o = m[o].ouder; } return n; };
+    const cats = MP.categorieen.map(c => ({ id: c.id, p: pad(c) })).sort((a, b) => a.p.localeCompare(b.p));
+    box.innerHTML = '<p class="sub" style="margin:0 0 6px">Mag nu <b>' + r.mag + '</b> van de ' + r.totaal + ' artikels op voorraad zelf bestellen. De rest kan ook, maar komt eerst langs een beheerder.</p>' +
+      (r.lijst.length ? r.lijst.map(u => '<div class="uxr"><span>' + (u.toegestaan ? '✅' : '⛔') + ' ' + (u.soort === 'categorie' ? 'Groep: ' : '') + esc(u.naam || '?') + (u.code ? ' <small class="sub">' + esc(u.code) + '</small>' : '') + '</span><button type="button" data-uxweg="' + u.id + '" data-uxvan="' + id + '">✕</button></div>').join('') : '<p class="sub" style="margin:0">Nog geen uitzonderingen.</p>') +
+      '<div class="l2" style="margin-top:10px">Groep extra toestaan</div><select data-uxcat="' + id + '"><option value="">Kies een groep…</option>' + cats.map(c => '<option value="' + c.id + '">' + esc(c.p) + '</option>').join('') + '</select>' +
+      '<div class="l2">Eén artikel toestaan of verbieden</div><input data-uxq="' + id + '" placeholder="🔎 Zoek een artikel (naam of code)…" autocomplete="off"><div class="uxres" data-uxres="' + id + '"></div>';
+  } catch (e) { box.innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('mp').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    if (b.dataset.mpux) { const box = document.querySelector('.mpux[data-uxvan="' + b.dataset.mpux + '"]'); if (box && !box.hidden) { box.hidden = true; return; } laadUx(b.dataset.mpux); return; }
+    if (b.dataset.uxweg) { const r = await WISE.rpc('swift_uitz_weg', { p_id: +b.dataset.uxweg }); if (!r.ok) throw new Error(r.reden); toast('Uitzondering weg.'); laadUx(b.dataset.uxvan); return; }
+    if (b.dataset.uxart) { const r = await WISE.rpc('swift_uitz_zet', { p_gebruiker: b.dataset.uxvan, p_categorie: null, p_exact: b.dataset.uxart, p_toegestaan: b.dataset.uxmag === '1' }); if (!r.ok) throw new Error(r.reden); toast(b.dataset.uxmag === '1' ? 'Mag hij voortaan zelf bestellen.' : 'Mag hij niet meer zelf bestellen.'); laadUx(b.dataset.uxvan); }
+  } catch (er) { toast('Lukte niet: ' + er.message); }
+});
+$('mp').addEventListener('change', async e => {
+  const s = e.target.closest('select[data-uxcat]'); if (!s || !s.value) return;
+  try { const r = await WISE.rpc('swift_uitz_zet', { p_gebruiker: s.dataset.uxcat, p_categorie: +s.value, p_exact: null, p_toegestaan: true }); if (!r.ok) throw new Error(r.reden); toast('Groep extra toegestaan.'); laadUx(s.dataset.uxcat); } catch (er) { toast('Lukte niet: ' + er.message); s.value = ''; }
+});
+$('mp').addEventListener('input', e => {
+  const q = e.target.closest('input[data-uxq]'); if (!q) return; clearTimeout(q._t);
+  q._t = setTimeout(async () => {
+    const id = q.dataset.uxq, res = document.querySelector('[data-uxres="' + id + '"]'); if (q.value.trim().length < 2) { res.innerHTML = ''; return; }
+    try { const r = await WISE.rpc('swift_zoek', { p_q: q.value.trim() }); const l = ((r && r.resultaten) || []).filter(x => x.exact_id).slice(0, 6);
+      res.innerHTML = l.length ? l.map(x => '<div><span>' + esc(x.omschrijving) + ' <small class="sub">' + esc(x.code) + '</small></span><span style="display:flex;gap:4px"><button type="button" data-uxart="' + esc(x.exact_id) + '" data-uxmag="1" data-uxvan="' + id + '">✅ Toestaan</button><button type="button" data-uxart="' + esc(x.exact_id) + '" data-uxmag="0" data-uxvan="' + id + '">⛔ Verbieden</button></span></div>').join('') : '<p class="sub" style="margin:0">Niets gevonden.</p>';
+    } catch (er) { res.innerHTML = '<p class="sub">Zoeken lukte niet.</p>'; }
+  }, 300);
+});
+// 6/12: signaallamp (USB-toren aan het WISE-kastje)
+async function laadLamp() {
+  try {
+    const r = await WISE.rpc('wise_lamp_lees'); if (!r.ok) throw new Error(r.reden); const c = r.conf;
+    $('lamp').innerHTML = '<p class="sub" style="margin:0 0 8px">Een lamp met rood, geel en groen (bv. Adafruit 5125) aan de USB van het WISE-kastje. Ze werkt alleen als het magazijn open is, net zoals de bonprinter. Niet op het netwerk, geen n8n.</p>' +
+      '<div class="lampst"><i style="background:#ef4444"></i><span><b>Rood knippert</b> zolang een nieuwe bestelling niet aangenomen is</span></div>' +
+      '<div class="lampst"><i style="background:#eab308"></i><span><b>Geel</b> even knipperen als iemand ▶ Ik zet deze klaar tikt</span></div>' +
+      '<div class="lampst"><i style="background:#22c55e"></i><span><b>Groen</b> even knipperen als ✅ Staat klaar getikt wordt</span></div>' +
+      '<form id="lamp-f" class="prtf" style="margin-top:8px"><label class="keuze"><span>Lamp</span><select name="aan"><option value="ja"' + (c.aan === 'ja' ? ' selected' : '') + '>Aan</option><option value="nee"' + (c.aan !== 'ja' ? ' selected' : '') + '>Uit</option></select></label>' +
+      '<label class="keuze"><span>Zoemer</span><select name="zoemer"><option value="uit"' + (c.zoemer === 'uit' ? ' selected' : '') + '>Uit</option><option value="kort"' + (c.zoemer === 'kort' ? ' selected' : '') + '>Kort piepje bij een nieuwe bestelling</option><option value="mee"' + (c.zoemer === 'mee' ? ' selected' : '') + '>Piept mee met rood tot ze aangenomen is</option></select></label>' +
+      '<label class="keuze"><span>Geel (seconden)</span><input name="geel" type="number" min="1" max="30" value="' + esc(c.geel) + '"></label><label class="keuze"><span>Groen (seconden)</span><input name="groen" type="number" min="1" max="30" value="' + esc(c.groen) + '"></label>' +
+      '<p class="sub" style="margin:6px 0">' + (r.kastje_online ? '🟢 Kastje online' : '⚪ Kastje niet online') + (r.lamp_status ? ' · lamp: ' + esc(r.lamp_status) : ' · nog geen lamp gemeld') + '</p>' +
+      '<div class="slnieuw" style="grid-template-columns:1fr 1fr"><button class="knop2">💾 Bewaren</button><button type="button" class="knop2" id="lamp-test">🧪 Test (rood, geel, groen)</button></div></form>';
+  } catch (e) { $('lamp').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+$('lampgroep').addEventListener('toggle', () => { if ($('lampgroep').open) laadLamp(); });
+$('lamp').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target; const conf = { aan: f.aan.value, zoemer: f.zoemer.value, geel: String(f.geel.value), groen: String(f.groen.value) };
+  try { const r = await WISE.rpc('wise_lamp_zet', { p_conf: conf }); if (!r.ok) throw new Error(r.reden); toast('Bewaard. Het kastje neemt het binnen enkele seconden over.'); laadLamp(); } catch (er) { toast('Niet bewaard: ' + er.message); }
+});
+$('lamp').addEventListener('click', async e => {
+  if (e.target.id !== 'lamp-test') return;
+  try { const r = await WISE.rpc('wise_lamp_test'); if (!r.ok) throw new Error(r.reden); toast('Test gestuurd: de lamp gaat rood, geel en groen (ook als het magazijn dicht is).'); } catch (er) { toast('Lukte niet: ' + er.message); }
+});
 async function laadMp() {
   try { const r = await WISE.rpc('swift_monteur_lees'); if (!r.ok) throw new Error(r.reden); MP = r; tekenMp(); }
   catch (e) { $('mp').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
@@ -979,7 +1040,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261206l"></script>
+<script src="nav.js?v=20261206n"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {

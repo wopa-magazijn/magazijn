@@ -307,6 +307,101 @@ def log(*a):
     print(datetime.now().strftime('%d/%m %H:%M:%S'), *a, flush=True)
 
 
+
+# ---- 6/12: signaallamp (USB-toren met rood/geel/groen + zoemer, bv. Adafruit 5125) ----
+# Rood knippert zolang een nieuwe bestelling niet aangenomen is, geel even bij "Ik zet deze klaar",
+# groen even bij "Staat klaar". Alleen als het magazijn open is (WISE beslist). Aan/uit en zoemer: WISE → Beheer → Signaallamp.
+class Lamp:
+    CMD = {'rood': (0x11, 0x21, 0x41), 'geel': (0x12, 0x22, 0x42), 'groen': (0x14, 0x24, 0x44), 'zoemer': (0x18, 0x28, 0x48)}  # aan, uit, knipper
+
+    def __init__(self, c):
+        self.c = c; self.s = None; self.poort = None; self.stand = {}
+        self.prev_bezig = None; self.prev_klaar = None; self.prev_nieuw = 0
+        self.geel_tot = 0; self.groen_tot = 0; self.piep_tot = 0; self.test_gezien = None; self.status_gemeld = (None, 0)
+
+    def _open(self):
+        if self.s:
+            return True
+        try:
+            import glob, serial
+        except ImportError:
+            self._meld('python3-serial ontbreekt'); return False
+        kand = [self.c['lamp_poort']] if self.c.get('lamp_poort') else sorted(glob.glob('/dev/ttyUSB*')) + sorted(glob.glob('/dev/ttyACM*'))
+        for p in kand:
+            try:
+                self.s = serial.Serial(p, 9600, timeout=1); self.poort = p; self.stand = {}; time.sleep(0.5)
+                log('Signaallamp gevonden op', p); self._meld('verbonden (' + p + ')', True); return True
+            except Exception:
+                continue
+        self._meld('niet gevonden'); return False
+
+    def _meld(self, tekst, nu=False):
+        laatst, t = self.status_gemeld
+        if nu or laatst != tekst or time.time() - t > 600:
+            try:
+                rpc('swift_ps_lamp_status', {'p_sleutel': self.c['sleutel'], 'p_status': tekst})
+            except Exception:
+                pass
+            self.status_gemeld = (tekst, time.time())
+
+    def _zet(self, kleur, toestand):  # toestand 0 = aan, 1 = uit, 2 = knipperen
+        if self.stand.get(kleur) == toestand:
+            return
+        try:
+            self.s.write(bytes([self.CMD[kleur][toestand]])); self.stand[kleur] = toestand
+        except Exception as e:
+            log('Signaallamp weg:', e); self.s = None; self.stand = {}
+
+    def alles_uit(self):
+        if self.s:
+            for k in self.CMD:
+                self._zet(k, 1)
+
+    def test(self):
+        for k in ('rood', 'geel', 'groen'):
+            self.alles_uit(); self._zet(k, 2); time.sleep(2.5)
+        self._zet('zoemer', 0); time.sleep(0.2); self._zet('zoemer', 1); self.alles_uit()
+
+    def werk(self):
+        r = rpc('swift_ps_lamp', {'p_sleutel': self.c['sleutel']}) or {}
+        if not r.get('ok'):
+            return
+        conf = r.get('conf') or {}
+        nieuwe_test = r.get('test') and r['test'] != self.test_gezien
+        if conf.get('aan') != 'ja' and not nieuwe_test:
+            self.alles_uit(); self.prev_bezig = None; return
+        if not self._open():
+            return
+        if nieuwe_test:
+            self.test_gezien = r['test']; self.test()
+        bezig, klaar, nieuw = set(r.get('bezig') or []), set(r.get('klaar') or []), int(r.get('nieuw') or 0)
+        nu = time.time()
+        if self.prev_bezig is not None:
+            if bezig - self.prev_bezig:
+                self.geel_tot = nu + int(conf.get('geel') or 3)
+            if klaar - self.prev_klaar:
+                self.groen_tot = nu + int(conf.get('groen') or 5)
+            if nieuw > self.prev_nieuw and conf.get('zoemer') == 'kort':
+                self.piep_tot = nu + 0.4
+        self.prev_bezig, self.prev_klaar, self.prev_nieuw = bezig, klaar, nieuw
+        if conf.get('aan') != 'ja' or not r.get('open'):
+            self.alles_uit(); return
+        self._zet('rood', 2 if nieuw > 0 else 1)
+        self._zet('geel', 2 if nu < self.geel_tot else 1)
+        self._zet('groen', 2 if nu < self.groen_tot else 1)
+        if conf.get('zoemer') == 'mee':
+            self._zet('zoemer', 2 if nieuw > 0 else 1)
+        elif nu < self.piep_tot:
+            self._zet('zoemer', 0); time.sleep(max(0, self.piep_tot - time.time())); self._zet('zoemer', 1); self.piep_tot = 0
+        else:
+            self._zet('zoemer', 1)
+
+    def veilig(self):
+        try:
+            self.werk()
+        except Exception as e:
+            log('Signaallamp:', e)
+
 def main():
     c = lees_conf()
     interval = max(2, int(c.get('interval') or 3))
@@ -322,7 +417,9 @@ def main():
     log('WISE printstation gestart, printer', c['printer'] + ('' if c['printer'] == 'usb' else ':' + c['poort']), 'breedte', c['breedte'], 'mm')
     probleem_was = None
     fouten = 0
+    lamp = Lamp(c)
     while True:
+        lamp.veilig()  # de lamp werkt ook als de printer uit staat
         try:
             if not printer_bereikbaar(c):
                 if probleem_was != 'printer uit / geen verbinding':
@@ -332,7 +429,8 @@ def main():
                 if pas_toe(c, h.get('printer')):
                     w, logo = opmaak()
                     log('Nieuwe printerinstellingen uit WISE:', c['printer'], c['breedte'], 'mm')
-                time.sleep(15)
+                for _ in range(5):
+                    time.sleep(3); lamp.veilig()
                 continue
             if probleem_was:
                 log('Printer weer bereikbaar')

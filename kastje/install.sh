@@ -50,7 +50,7 @@ timedatectl set-timezone Europe/Brussels 2>/dev/null || true
 echo "→ Systeem bijwerken en pakketten installeren (kan 10 minuten duren)…"
 apt-get update -qq
 DEBIAN_FRONTEND=noninteractive apt-get -y -qq upgrade >/dev/null
-DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ufw unattended-upgrades v4l-utils curl python3-pil >/dev/null
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ufw unattended-upgrades v4l-utils curl python3-pil python3-serial >/dev/null
 
 echo "→ Automatische beveiligingsupdates aan…"
 cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
@@ -86,7 +86,7 @@ EOF
 if [ -n "$PSLEUTEL" ]; then
   echo "→ Printerdienst installeren…"
   id wise >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin wise
-  usermod -aG lp wise
+  usermod -aG lp wise; usermod -aG dialout wise   # dialout = signaallamp (USB-toren)
   mkdir -p /opt/wise /etc/wise
   curl -fsSL "$BASIS/kastje/wise_printer.py" -o /opt/wise/wise_printer.py
   curl -fsSL "$BASIS/wopa-logo-zw.png" -o /opt/wise/wopa-logo-zw.png
@@ -102,10 +102,12 @@ EOF
   umask 022
   chown root:wise /etc/wise/printstation.conf; chmod 640 /etc/wise/printstation.conf
   echo usblp > /etc/modules-load.d/usblp.conf; modprobe usblp 2>/dev/null || true
-  TOEGANG="SupplementaryGroups=lp
+  TOEGANG="SupplementaryGroups=lp dialout
 DevicePolicy=closed
 DeviceAllow=char-usb rw
-DeviceAllow=/dev/usb/lp0 rw"
+DeviceAllow=/dev/usb/lp0 rw
+DeviceAllow=char-ttyUSB rw
+DeviceAllow=char-ttyACM rw"
   cat > /etc/systemd/system/wise-printer.service <<EOF
 [Unit]
 Description=WISE printstation (bonprinter magazijn)
