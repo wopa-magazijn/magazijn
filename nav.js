@@ -1020,7 +1020,40 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
       if (b.exact_id && String(b.foto || '').length > 1000) { pad = b.exact_id + '/' + rnd() + '.jpg'; try { await oplaad(pad, b.foto); } catch (e) { pad = null; } }
       return R('swift_bevestig', { p_q: b.q || '', p_zoek_id: Number.isFinite(Number(b.zoek_id)) && b.zoek_id != null ? Number(b.zoek_id) : null, p_exact_id: b.exact_id || null, p_leren: b.leren !== false, p_pad: pad, p_gelezen: b.gelezen || null, p_soort: b.soort || null });
     },
-    'magazijn-ean-reeks': b => R('swift_ean_reeks', { p_items: b.items || [] })
+    'magazijn-ean-reeks': b => R('swift_ean_reeks', { p_items: b.items || [] }),
+    // 6/12: foto's lezen via de database (Gemini via pg_net), geen n8n meer
+    'magazijn-foto': async b => {
+      const d = await window.wiseFotoLees(b.foto, b.mime);
+      if (b.zoek && d.tekst) { try { const z = await R('swift_zoek', { p_q: d.tekst }); if (z) { d.q = z.q || d.tekst; d.zoek_id = z.zoek_id; d.resultaten = z.resultaten || []; } } catch (e) {} }
+      return d;
+    }
+  };
+  // foto kleiner maken tot hij door de database mag (max ~230 000 tekens base64)
+  async function krimp(b64) {
+    if (String(b64).length <= 230000) return b64;
+    const img = await new Promise((ok, nok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => nok(new Error('foto onleesbaar')); i.src = 'data:image/jpeg;base64,' + b64; });
+    let max = 1400, q = 0.8, uit = b64;
+    for (let n = 0; n < 6 && uit.length > 230000; n++) {
+      const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      uit = c.toDataURL('image/jpeg', q).split(',')[1]; max = Math.round(max * 0.8); q = Math.max(0.6, q - 0.05);
+    }
+    if (uit.length > 230000) throw new Error('foto te groot');
+    return uit;
+  }
+  const FOUT = { leeg: 'geen foto ontvangen', te_groot: 'foto te groot', te_veel: 'te veel foto\'s dit uur, probeer straks opnieuw', geen_recht: 'je hebt geen recht', niet_ingelogd: 'je bent niet aangemeld', geen_sleutel: 'AI-sleutel ontbreekt in de database' };
+  window.wiseFotoLees = async (foto, mime) => {
+    const b64 = await krimp(foto);
+    const s = await R('swift_foto_lees', { p_data: b64, p_mime: mime || 'image/jpeg' });
+    if (!s || !s.ok) throw new Error(FOUT[s && s.reden] || (s && s.reden) || 'foto lezen lukte niet');
+    const t0 = Date.now();
+    while (Date.now() - t0 < 80000) {
+      await new Promise(r => setTimeout(r, Date.now() - t0 < 6000 ? 1200 : 2000));
+      const a = await R('swift_foto_antwoord', { p_id: s.id });
+      if (!a || a.ok === false || a.fout) throw new Error(FOUT[a && (a.reden || a.fout)] || (a && (a.fout || a.reden)) || 'foto lezen lukte niet');
+      if (a.klaar) { const r = a.resultaat || {}; return { tekst: r.tekst || '', wat: r.wat === 'onbekend' ? '' : (r.wat || ''), gelezen: r.gelezen || '' }; }
+    }
+    throw new Error('foto lezen duurde te lang');
   };
   window.wiseDirect = (path, body) => DIRECT[path] ? DIRECT[path](body || {}) : null;
 })();

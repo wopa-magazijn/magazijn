@@ -27,13 +27,14 @@ input,button,textarea{font:inherit;font-size:17px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 12px}
 .chips button{min-height:40px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);padding:0 14px;font-size:15px;font-weight:600;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chips button.aan{background:var(--blauw);border-color:var(--blauw);color:#fff}
-form{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px;gap:6px;margin-top:4px}
+form{display:grid;grid-template-columns:minmax(0,1fr) 48px 48px 48px;gap:5px;margin-top:4px}
 #q{padding:12px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);min-height:56px;width:100%}
 .btn{min-height:56px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;padding:0 16px}
 .qw{position:relative;display:block;min-width:0}.qw #q{padding-right:50px;width:100%;box-sizing:border-box}#zk{position:absolute;right:4px;top:4px;bottom:4px;width:44px;border:0;border-radius:9px;background:transparent;font-size:22px;cursor:pointer;padding:0}
 #mic{background:var(--acc);color:#fff;font-size:24px;padding:0}
 #mic.on{animation:p 1s infinite}@keyframes p{50%{opacity:.55}}
 #scan{font-size:26px;padding:0;background:var(--blauw);color:#fff}
+#fotob{font-size:24px;padding:0;background:var(--blauw);color:#fff}
 .status{margin:10px 0 6px;color:var(--mute);font-size:15px;min-height:22px}
 .res{display:grid;gap:8px}
 .kaart{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
@@ -99,7 +100,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261206a"></script>
+<script src="auth.js?v=20261206b"></script>
 </head>
 <body>
 <main>
@@ -118,6 +119,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <span class="qw"><input id="q" placeholder="Zoek artikel" aria-label="Artikel zoeken" enterkeyhint="search"><button type="submit" id="zk" aria-label="Zoeken">🔎</button></span>
 <button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
 <button type="button" id="scan" class="btn" aria-label="Barcode scannen">▥</button>
+<button type="button" id="fotob" class="btn" aria-label="Foto trekken">📷</button>
+<input type="file" id="fotoin" accept="image/*" capture="environment" hidden>
 </form>
 <div class="status" id="st"></div>
 <div class="res" id="res"></div>
@@ -220,7 +223,7 @@ function tekenLijst() {
   mandPlaats(n); stuurKnop();
   if (!n) { $('lijst').innerHTML = '<p class="leeg">Nog niets gekozen. Zoek een artikel en tik op <b>+ Toevoegen</b>.</p>'; return; }
   const nW = mand.regels.filter(r => r.werf).length;
-  $('lijst').innerHTML = '<div class="busband">🚐 ' + (nW === 0 ? 'Alles is voor je <b>bus</b>.' : nW === n ? 'Alles is voor een <b>werf</b>.' : (n - nW) + ' voor je <b>bus</b>, ' + nW + ' voor een <b>werf</b>.') + ' <small>Voor een werf? Tik 📍 Werf bij het artikel.</small></div>' + mand.regels.map((r, i) => '<div class="lijn">' + '<span class="lfw">' + (r.exact_id ? '<img class="lf" data-fid="' + esc(r.exact_id) + '" alt="" hidden>' : '') + '</span>' + '<div><div class="naam">' + esc(r.omschrijving) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (r.slot ? '<span class="vrijk">🔒 goedkeuring</span>' : '') + '</div><div class="code">' + (r.vrij ? 'het magazijn zoekt het op' : esc(r.code)) + '' + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') + '<button type="button" class="wfk' + (r.werf ? ' aan' : '') + '" data-werf="' + i + '">' + (r.werf ? '📍 ' + esc(r.werf) + ' <span aria-label="terug naar bus" data-bus="' + i + '">✕</span>' : '📍 Werf') + '</button></div><div class="stap"><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('') +
+  $('lijst').innerHTML = '<div class="busband">🚐 ' + (nW === 0 ? 'Alles is voor je <b>bus</b>.' : nW === n ? 'Alles is voor een <b>werf</b>.' : (n - nW) + ' voor je <b>bus</b>, ' + nW + ' voor een <b>werf</b>.') + ' <small>Voor een werf? Tik 📍 Werf bij het artikel.</small></div>' + mand.regels.map((r, i) => '<div class="lijn">' + '<span class="lfw">' + (r.foto ? '<img class="lf" src="data:image/jpeg;base64,' + r.foto + '" alt="jouw foto">' : '') + (r.exact_id ? '<img class="lf" data-fid="' + esc(r.exact_id) + '" alt="" hidden>' : '') + '</span>' + '<div><div class="naam">' + esc(r.omschrijving) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (r.slot ? '<span class="vrijk">🔒 goedkeuring</span>' : '') + '</div><div class="code">' + (r.vrij ? 'het magazijn zoekt het op' : esc(r.code)) + '' + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') + '<button type="button" class="wfk' + (r.werf ? ' aan' : '') + '" data-werf="' + i + '">' + (r.werf ? '📍 ' + esc(r.werf) + ' <span aria-label="terug naar bus" data-bus="' + i + '">✕</span>' : '📍 Werf') + '</button></div><div class="stap"><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('') +
 '';
 }
 $('lijst').addEventListener('click', e => {
@@ -255,7 +258,7 @@ $('chips').addEventListener('click', e => { const b = e.target.closest('button[d
 // ---- zoeken (rechtstreeks in de database) ----
 let laatste = [], toonAlles = false, vraag = '', buiten = [], toonBuiten = false;
 function toon() {
-  const toch = '<button type="button" class="toch" id="toch">➕ Niet gevonden? Zet "' + esc(vraag) + '" er toch op</button>';
+  const toch = '<button type="button" class="toch" id="toch">➕ Niet gevonden? Zet "' + esc(vraag) + '" er toch op' + (fotoVan(vraag) ? ' <small>(📷 met je foto)</small>' : '') + '</button>';
   // 3/12: artikels buiten je monteurprofiel staan apart, met slotje (enkel met goedkeuring)
   const slot = !buiten.length ? '' : (toonBuiten
     ? '<p class="sub" style="margin:10px 0 4px">🔒 <b>Buiten je monteurprofiel</b> – enkel met goedkeuring van een beheerder:</p>' + buiten.slice(0, 20).map((r, i) => '<div class="kaart" style="opacity:.75">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">🔒 ' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + '</div></div><button class="plus" data-b="' + i + '" style="background:#eef0f4;color:#14181f">Vragen</button></div>').join('')
@@ -303,6 +306,33 @@ async function zoek(q) {
   catch (e) { if (mijnNr !== zoekNr) return; if (WISE.netFout(e) && catLees()) lokaal(); else $('st').textContent = WISE.netFout(e) ? '📴 Geen verbinding. Zoeken zonder verbinding lukt zodra je één keer met verbinding in Bestellen was.' : 'Zoeken lukte niet: ' + e.message; }
 }
 $('f').addEventListener('submit', e => { e.preventDefault(); $('q').blur(); zoek($('q').value); });
+// 6/12: 📷 foto van een etiket of stuk → WISE leest het (via de database) en zoekt. Niet gevonden? Dan gaat je foto mee met de vrije regel.
+let fotoZoek = null; // { q, foto }
+const fotoVan = q => fotoZoek && fotoZoek.q.toLowerCase() === String(q || '').trim().toLowerCase() ? fotoZoek.foto : null;
+async function fotoKlein(f) {
+  const url = URL.createObjectURL(f);
+  try {
+    const img = await new Promise((ok, nok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => nok(new Error('foto onleesbaar')); i.src = url; });
+    const sc = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.75).split(',')[1];
+  } finally { URL.revokeObjectURL(url); }
+}
+$('fotob').addEventListener('click', () => $('fotoin').click());
+$('fotoin').addEventListener('change', async () => {
+  const f = $('fotoin').files && $('fotoin').files[0]; $('fotoin').value = ''; if (!f) return;
+  if (WISE.offline()) { toast('📴 Foto lezen lukt enkel met verbinding.'); return; }
+  $('res').innerHTML = ''; $('st').textContent = '📷 Foto lezen… (5 à 15 seconden)';
+  try {
+    const b64 = await fotoKlein(f);
+    const d = await window.wiseFotoLees(b64, 'image/jpeg');
+    const q = (d.tekst || d.wat || '').trim();
+    if (!q) { $('st').textContent = 'Ik herken niets op de foto. Trek een scherpe foto van het etiket, met genoeg licht – of typ wat het is.'; return; }
+    fotoZoek = { q, foto: b64 }; $('q').value = q;
+    await zoek(q);
+    if (d.wat && fotoVan(vraag)) $('st').textContent = '📷 Dit lijkt: ' + d.wat + ' · ' + $('st').textContent;
+  } catch (e) { $('st').textContent = 'Foto lezen lukte niet: ' + e.message; }
+});
 // 5/12: zoeken terwijl je typt (na een korte pauze), zonder op Enter te moeten duwen
 let typT = null;
 $('q').addEventListener('input', () => {
@@ -329,8 +359,9 @@ $('res').addEventListener('click', e => {
   if (e.target.id === 'toch') {
     const t = vraag.trim(); if (t.length < 2) return;
     const al = mand.regels.find(x => x.vrij && x.omschrijving.toLowerCase() === t.toLowerCase());
-    if (al) al.aantal = Math.min(10000, Number(al.aantal) + 1); else mand.regels.push({ vrij: true, exact_id: null, code: '', omschrijving: t, aantal: 1 });
-    bewaar(); tekenLijst(); toast('Toegevoegd als "niet in Exact": het magazijn zoekt het op.'); $('res').innerHTML = ''; $('st').textContent = ''; $('q').value = ''; return;
+    const fv = fotoVan(t);
+    if (al) { al.aantal = Math.min(10000, Number(al.aantal) + 1); if (fv && !al.foto) al.foto = fv; } else mand.regels.push(Object.assign({ vrij: true, exact_id: null, code: '', omschrijving: t, aantal: 1 }, fv ? { foto: fv } : {}));
+    bewaar(); tekenLijst(); toast('Toegevoegd als "niet in Exact"' + (fv ? ' met je foto' : '') + ': het magazijn zoekt het op.'); fotoZoek = null; $('res').innerHTML = ''; $('st').textContent = ''; $('q').value = ''; return;
   }
   const st = e.target.closest('button[data-ster]'); if (st) { zetSter(st.dataset.ster); return; }
   const b = e.target.closest('button[data-i]'); if (!b) return;
@@ -690,6 +721,8 @@ $('stuur').addEventListener('click', async () => {
       return;
     }
     meet('bestelling', mand.begin, mand.regels.length);
+    // 6/12: foto's van "niet in Exact"-regels mee naar het magazijn
+    for (const r of mand.regels.filter(x => x.vrij && x.foto)) { try { await WISE.rpc('swift_regel_foto_zet', { p_nr: d.nr, p_omschrijving: r.omschrijving, p_foto: r.foto }); } catch (e) {} }
     mand = { regels: [], proj: '', opm: '', sleutel: nieuweSleutel() }; $('proj').value = ''; $('opm').value = ''; bewaar(); tekenLijst(); tekenChips();
     if (window.wiseTril) wiseTril([30, 60, 30]);
     toast(d.bij ? 'Toegevoegd aan bestelling #' + d.nr + '.' : 'Bestelling #' + d.nr + ' verstuurd' + (d.meteen ? '.' : ' – komt binnen op ' + DAG.format(new Date(d.vrij_vanaf)) + '.') + (d.vroegst_klaar ? ' Ten vroegste klaar om ' + UUR.format(new Date(d.vroegst_klaar)) + '.' : ''));
@@ -840,6 +873,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261206a"></script>
+<script src="nav.js?v=20261206b"></script>
 </body>
 </html>
