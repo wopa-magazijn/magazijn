@@ -279,6 +279,7 @@ window.wiseSpreek = function (o) {
     document.documentElement.style.colorScheme = ['licht', 'zon', 'wopa', 'zacht'].includes(th) ? 'light' : ['donker', 'nacht'].includes(th) ? 'dark' : '';
     document.documentElement.dataset.thema = th;
     document.documentElement.style.zoom = tx === '1' ? '' : tx; document.body.style.zoom = '';
+    if (window.wiseFeestPas) window.wiseFeestPas();
   }
   pas();
   const st = document.createElement('style');
@@ -298,6 +299,7 @@ window.wiseSpreek = function (o) {
     pan.firstChild.innerHTML = '<h2>⚙️ ' + (ik && ik.naam ? ik.naam : 'Mijn instellingen') + '</h2>' +
       '<div class="l">Thema</div>' + knoppen('wise_thema', [['auto', '🌗 Auto'], ['licht', '☀️ Licht'], ['donker', '🌙 Donker'], ['zon', '🔆 Zon'], ['wopa', '💙 WOPA'], ['nacht', '🌌 Nacht'], ['zacht', '🍂 Zacht']]) + '<small style="color:#5b6472;margin-top:-6px">🔆 Zon = extra contrast, voor buiten in de zon.</small>' +
       '<div class="l">Tekstgrootte</div>' + knoppen('wise_tekst', [['1', 'Normaal'], ['1.15', 'Groot'], ['1.3', 'Extra groot']]) +
+      '<div class="l">Feestsfeer</div>' + knoppen('wise_feest', [['aan', '🎉 Aan'], ['groet', 'Enkel groet'], ['uit', 'Uit']]) + '<small style="color:#5b6472;margin-top:-6px">' + ((window.wiseFeest && window.wiseFeest.naam()) ? 'Nu: ' + window.wiseFeest.naam() + '. ' : '') + 'Versiering per seizoen en een groet op feestdagen.</small>' +
       '<p>Deze keuze geldt voor dit toestel.</p>' + (window.WISE ? '<button type="button" class="push" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">📳 Meldingen op je gsm</button><button type="button" class="badg" style="min-height:46px;border:1px solid #b8860b;border-radius:12px;background:#fff8e1;color:#6b4e00;font:inherit;font-weight:700;cursor:pointer">🏅 Mijn badges</button>' : '') + (ik && ik.mag_uitgeven ? '<button type="button" class="meld" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔔 Mijn meldingsuren</button>' : '') +
       (window.WISE && window.WISE.tweefa && ik ? '<div class="l">Tweestapsverificatie</div>' + (ik.tweefa_aan
           ? '<p>🔐 <b>Aan</b>: bij elke nieuwe aanmelding vraagt WISE een code uit je authenticator-app.</p><button type="button" data-tf="extra" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">➕ Reservetoestel toevoegen</button>'
@@ -447,6 +449,8 @@ window.wiseSpreek = function (o) {
           nieuw.map(x => '<div style="font-size:54px;line-height:1.1">' + x.icoon + '</div><h2 style="margin:4px 0;color:#2a347c">Nieuwe badge: ' + bEsc(x.titel) + '</h2><p style="margin:0 0 10px;color:#5b6472">' + bEsc(x.uitleg) + '</p>').join('') +
           '<button type="button" style="margin-top:6px;width:100%;min-height:50px;border:0;border-radius:12px;background:#2a347c;color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer">Top! 🎉</button></div>';
         o.addEventListener('click', e => { if (e.target === o || e.target.closest('button')) o.remove(); });
+        // 6/12: niet tegelijk met de feestgroet: eerst die laten sluiten
+        for (let i = 0; i < 40 && document.getElementById('swgroet'); i++) await new Promise(r => setTimeout(r, 500));
         document.body.appendChild(o);
       } catch (e) {}
     }, 2500);
@@ -1609,4 +1613,161 @@ window.wiseAankoop = (function () {
   const naarExact = (n, f) => Math.round(Number(n) * f * 1000) / 1000;
   const naarLev = (n, f) => Math.round(Number(n) / f * 1000) / 1000;
   return { gok, advies, naarExact, naarLev, levNaam, exNaam, g };
+})();
+// 6/12: 🎄 feestsfeer per periode + groet op de feestdag zelf. Volledig in de app (geen databank, geen n8n).
+// Per toestel te kiezen in ⚙️ Ik: aan / enkel groeten / uit. Testen of tonen: ?feestdatum=2026-12-25
+(function () {
+  const lees = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  const schrijf = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const vandaag = (() => { try { const p = new URLSearchParams(location.search).get('feestdatum'); if (p && /^\d{4}-\d{2}-\d{2}$/.test(p)) { const [y, m, d] = p.split('-').map(Number); return new Date(y, m - 1, d, 12); } } catch (e) {} return new Date(); })();
+  const Y = vandaag.getFullYear();
+  const dag = (m, d, y) => new Date(y || Y, m - 1, d, 12);
+  const plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
+  const zelfde = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const tussen = (d, a, b) => d >= new Date(a.getFullYear(), a.getMonth(), a.getDate()) && d <= new Date(b.getFullYear(), b.getMonth(), b.getDate(), 23, 59);
+  function pasen(y) { // Meeus/Jones/Butcher
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+      h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1, 12);
+  }
+  const P = pasen(Y);
+  // sfeer: slinger + wat er even valt
+  const SFEER = {
+    kerst: { naam: '🎄 Eindejaarssfeer', logo: '🎄', lichtjes: ['#e03131', '#2f9e44', '#f5b301', '#1c7ed6', '#e03131', '#f5b301'], val: ['❄', '❅', '❆'], valKleur: '#8fb3e6' },
+    nieuwjaar: { naam: '✨ Nieuwjaarssfeer', logo: '✨', lichtjes: ['#f5b301', '#ffd43b', '#e9ecef', '#f5b301', '#fab005'], val: ['✦', '✧', '•'], valKleur: '#e0a800' },
+    winter: { naam: '❄️ Winter', logo: '❄️', slinger: '❄️', val: ['❄', '❅'], valKleur: '#8fb3e6', weinig: true },
+    valentijn: { naam: '💚 Valentijn', logo: '💚', slinger: '💚', val: ['💚', '🤍'], weinig: true },
+    lente: { naam: '🌷 Lente', logo: '🌷', slinger: '🌷🌼' },
+    pasen: { naam: '🐣 Paassfeer', logo: '🐣', slinger: '🥚🐣🌷', val: ['🥚'], weinig: true },
+    zomer: { naam: '☀️ Zomer', logo: '☀️', slinger: '' },
+    belgie: { naam: '🇧🇪 Nationale feestdag', logo: '🇧🇪', vlag: true },
+    herfst: { naam: '🍂 Herfst', logo: '🍂', slinger: '🍂🍁', val: ['🍂', '🍁'], weinig: true },
+    halloween: { naam: '🎃 Halloween', logo: '🎃', slinger: '🎃🦇', val: ['🦇'], weinig: true }
+  };
+  function sfeer(d) {
+    if (tussen(d, dag(12, 28), dag(12, 31)) || tussen(d, dag(1, 1), dag(1, 6))) return 'nieuwjaar';
+    if (tussen(d, dag(12, 1), dag(12, 27))) return 'kerst';
+    if (tussen(d, dag(2, 13), dag(2, 14))) return 'valentijn';
+    if (tussen(d, plus(P, -7), plus(P, 1))) return 'pasen';
+    if (tussen(d, dag(7, 20), dag(7, 21))) return 'belgie';
+    if (tussen(d, dag(10, 24), dag(10, 31))) return 'halloween';
+    if (tussen(d, dag(1, 7), dag(2, 28))) return 'winter';
+    if (tussen(d, dag(3, 20), dag(5, 10))) return 'lente';
+    if (tussen(d, dag(6, 21), dag(8, 31))) return 'zomer';
+    if (tussen(d, dag(9, 22), dag(11, 20))) return 'herfst';
+    return '';
+  }
+  // groeten op de dag zelf ({n} = voornaam)
+  function groet(d) {
+    const G = [
+      [dag(1, 1), '🎆', 'Gelukkig nieuwjaar, {n}!', 'Een gezond, warm en sterk ' + Y + ' gewenst, van heel het WOPA-team.', 'vuurwerk'],
+      [dag(2, 14), '💚', 'Fijne Valentijn, {n}!', 'Vandaag mag het wat liever. Ook voor de collega\'s. 😉'],
+      [plus(P, -2), '🐣', 'Fijne Goede Vrijdag, {n}!', 'Het paasweekend komt eraan. Geniet ervan!'],
+      [P, '🐣', 'Zalig Pasen, {n}!', 'Veel paaseitjes en een fijne dag gewenst.'],
+      [plus(P, 1), '🐣', 'Fijne Paasmaandag, {n}!', 'Geniet van de vrije dag.'],
+      [dag(5, 1), '🛠️', 'Fijne Dag van de Arbeid, {n}!', 'Vandaag mag het werk even rusten.'],
+      [plus(P, 39), '☁️', 'Fijne Hemelvaartsdag, {n}!', 'Geniet van de brugdag-sfeer.'],
+      [plus(P, 49), '🕊️', 'Fijn Pinksteren, {n}!', 'Een fijn lang weekend gewenst.'],
+      [plus(P, 50), '🕊️', 'Fijne Pinkstermaandag, {n}!', 'Geniet nog van de vrije dag.'],
+      [dag(7, 21), '🇧🇪', 'Fijne nationale feestdag, {n}!', 'Leve België! 🎉'],
+      [dag(8, 15), '☀️', 'Fijne feestdag, {n}!', 'Hopelijk met een zonnetje.'],
+      [dag(10, 31), '🎃', 'Happy Halloween, {n}!', 'Pas op voor spoken in het magazijn… 👻'],
+      [dag(12, 6), '🎁', 'Fijne Sinterklaas, {n}!', 'Was je braaf dit jaar? 😉'],
+      [dag(12, 24), '🎄', 'Fijne kerstavond, {n}!', 'Een gezellige avond gewenst, van heel het WOPA-team.', 'sneeuw'],
+      [dag(12, 25), '🎄', 'Zalig kerstfeest, {n}!', 'Warme kerstdagen gewenst, van heel het WOPA-team.', 'sneeuw'],
+      [dag(12, 26), '🎄', 'Fijne tweede kerstdag, {n}!', 'Geniet nog na van de feestdagen.', 'sneeuw'],
+      [dag(12, 31), '🥂', 'Fijne oudejaarsavond, {n}!', 'Bedankt voor dit jaar. Tot in ' + (Y + 1) + '!', 'vuurwerk']
+    ];
+    const g = G.find(x => zelfde(x[0], d));
+    return g ? { emoji: g[1], titel: g[2], tekst: g[3], effect: g[4] || '' } : null;
+  }
+  window.wiseFeest = { sfeer: () => sfeer(vandaag), naam: () => { const s = sfeer(vandaag); return s ? SFEER[s].naam : ''; }, groet: () => groet(vandaag) };
+
+  const st = document.createElement('style');
+  st.textContent = '#swfeest{position:absolute;left:0;right:0;bottom:-11px;height:14px;pointer-events:none;overflow:hidden;display:flex;justify-content:space-around;align-items:flex-start;z-index:2}' +
+    '#swfeest i{font-style:normal;font-size:11px;line-height:12px;flex:0 0 auto}' +
+    '#swfeest .lj{width:8px;height:11px;border-radius:50% 50% 45% 45%;margin-top:3px;box-shadow:0 0 6px currentColor;background:currentColor;animation:swfl 2.4s ease-in-out infinite}' +
+    '#swfeest .lj:nth-child(3n){animation-delay:.8s}#swfeest .lj:nth-child(3n+1){animation-delay:1.6s}' +
+    '#swfeest::before{content:"";position:absolute;left:0;right:0;top:2px;height:1px;background:rgba(120,120,120,.5)}' +
+    '@keyframes swfl{0%,100%{opacity:1}50%{opacity:.35}}' +
+    '#swfeest.vlag{bottom:-6px;height:8px;background:linear-gradient(90deg,#111 0 33.3%,#fdda24 33.3% 66.6%,#ef3340 66.6%)}#swfeest.vlag::before{display:none}' +
+    '#swnav .swfl{margin-left:6px;font-size:14px}' +
+    '.swval{position:fixed;top:-30px;z-index:45;pointer-events:none;user-select:none;animation:swval linear forwards;will-change:transform}' +
+    '@keyframes swval{to{transform:translate(var(--dx),105vh) rotate(var(--r));opacity:.15}}' +
+    '#swgroet{position:fixed;inset:0;z-index:96;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,14,40,.45);animation:swgin .35s ease-out;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
+    '#swgroet>div{background:#fff;color:#14181f;border-radius:20px;max-width:380px;width:100%;padding:22px 20px 18px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:swgpop .45s cubic-bezier(.2,1.4,.4,1)}' +
+    '#swgroet .e{font-size:64px;line-height:1.1}#swgroet h2{margin:8px 0 6px;font-size:23px;color:#2a347c}#swgroet p{margin:0 0 14px;font-size:16px;color:#4a5570;line-height:1.45}' +
+    '#swgroet button{min-height:46px;border:0;border-radius:12px;background:#2a347c;color:#fff;font:inherit;font-size:16px;font-weight:700;padding:0 22px;cursor:pointer}' +
+    '@keyframes swgin{from{opacity:0}}@keyframes swgpop{from{transform:scale(.7);opacity:0}}' +
+    '@media(prefers-reduced-motion:reduce){.swval{display:none}#swfeest .lj{animation:none}#swgroet,#swgroet>div{animation:none}}' +
+    '@media print{#swfeest,.swval,#swgroet,#swnav .swfl{display:none!important}}';
+  document.head.appendChild(st);
+
+  const modus = () => lees('wise_feest', 'aan'); // aan | groet | uit
+  const stil = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function laatVallen(s, aantal, ms) {
+    const S = SFEER[s]; if (!S || !S.val || stil() || document.hidden) return;
+    const n = aantal || (S.weinig ? 10 : 26), duur = ms || 9000;
+    for (let i = 0; i < n; i++) {
+      const el = document.createElement('span'); el.className = 'swval'; el.setAttribute('aria-hidden', 'true');
+      el.textContent = S.val[i % S.val.length];
+      const t = 5 + Math.random() * 5;
+      el.style.cssText = 'left:' + (Math.random() * 100) + 'vw;font-size:' + (10 + Math.random() * 12) + 'px;color:' + (S.valKleur || 'inherit') + ';opacity:' + (.55 + Math.random() * .4) +
+        ';animation-duration:' + t + 's;animation-delay:' + (Math.random() * (duur / 1000 - t > 0 ? duur / 1000 - t : 2)) + 's;--dx:' + (Math.random() * 80 - 40) + 'px;--r:' + (Math.random() * 360 - 180) + 'deg';
+      el.addEventListener('animationend', () => el.remove());
+      document.body.appendChild(el);
+    }
+  }
+  function vuurwerk() {
+    if (stil()) return;
+    const kl = ['#f5b301', '#e03131', '#2f9e44', '#1c7ed6', '#ae3ec9', '#ffd43b'];
+    for (let i = 0; i < 70; i++) {
+      const el = document.createElement('span'); el.className = 'swval'; el.setAttribute('aria-hidden', 'true');
+      el.style.cssText = 'left:' + (Math.random() * 100) + 'vw;width:' + (6 + Math.random() * 6) + 'px;height:' + (8 + Math.random() * 8) + 'px;background:' + kl[i % kl.length] + ';border-radius:2px;' +
+        'animation-duration:' + (3 + Math.random() * 3) + 's;animation-delay:' + (Math.random() * 1.5) + 's;--dx:' + (Math.random() * 160 - 80) + 'px;--r:' + (Math.random() * 720 - 360) + 'deg';
+      el.addEventListener('animationend', () => el.remove());
+      document.body.appendChild(el);
+    }
+  }
+  function pas() {
+    const nav = document.getElementById('swnav'); if (!nav) return;
+    const oud = document.getElementById('swfeest'); if (oud) oud.remove();
+    const ol = nav.querySelector('.swfl'); if (ol) ol.remove();
+    document.querySelectorAll('.swval').forEach(e => e.remove());
+    const s = sfeer(vandaag);
+    if (modus() !== 'aan' || !s) return;
+    const S = SFEER[s];
+    const b = nav.querySelector('b'); if (b && S.logo) b.insertAdjacentHTML('beforeend', '<span class="swfl" aria-hidden="true" title="' + S.naam + '">' + S.logo + '</span>');
+    if (getComputedStyle(nav).position === 'static') nav.style.position = 'relative';
+    const sl = document.createElement('div'); sl.id = 'swfeest'; sl.setAttribute('aria-hidden', 'true');
+    if (S.vlag) sl.className = 'vlag';
+    else if (S.lichtjes) { const n = Math.max(12, Math.round(innerWidth / 34)); sl.innerHTML = Array.from({ length: n }, (_, i) => '<i class="lj" style="color:' + S.lichtjes[i % S.lichtjes.length] + '"></i>').join(''); }
+    else if (S.slinger) { const t = Array.from(S.slinger.match(/\p{Extended_Pictographic}️?/gu) || []); const n = Math.max(8, Math.round(innerWidth / 46)); sl.innerHTML = Array.from({ length: n }, (_, i) => '<i>' + t[i % t.length] + '</i>').join(''); }
+    else return;
+    nav.appendChild(sl);
+    // even laten vallen: 1 keer per pagina, enkel de eerste seconden
+    setTimeout(() => laatVallen(s), 400);
+  }
+  window.wiseFeestPas = pas;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pas); else pas();
+
+  // groet: 1 keer per dag per persoon, enkel wie aangemeld is
+  let getoond = false;
+  function toonGroet(ik) {
+    if (getoond || modus() === 'uit' || !ik || !ik.naam) return;
+    const g = groet(vandaag); if (!g) return;
+    const d = vandaag.toISOString().slice(0, 10), sleutel = 'wise_groet_' + d + '_' + String(ik.id || ik.naam);
+    if (lees(sleutel, '') && !/feestdatum=/.test(location.search)) return;
+    getoond = true; schrijf(sleutel, '1');
+    const vn = String(ik.naam).trim().split(/\s+/)[0];
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const w = document.createElement('div'); w.id = 'swgroet'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Feestgroet');
+    w.innerHTML = '<div><div class="e">' + g.emoji + '</div><h2>' + esc(g.titel.replace('{n}', vn)) + '</h2><p>' + esc(g.tekst) + '</p><button type="button">Dank je! 😊</button></div>';
+    const weg = () => { w.remove(); clearTimeout(tm); };
+    w.addEventListener('click', e => { if (e.target === w || e.target.tagName === 'BUTTON') weg(); });
+    const tm = setTimeout(weg, 12000);
+    setTimeout(async () => { for (let i = 0; i < 40 && document.getElementById('badgefeest'); i++) await new Promise(r => setTimeout(r, 500)); document.body.appendChild(w); if (g.effect === 'vuurwerk') vuurwerk(); else if (g.effect === 'sneeuw') laatVallen('kerst', 34, 7000); }, 900);
+  }
+  document.addEventListener('swift-ik', e => toonGroet(e.detail));
+  try { if (window.WISE && WISE.ik && WISE.ik()) toonGroet(WISE.ik()); } catch (e) {}
 })();
