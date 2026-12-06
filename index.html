@@ -113,8 +113,11 @@ form{grid-template-columns:56px 56px 56px minmax(0,1fr)!important}#q{grid-column
   #bord .kl.n{border-top:5px solid #e8590c}#bord .kl.b{border-top:5px solid #f5b400}#bord .kl.k{border-top:5px solid #2f9e5b}
   #bord .leegk{color:var(--mute);font-size:14px;padding:10px 2px}
 }
+.akaart{position:relative;border:2px solid #2a347c;border-radius:16px;padding:10px 40px 10px 12px;margin:8px 0;background:light-dark(#f2f4fb,#1b2133);font-size:14.5px}
+.akaart .akk b{display:block;font-size:16px}.akaart .akk small{color:var(--mute,#5b6472)}.akaart .akf{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 2px;font-weight:600}.akaart .akr{margin-top:4px}
+.akaart .akx{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;border-radius:10px;background:transparent;color:inherit;font-size:18px;cursor:pointer}
 </style>
-<script src="auth.js?v=20261206e"></script>
+<script src="auth.js?v=20261206g"></script>
 </head>
 <body>
 <main>
@@ -137,6 +140,7 @@ form{grid-template-columns:56px 56px 56px minmax(0,1fr)!important}#q{grid-column
 </form>
 <div class="status" id="st"></div>
 <p class="gelezen" id="gel"></p>
+<div class="akaart" id="akaart" hidden></div>
 <div class="res" id="res"></div>
 <div id="alle"></div>
 </section>
@@ -174,6 +178,9 @@ function tekenAlle() {
 function render(d) {
   last = d; fM = ''; fK = '';
   const list = d.resultaten || [];
+  // 6/12: na een scan met precies één artikel: meteen de artikelkaart (voorraad, locatie, eenheid, laatste uitgiftes, open inkooporders)
+  const kaartNu = scanKaart && list.length === 1 && list[0].exact_id; scanKaart = false; $('akaart').hidden = true;
+  if (kaartNu) setTimeout(() => toonAkaart(list[0].exact_id), 0);
   if (!list.length) { $('res').innerHTML = ''; $('alle').innerHTML = ''; $('st').textContent = 'Niets gevonden voor "' + d.q + '".'; return; }
   const breed = (d.alle || []).length > 1;
   $('st').textContent = breed ? 'Algemene vraag: ' + (d.alle.length) + ' artikels passen bij "' + d.q + '". Hier de beste voorstellen, de volledige lijst staat eronder.' : list.length + ' voorstellen voor "' + d.q + '"';
@@ -239,9 +246,24 @@ $('res').addEventListener('click', async e => {
   toast(v.terug ? 'Terug de locatie van Exact.' : 'Locatie bewaard. Ze staat nu op de lijst "Te boeken" om in Exact te zetten.');
 }, true);
 // 1/12: barcode scannen. De code wordt gezocht; kies je daarna een artikel, dan onthoudt WISE de barcode voor dat artikel.
-let scanCode = '';
+document.addEventListener('click', e => { if (e.target.closest('#akaart .akx')) $('akaart').hidden = true; });
+let scanCode = '', scanKaart = false;
+async function toonAkaart(id) {
+  const el = $('akaart');
+  try {
+    const k = await WISE.rpc('swift_artikel_kaart', { p_exact_id: id }); if (!k || !k.ok) return;
+    const dt = t => t ? new Date(t).toLocaleDateString('nl-BE', { day: 'numeric', month: 'numeric' }) : '';
+    el.innerHTML = '<div class="akk"><b>' + esc(k.omschrijving) + '</b><small>' + esc(k.code) + '</small></div><div class="akf">' +
+      (k.voorraad != null ? '<span>📦 Exact: <b>' + esc(String(k.voorraad).replace('.', ',')) + '</b></span>' : '') + (k.locatie ? '<span>🗄️ ' + esc(k.locatie) + '</span>' : '') + (k.eenheid ? '<span>📏 ' + esc(k.eenheid) + '</span>' : '') + '</div>' +
+      ((k.po || []).length ? '<div class="akr">🚚 Onderweg: ' + k.po.map(p => '<b>' + esc(String(p.open).replace('.', ',')) + '</b> (#' + esc(p.nummer) + (p.verwacht ? ', ' + esc(dt(p.verwacht)) : '') + ')').join(' · ') + '</div>' : '') +
+      ((k.uit || []).length ? '<div class="akr">🧾 Laatst mee: ' + k.uit.slice(0, 3).map(u => esc(String(u.aantal).replace('.', ',')) + '× ' + esc(String(u.wie || '').split(' ')[0]) + ' ' + esc(dt(u.op))).join(' · ') + '</div>' : '') +
+      '<button type="button" class="akx" aria-label="Sluiten">✕</button>';
+    el.hidden = false;
+  } catch (e) { el.hidden = true; }
+}
 $('scan').addEventListener('click', async () => {
   const c = await window.wiseScan(); if (!c) return;
+  scanKaart = true;
   if (window.wiseLaatsteScanWise) { scanCode = ''; $('q').value = c; $('gel').textContent = '🏷️ WISE-etiket ' + c; zoek(c); return; }
   scanCode = c; $('q').value = c; lastFoto = null; $('gel').textContent = '▥ Barcode ' + c + ' – staat het artikel er niet bij? Zoek het op naam en kies het, dan onthoudt WISE deze barcode.';
   zoek(c);
@@ -398,6 +420,6 @@ $('foto').addEventListener('change', async () => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
 })();
 </script>
-<script src="nav.js?v=20261206e"></script>
+<script src="nav.js?v=20261206g"></script>
 </body>
 </html>

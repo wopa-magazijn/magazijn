@@ -98,13 +98,15 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261206e"></script>
+<script src="auth.js?v=20261206g"></script>
 </head>
 <body>
 <main>
 <h1>⚙️ Beheer</h1>
-<p class="sub">Alles wat je als beheerder instelt, in 4 vakken. Tik hieronder op een vak om er meteen naartoe te springen.</p>
+<p class="sub">Alles wat je als beheerder instelt, in 4 delen. Tik hieronder op een deel om er meteen naartoe te springen, of zoek wat je nodig hebt.</p>
 <nav class="spring" aria-label="Spring naar"><a href="#v-mensen">👥 Mensen</a><a href="#v-magazijn">📦 Magazijn</a><a href="#v-toestellen">📺 Toestellen</a><a href="#v-systeem">🧹 Systeem</a></nav>
+<input class="zoek" id="bzoek" type="search" placeholder="🔎 Zoek in Beheer (bv. printer, 2FA, radio, rechten)" autocomplete="off" aria-label="Zoek in Beheer">
+<p class="sub" id="bzoekn" hidden></p>
 <div class="fout" id="fout"></div>
 <details class="groep" id="klaargroep" open><summary>🧭 Klaar voor 4/1 – wat moet er nog?<span class="n" id="klaarn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="klaar"><p class="sub">Laden…</p></div></details>
 <h2 class="vak" id="v-mensen">👥 Mensen</h2>
@@ -612,6 +614,8 @@ async function laadKlaar() {
     const r = await WISE.rpc('swift_klaar_overzicht'); if (!r || !r.ok) throw new Error('geen recht');
     const it = r.items || [], open = it.filter(x => !x.ok && !x.optioneel && !x.info).length;
     $('klaarn').textContent = open; $('klaarn').style.visibility = open ? 'visible' : 'hidden';
+    // 6/12: alles in orde, of de livegang is voorbij? Dan dicht en onderaan, zodat Beheer rustig blijft
+    if (!open || new Date() >= new Date('2027-01-04T00:00:00+01:00')) { const kg = $('klaargroep'); kg.open = false; const sys = document.getElementById('v-systeem'); if (sys && kg.parentNode) sys.parentNode.appendChild(kg); kg.querySelector('summary').firstChild.textContent = open ? '🧭 Klaar voor 4/1 (voorbij) ' : '🧭 Klaar voor 4/1 – alles in orde ✓ '; }
     $('klaar').innerHTML = '<p class="sub" style="margin:0 0 6px">' + (open ? '<b>' + open + '</b> verplichte punten open.' : '✅ Alle verplichte punten zijn in orde.') + ' Grijs = mag, hoeft niet. Tik op <b>Ga naar</b> om meteen naar de juiste plaats te gaan.</p>' +
       Object.keys(FASE).map(f => { const l = it.filter(x => x.fase === f); if (!l.length) return '';
         return '<p class="sub" style="margin:10px 0 2px"><b>' + FASE[f] + '</b></p>' + l.map(x => '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--lijn,#e4e7ec)' + (x.optioneel && !x.ok ? ';opacity:.7' : '') + '"><span style="font-size:20px">' + (x.info ? 'ℹ️' : x.ok ? '✅' : x.optioneel ? '◻️' : '⬜') + '</span><span style="flex:1"><b>' + esc(x.titel) + '</b><br><small>' + esc(x.tekst || '') + '</small></span>' +
@@ -629,6 +633,23 @@ $('klaar').addEventListener('click', e => {
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 laadKlaar();
+// 6/12: 🔎 zoeken in Beheer – toont alleen de blokken die passen en klapt ze open (titel én inhoud)
+(function () {
+  const q = $('bzoek'), info = $('bzoekn'); if (!q) return;
+  const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const SYN = { printer: 'bonprinter afdrukken', '2fa': 'tweestap', radio: 'radio geluid', tv: 'tv toestellen scherm', rechten: 'rechten groep', nieuw: 'nieuwe persoon uitnodigen', profiel: 'techniekerprofiel' };
+  let was = null;
+  q.addEventListener('input', () => {
+    const t = norm(q.value.trim()), groepen = [...document.querySelectorAll('main details.groep')], koppen = [...document.querySelectorAll('main h2.vak, main nav.spring')];
+    if (!was) was = new Map(groepen.map(d => [d, d.open]));
+    if (t.length < 2) { groepen.forEach(d => { d.hidden = false; d.open = was.get(d); }); koppen.forEach(k => k.hidden = false); info.hidden = true; was = null; return; }
+    const woorden = (t + ' ' + (SYN[t] || '')).split(/\s+/).filter(w => w.length >= 2);
+    let n = 0;
+    groepen.forEach(d => { const tekst = norm(d.textContent); const ja = woorden.some(w => tekst.includes(w)); d.hidden = !ja; if (ja) { d.open = true; n++; } });
+    koppen.forEach(k => k.hidden = true);
+    info.hidden = false; info.textContent = n ? n + ' blok(ken) gevonden. Wis het zoekvak om alles terug te zien.' : 'Niets gevonden voor "' + q.value.trim() + '".';
+  });
+})();
 // 4/12 laat: 🩺 systeemstatus (de databank kijkt elke 5 minuten zelf na: app, Exact-sync, back-up, hersteltest, push; 0 n8n)
 async function laadSys() {
   const el = document.getElementById('sys'); if (!el) return;
@@ -920,7 +941,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261206e"></script>
+<script src="nav.js?v=20261206g"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {

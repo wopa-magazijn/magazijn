@@ -94,8 +94,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261206e"></script>
-<script src="bon.js?v=20261206e"></script>
+<script src="auth.js?v=20261206g"></script>
+<script src="bon.js?v=20261206g"></script>
 </head>
 <body>
 <main>
@@ -305,6 +305,7 @@ const KEUZE_AK = [['stuk', 'Per stuk'], ['doos', 'Doos/zak van'], ['meter', 'Per
 function akKeuze(r) { const info = AKI[r.exact_id]; if (!info || !window.wiseAankoop) return null; return r.lk || AK.gok(info, r.leverancier, r.bonEenheid, r.pdf_prijs); }
 function akAdvies(r) { const k = akKeuze(r); return k ? AK.advies(AKI[r.exact_id], k, r.leverancier, r.pdf_prijs) : null; }
 function aankoopBlok(r, i) {
+  if (!window.wiseAankoop && !aankoopBlok.w) { aankoopBlok.w = 1; addEventListener('load', () => teken(), { once: true }); }
   if (modus === 'verzoek' || !r.gevonden || !r.exact_id || !window.wiseAankoop || !AKI[r.exact_id]) return '';
   const k = akKeuze(r), a = AK.advies(AKI[r.exact_id], k, r.leverancier, r.pdf_prijs), f = a.factor, g = AK.g;
   // overzichtelijk: gewone artikels (per stuk, niets vreemds) krijgen maar één regeltje
@@ -663,6 +664,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261206e"></script>
+<script src="nav.js?v=20261206g"></script>
 </body>
 </html>
