@@ -53,7 +53,7 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;backgrou
 .leeg{color:var(--mute);font-size:15px}
 a{color:inherit}
 .nieuwrij{display:flex;flex-wrap:wrap;gap:8px;width:100%}.nieuwrij .btn{flex:1 1 260px}.of{width:100%;font-size:13px;color:var(--mute)}</style>
-<script src="auth.js?v=20261206j"></script>
+<script src="auth.js?v=20261206k"></script>
 </head>
 <body>
 <main>
@@ -120,7 +120,7 @@ function teken() {
   const hoofden = d.alle.filter(c => !c.pad.includes('›')).map(c => '<option value="' + c.id + '">Onder ' + esc(c.pad) + '</option>').join('');
   $('cats').innerHTML = d.categorie.length ? d.categorie.map((g, gi) => {
     const nieuw = g.categorie_id == null;
-    const items = g.items.map(i => '<label class="item"><input type="checkbox" data-id="' + i.id + '"' + ((nieuw ? !!g.nieuw : i.zekerheid !== 'laag') ? ' checked' : '') + '' + wt(i.exact_id) + '<span><span class="o">' + esc(i.omschrijving) + '</span>' + (i.zekerheid !== 'hoog' ? '<span class="z ' + esc(i.zekerheid) + '">' + esc(i.zekerheid) + '</span>' : '') + '<br><span class="c">' + esc(i.code) + ' · Exact: ' + esc(i.groep || '-') + (i.nieuw ? ' · voorstel: ' + esc(i.nieuw) : '') + '</span></span></label>').join('');
+    const items = g.items.map(i => '<label class="item"><input type="checkbox" data-id="' + i.id + '"' + ((nieuw ? !!g.nieuw : i.zekerheid !== 'laag') ? ' checked' : '') + '>' + wt(i.exact_id) + '<span><span class="o">' + esc(i.omschrijving) + '</span>' + (i.zekerheid !== 'hoog' ? '<span class="z ' + esc(i.zekerheid) + '">' + esc(i.zekerheid) + '</span>' : '') + '<br><span class="c">' + esc(i.code) + ' · Exact: ' + esc(i.groep || '-') + (i.nieuw ? ' · voorstel: ' + esc(i.nieuw) : '') + '</span></span></label>').join('');
     const knoppen = d.mag ? (nieuw
       ? (g.nieuw ? '<div class="nieuwrij"><select data-g="' + gi + '" class="ouder" aria-label="Waar komt de nieuwe categorie"><option value="">Als hoofdcategorie</option>' + hoofden + '</select><button class="btn acc" data-a="nieuw" data-g="' + gi + '">✚ Maak “' + esc(g.nieuw) + '” en zet aangevinkte erin (<span class="tel">0</span>)</button></div><span class="of">of kies een bestaande:</span>' : '') + '<select data-g="' + gi + '" class="naar"><option value="">Kies bestaande categorie…</option>' + opts + '</select><button class="btn ghost" data-a="anders" data-g="' + gi + '">Daarin zetten</button><button class="btn ghost" data-a="afwijzen" data-g="' + gi + '">Afwijzen</button>'
       : '<button class="btn acc" data-a="goedkeuren" data-g="' + gi + '">Goedkeuren (<span class="tel">0</span>)</button><button class="btn ghost" data-a="afwijzen" data-g="' + gi + '">Afwijzen</button><select data-g="' + gi + '" class="naar"><option value="">Andere categorie…</option>' + opts + '</select>')
@@ -185,7 +185,7 @@ async function laadInhoud() {
     const knoppen = inhoud.mag ? '<div class="bar"><select id="naar"><option value="">Verplaats aangevinkte naar…</option>' + opts + '</select><button class="btn acc" id="verpl">Verplaatsen (<span id="tel2">0</span>)</button><button class="btn ghost" id="weg">Uit deze categorie halen</button><button class="btn ghost" id="alles2">Alles aan/uit</button></div>' : '';
     const hoofden = data.alle.filter(c => !c.pad.includes('›') && String(c.id) !== cid).map(c => '<option value="' + c.id + '">' + esc(c.pad) + '</option>').join('');
     const beheer = inhoud.mag ? '<div class="bar" style="position:static"><button class="btn ghost" id="cHernoem">Hernoemen</button>' + (!inhoud.hoofd ? '<select id="cOuder"><option value="">Onder andere hoofdcategorie…</option>' + hoofden + '</select>' : '') + '<button class="btn ghost" id="cWeg" style="color:#c92a2a">Categorie verwijderen</button></div>' : '';
-    $('inhoud').innerHTML = '<div class="groep" style="margin-top:10px"><div style="padding:12px 14px;font-weight:700">' + inhoud.items.length + ' artikels in deze categorie' + (inhoud.subs > 0 ? ' · ' + inhoud.subs + ' subcategorieën' : '') + '</div>' + beheer + knoppen + inhoud.items.map(i => '<label class="item"><input type="checkbox" data-x="' + esc(i.exact_id) + '"' + wt(i.exact_id) + '<span><span class="o">' + esc(i.omschrijving) + '</span><br><span class="c">' + esc(i.code) + ' · Exact: ' + esc(i.groep || '-') + '</span></span></label>').join('') + '</div>';
+    $('inhoud').innerHTML = '<div class="groep" style="margin-top:10px"><div style="padding:12px 14px;font-weight:700">' + inhoud.items.length + ' artikels in deze categorie' + (inhoud.subs > 0 ? ' · ' + inhoud.subs + ' subcategorieën' : '') + '</div>' + beheer + knoppen + inhoud.items.map(i => '<label class="item"><input type="checkbox" data-x="' + esc(i.exact_id) + '">' + wt(i.exact_id) + '<span><span class="o">' + esc(i.omschrijving) + '</span><br><span class="c">' + esc(i.code) + ' · Exact: ' + esc(i.groep || '-') + '</span></span></label>').join('') + '</div>';
   } catch (e) { $('inhoud').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 $('bekijk').addEventListener('change', laadInhoud);
@@ -376,7 +376,7 @@ async function laad() {
 }
 laad();
 </script>
-<script src="nav.js?v=20261206j"></script>
+<script src="nav.js?v=20261206k"></script>
 <script>
 // 6/12: zoekwoorden leren (0 n8n)
 (function () {
