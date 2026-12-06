@@ -1563,10 +1563,56 @@ window.wiseWachter = (function () {
       const l = (regels || []).filter(r => r && r.exact_id);
       if (!l.length) return true;
       await Promise.race([laad(l.map(r => r.exact_id)), new Promise(ok => setTimeout(ok, 2500))]);
+      // 6/12: uitboeken kan alleen in de eenheid van Exact. Telt Exact per rol of doos (ingesteld), dan geen halve rollen/dozen.
+      if (modus !== 'telling') { const half = l.filter(r => { const e = EH[r.exact_id], a = Number(r.aantal); return e && e.bron === 'ingesteld' && (e.soort === 'pak' || e.soort === 'stuk') && a > 0 && !Number.isInteger(a); });
+        if (half.length) { alert('📏 Dit kan niet in Exact:\n\n• ' + half.slice(0, 6).map(r => String(r.omschrijving || r.code || '').slice(0, 50) + ': ' + g(r.aantal) + ' – Exact telt per ' + (EH[r.exact_id].soort === 'pak' ? (EH[r.exact_id].verpakking || 'rol') + ' van ' + g(EH[r.exact_id].per) + ' ' + (EH[r.exact_id].eenheid === 'm' ? 'm' : 'stuks') : 'stuk')).join('\n• ') + '\n\nGeef hele ' + (half.some(r => EH[r.exact_id].soort === 'pak') ? 'rollen/dozen' : 'stuks') + ' in.'); return false; } }
       const v = l.map(r => vlag(r, modus)).filter(Boolean);
       if (!v.length) return true;
       return confirm('🧠 Even nakijken:\n\n• ' + v.slice(0, 6).join('\n• ') + '\n\nOK = klopt zo, gewoon bewaren.\nAnnuleren = ik pas het aan.');
     } catch (e) { return true; }
   }
   return { controle, laad, vlag };
+})();
+
+// 6/12: 🛍️ Aankoophulp – hoe komt het binnen van de leverancier (per stuk, doos van x, per meter, rol van x m)
+// en hoe telt Exact het? Geeft de omrekening, een prijscontrole en een tip voor Exact. Exact zelf wordt nooit aangepast.
+window.wiseAankoop = (function () {
+  const g = n => { const v = Number(n); return !isFinite(v) ? '?' : Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100).replace('.', ','); };
+  const LEV = { stuk: k => [1, 'st'], doos: k => [Number(k.per), 'st'], meter: k => [1, 'm'], rol: k => [Number(k.per), 'm'] };
+  const levNaam = (k, n) => k.soort === 'stuk' ? (n === 1 ? 'stuk' : 'stuks') : k.soort === 'meter' ? (n === 1 ? 'meter' : 'm') : k.soort === 'doos' ? (n === 1 ? 'doos' : 'dozen') + ' van ' + g(k.per) : (n === 1 ? 'rol' : 'rollen') + ' van ' + g(k.per) + ' m';
+  const exNaam = e => !e ? '?' : e.soort === 'pak' ? (e.verpakking || (e.eenheid === 'm' ? 'rol' : 'doos')) + ' van ' + g(e.per) + ' ' + (e.eenheid === 'm' ? 'm' : 'st') : (e.soort === 'knip' || e.soort === 'heel') ? 'meter' : 'stuk';
+  const exBasis = e => e.soort === 'pak' ? [Number(e.per), e.eenheid === 'm' ? 'm' : 'st'] : (e.soort === 'knip' || e.soort === 'heel') ? [1, 'm'] : [1, 'st'];
+  // een goede eerste gok: onthouden > eenheid op de bon (M) > prijs gelijk aan de Exact-prijs per verpakking > per stuk
+  function gok(info, leverancier, bonEenheid, bonPrijs) {
+    const o = info && (info.lev || []).find(l => l.leverancier === leverancier);
+    if (o) return { soort: o.soort, per: o.per, bron: 'onthouden' };
+    const ex = info && info.exact, kp = info && Number(info.kp), p = Number(bonPrijs);
+    if (ex && ex.soort === 'pak' && p > 0 && kp > 0 && Math.abs(p / kp - 1) < 0.25) return { soort: ex.eenheid === 'm' ? 'rol' : 'doos', per: ex.per, bron: 'gok' };
+    if (/^\s*(m|mt|mtr|meter|lm)\b/i.test(String(bonEenheid || ''))) return { soort: 'meter', bron: 'gok' };
+    if (ex && (ex.soort === 'knip' || ex.soort === 'heel') && !bonEenheid) return { soort: 'meter', bron: 'gok' };
+    return { soort: 'stuk', bron: 'gok' };
+  }
+  // k = keuze leverancier; geeft { status: ok|omrekenen|onbekend|tegen, factor, tekst, tip, prijs }
+  function advies(info, k, leverancier, bonPrijs) {
+    if (!k || !LEV[k.soort] || ((k.soort === 'doos' || k.soort === 'rol') && !(Number(k.per) > 1))) return { status: 'kies', tekst: 'Kies hoe het binnenkomt.' };
+    const ex = info && info.exact, L = LEV[k.soort](k), wie = leverancier || 'de leverancier';
+    if (!ex) return { status: 'onbekend', tekst: 'WISE weet nog niet hoe Exact dit artikel telt (stuk, doos, meter of rol). Stel het in bij 📏 Eenheden, dan rekent WISE het om.', factor: null };
+    const E = exBasis(ex);
+    if (L[1] !== E[1]) return { status: 'tegen', tekst: wie + ' levert in ' + (L[1] === 'm' ? 'meter' : 'stuks') + ', maar Exact telt dit artikel in ' + (E[1] === 'm' ? 'meter' : 'stuks') + ' (' + exNaam(ex) + '). Is het wel hetzelfde artikel? Kijk het na.', factor: null };
+    const f = L[0] / E[0], voorstel = ex.bron === 'voorstel' ? ' (de Exact-eenheid is nog een voorstel: bevestig ze in 📏 Eenheden)' : '';
+    const xl = ((info && info.exact_lev) || []).find(x => x.leverancier === leverancier);
+    const geenFactor = !xl || !(Number(xl.factor) > 0 && Number(xl.factor) !== 1) && /^(pc|st|stuk|stuks|pce)?$/i.test(String(xl.eenheid || '').trim());
+    let prijs = '';
+    const kp = info && Number(info.kp), p = Number(bonPrijs);
+    if (p > 0 && kp > 0) { const verwacht = p / f; if (kp / verwacht > 1.6 || verwacht / kp > 1.6) prijs = 'Prijs op de bon € ' + g(p) + ' per ' + levNaam(k, 1) + ' → € ' + g(verwacht) + ' per ' + exNaam(ex) + ', maar in Exact € ' + g(kp) + '. Klopt de eenheid wel?'; }
+    if (f === 1) return { status: 'ok', factor: 1, tekst: '✓ Zelfde als Exact: 1 ' + levNaam(k, 1) + ' bij ' + wie + ' = 1 in Exact (' + exNaam(ex) + ').' + voorstel, prijs };
+    const tekst = f > 1 ? '1 ' + levNaam(k, 1) + ' bij ' + wie + ' = ' + g(f) + ' in Exact (Exact telt per ' + exNaam(ex) + ').'
+                        : wie + ' levert per ' + levNaam(k, 1) + ', Exact telt per ' + exNaam(ex) + ': ' + g(1 / f) + ' ' + levNaam(k, 2) + ' = 1 in Exact. Bestel in veelvouden van ' + g(1 / f) + '.';
+    const tip = geenFactor ? 'Tip voor Exact: zet bij ' + wie + ' (artikel → leveranciers) de aankoopeenheid op "' + (k.soort === 'meter' ? 'meter' : k.soort === 'stuk' ? 'stuk' : k.soort) + '" met de omrekening "' + (f > 1 ? '1 ' + levNaam(k, 1) + ' = ' + g(f) + ' × ' + exNaam(ex) : g(1 / f) + ' ' + levNaam(k, 2) + ' = 1 ' + exNaam(ex)) + '". Dan rekent Exact zelf om bij inkoop en ontvangst. Twijfel je over de richting van de factor, kijk het na met je Exact-partner.' : '';
+    return { status: 'omrekenen', factor: f, tekst: tekst + voorstel, tip, prijs };
+  }
+  // aantal bij de leverancier ↔ aantal in Exact
+  const naarExact = (n, f) => Math.round(Number(n) * f * 1000) / 1000;
+  const naarLev = (n, f) => Math.round(Number(n) / f * 1000) / 1000;
+  return { gok, advies, naarExact, naarLev, levNaam, exNaam, g };
 })();

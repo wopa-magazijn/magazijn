@@ -40,6 +40,13 @@ h2{font-size:20px;margin:22px 0 8px;display:flex;justify-content:space-between;a
 .inv{font-size:13px;color:var(--mute)}
 .warn{font-weight:700;color:var(--roodink)}.tw{font-size:13px;font-weight:700;color:var(--geelink)}
 .r select{margin-top:6px;padding:8px;font-size:15px}
+.ak{margin:8px 0 4px;padding:8px 10px;border-radius:12px;background:light-dark(#f2f4fb,#1b2133);border:1px solid light-dark(#d9def0,#2c3552);font-size:14px}
+.ak-omrekenen{border-color:light-dark(#f2c46d,#7a5a1a);background:light-dark(#fffaeb,#2b2414)}.ak-tegen,.ak-onbekend{border-color:light-dark(#f2b8b5,#7a2e2a);background:light-dark(#fef3f2,#2e1a19)}
+.akv{font-weight:700;margin-bottom:4px}.akon{color:#079455;font-weight:800;font-size:12.5px}.akk{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}
+.akk button{min-height:38px;border:1px solid var(--line, #d0d5dd);border-radius:10px;background:light-dark(#fff,#12151b);color:inherit;font:inherit;font-size:13.5px;font-weight:700;padding:2px 9px;cursor:pointer}
+.akk button.on{border-color:#2a347c;background:#2a347c;color:#fff}.akper{display:inline-flex;align-items:center;gap:4px;font-weight:700}.akper input{width:64px;min-height:38px;border-radius:10px;border:2px solid #2a347c;font:inherit;font-size:15px;padding:0 6px;background:light-dark(#fff,#12151b);color:inherit}
+.akmini{font-size:13px;margin:6px 0 2px;opacity:.85}.akmini button{border:0;background:none;color:#2a347c;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;min-height:32px}
+.akt{margin:4px 0}.aktip{margin:6px 0 2px;font-size:13px;opacity:.85}.akneem,.akok{min-height:36px;border:0;border-radius:10px;background:#2a347c;color:#fff;font:inherit;font-size:13.5px;font-weight:800;padding:0 10px;cursor:pointer;margin-top:4px}.akok{background:#079455}
 .levs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.nieuwlev{width:100%;font-size:13px;color:var(--geelink,#6b4c00);background:var(--geelbg,#fff4d6);border-radius:8px;padding:4px 8px}.levs small{color:var(--mute)}
 .levs button{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:5px 9px;font-size:13px;cursor:pointer;text-align:left;line-height:1.3}
 .levs button.aan{border:2px solid var(--blauw);background:var(--blauwbg);color:var(--blauwink);font-weight:700}
@@ -87,8 +94,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261206d"></script>
-<script src="bon.js?v=20261206d"></script>
+<script src="auth.js?v=20261206e"></script>
+<script src="bon.js?v=20261206e"></script>
 </head>
 <body>
 <main>
@@ -288,8 +295,42 @@ function ehInk(r) {
 async function laadEhi() {
   const ids = [...new Set(bon.regels.filter(r => r.gevonden && r.exact_id && !EHI_G.has(r.exact_id)).map(r => r.exact_id))]; if (!ids.length) return;
   ids.forEach(id => EHI_G.add(id));
+  // 6/12: aankoophulp – hoe Exact het telt + hoe het binnenkomt per leverancier (onthouden)
+  try { const d = await WISE.rpc('swift_aankoop_eenheid_lees', { p_ids: ids }) || {}; Object.assign(AKI, d); Object.keys(d).forEach(id => { if (d[id] && d[id].exact) EHI[id] = d[id].exact; }); teken(); return; } catch (e) {}
   try { Object.assign(EHI, await WISE.rpc('swift_eenheid_lees', { p_ids: ids }) || {}); teken(); } catch (e) {}
 }
+// ---------- 6/12: 🛍️ aankoophulp ----------
+const AKI = {}, AK = new Proxy({}, { get: (t, k) => window.wiseAankoop && window.wiseAankoop[k] });   // nav.js laadt na deze pagina
+const KEUZE_AK = [['stuk', 'Per stuk'], ['doos', 'Doos/zak van'], ['meter', 'Per meter (afgesneden)'], ['rol', 'Rol van']];
+function akKeuze(r) { const info = AKI[r.exact_id]; if (!info || !window.wiseAankoop) return null; return r.lk || AK.gok(info, r.leverancier, r.bonEenheid, r.pdf_prijs); }
+function akAdvies(r) { const k = akKeuze(r); return k ? AK.advies(AKI[r.exact_id], k, r.leverancier, r.pdf_prijs) : null; }
+function aankoopBlok(r, i) {
+  if (modus === 'verzoek' || !r.gevonden || !r.exact_id || !window.wiseAankoop || !AKI[r.exact_id]) return '';
+  const k = akKeuze(r), a = AK.advies(AKI[r.exact_id], k, r.leverancier, r.pdf_prijs), f = a.factor, g = AK.g;
+  // overzichtelijk: gewone artikels (per stuk, niets vreemds) krijgen maar één regeltje
+  if (!r.akOpen && !a.prijs && (a.status === 'ok' || (a.status === 'onbekend' && k.soort === 'stuk' && k.bron === 'gok')))
+    return '<div class="akmini">🛍️ Komt binnen ' + esc(k.soort === 'stuk' ? 'per stuk' : k.soort === 'meter' ? 'per meter' : AK.levNaam(k, 1)) + (a.status === 'ok' ? ' · zelfde als Exact ✓' : '') + ' <button type="button" data-akopen="' + i + '">wijzig</button></div>';
+  let h = '<div class="ak ak-' + a.status + '"><div class="akv">🛍️ Hoe komt dit binnen van <b>' + esc(r.leverancier || 'de leverancier') + '</b>?' + (k.bron === 'onthouden' ? ' <span class="akon">✓ onthouden</span>' : '') + '</div><div class="akk">' +
+    KEUZE_AK.map(([s, t]) => '<button type="button" data-aks="' + s + '" data-i="' + i + '" class="' + (k.soort === s ? 'on' : '') + '">' + t + (s === 'doos' || s === 'rol' ? (k.soort === s ? '' : ' x' + (s === 'rol' ? ' m' : '')) : '') + '</button>' +
+      ((s === 'doos' || s === 'rol') && k.soort === s ? '<span class="akper"><input data-akper="' + i + '" inputmode="numeric" value="' + esc(k.per ? g(k.per) : '') + '" placeholder="?" aria-label="Hoeveel"> ' + (s === 'rol' ? 'm' : 'stuks') + '</span>' : '')).join('') + '</div>' +
+    '<div class="akt">' + esc(a.tekst) + '</div>';
+  if (f && f !== 1) {
+    const ex = Number(r.aantal), lv = AK.naarLev(ex, f);
+    if (r.bonAantal != null) { const doel = AK.naarExact(r.bonAantal, f);
+      h += '<div class="akt">📄 Op de bestelbon: <b>' + esc(g(r.bonAantal) + ' ' + AK.levNaam(k, Number(r.bonAantal))) + '</b> = <b>' + esc(g(doel)) + '</b> in Exact' + (Math.abs(doel - ex) > 1e-9 ? ' <button type="button" class="akneem" data-akneem="' + i + '">↻ Neem ' + esc(g(doel)) + ' over</button>' : ' ✓') + '</div>';
+      if (!Number.isInteger(doel)) h += '<div class="warn">⚠️ ' + esc(g(doel)) + ' in Exact is geen heel getal: bestel in veelvouden van ' + esc(g(1 / f)) + ' ' + esc(AK.levNaam(k, 2)) + '.</div>';
+    } else {
+      h += '<div class="akt">➡️ Bestel bij ' + esc(r.leverancier || 'de leverancier') + ': <b>' + esc(g(lv) + ' ' + AK.levNaam(k, lv)) + '</b> (= ' + esc(g(ex)) + ' in Exact)</div>';
+      if (!Number.isInteger(lv)) h += '<div class="warn">⚠️ ' + esc(g(lv)) + ' ' + esc(AK.levNaam(k, 2)) + ' gaat niet: pas het aantal aan.</div>';
+    }
+  }
+  if (a.prijs) h += '<div class="warn">💶 ' + esc(a.prijs) + '</div>';
+  if (a.tip) h += '<div class="aktip">💡 ' + esc(a.tip) + '</div>';
+  if (k.bron !== 'onthouden' && a.status !== 'kies') h += r.leverancier ? '<button type="button" class="akok" data-akok="' + i + '">✓ Klopt – onthouden voor ' + esc(r.leverancier) + '</button>' : '<div class="akt" style="opacity:.7">Kies eerst de leverancier, dan onthoudt WISE dit.</div>';
+  return h + '</div>';
+}
+// wat er bij de leverancier besteld wordt (op de bon en de afdruk)
+function levTekst(r) { const a = akAdvies(r), k = akKeuze(r); if (!a || !a.factor || a.factor === 1) return ''; const lv = AK.naarLev(Number(r.aantal), a.factor); return 'bestel: ' + AK.g(lv) + ' ' + AK.levNaam(k, lv); }
 function teken() {
   setTimeout(laadEhi, 0);
   $("bonknop").style.display = bon.regels.length ? "" : "none";
@@ -300,7 +341,7 @@ function teken() {
         return '<tr><td class="a">' + esc(getal(r.aantal)) + '</td><td>' + (r.gevonden ? '<b>' + esc(r.code) + '</b> ' + esc(r.omschrijving) + (x.code && x.code !== r.code ? '<div class="cd">lev.code ' + esc(x.code) + '</div>' : '') + (ehInk(r) ? '<div class="cd">' + ehInk(r) + '</div>' : '') + (nieuweLev(r) ? '<div class="warn">⚠️ nog nooit bij deze leverancier gekocht</div>' : '') : '<span class="warn">⚠️ niet gevonden in Exact:</span> "' + esc(r.invoer) + '"') + (r.eenheid ? '<div class="cd">' + esc(r.eenheid) + '</div>' : '') + '</td><td class="p">' + (x.laatste_prijs != null ? euro(x.laatste_prijs) : x.exact_prijs != null ? euro(x.exact_prijs) : '') + '</td></tr>'; }).join('') + '</table></div>').join(''); return; }
   $('bon').innerHTML = bon.regels.map((r, i) => '<div class="r ' + (!r.gevonden ? 'niet' : r.twijfel && !r.nagekeken ? 'twijfel' : '') + '"><div class="t">' +
     '<div class="stap"><button type="button" data-min="' + i + '" aria-label="Eén minder">−</button><input class="aantal" inputmode="decimal" data-a="' + i + '" value="' + esc(getal(r.aantal)) + '" aria-label="Aantal"><button type="button" data-plus="' + i + '" aria-label="Eén meer">+</button></div><div>' +
-    (r.gevonden ? '<div class="nm">' + esc(r.omschrijving) + '</div><div class="cd">Exact-code <b>' + esc(r.code) + '</b></div>' + (ehInk(r) ? '<div class="cd" style="color:#2a347c">' + ehInk(r) + '</div>' : '') +
+    (r.gevonden ? '<div class="nm">' + esc(r.omschrijving) + '</div><div class="cd">Exact-code <b>' + esc(r.code) + '</b></div>' + (aankoopBlok(r, i) || (ehInk(r) ? '<div class="cd" style="color:#2a347c">' + ehInk(r) + '</div>' : '')) +
         (r.twijfel && r.keuzes && r.keuzes.length > 1 ? '<div class="tw">' + (r.nagekeken ? '✓ nagekeken' : '⚠️ Meerdere artikels passen – kies het juiste') + '</div><select data-k="' + i + '">' + r.keuzes.map((k, j) => '<option value="' + j + '"' + (k.exact_id === r.exact_id ? ' selected' : '') + '>' + esc(k.code + ' – ' + k.omschrijving) + '</option>').join('') + '<option value="-1">❌ Geen van deze (niet gevonden)</option></select>' : '')
       : '<div class="warn">⚠️ Niet gevonden in Exact</div><div class="nm">"' + esc(r.invoer) + '"</div><div class="cd">Komt zo op de bon. Nieuw artikel? Maak het eerst aan in Exact.</div>') +
     '<div class="inv">ingegeven: "' + esc(r.invoer) + '"' + (r.aantal_gok ? ' · aantal niet gezegd, 1 genomen' : '') + (r.eenheid ? ' · ' + esc(r.eenheid) : '') + '</div>' +
@@ -337,7 +378,19 @@ $('bon').addEventListener('click', e => {
   }
   if (b.dataset.w != null) { bon.regels.splice(+b.dataset.w, 1); bewaar(); teken(); return; }
   if (b.dataset.lev != null) { bon.regels[+b.dataset.lev].leverancier = b.dataset.naam; bewaar(); teken(); }
+  if (b.dataset.aks != null) { const r = bon.regels[+b.dataset.i], oud = akKeuze(r) || {}; r.akOpen = true; r.lk = { soort: b.dataset.aks, per: (b.dataset.aks === 'doos' || b.dataset.aks === 'rol') ? (oud.soort === b.dataset.aks ? oud.per : (AKI[r.exact_id] && AKI[r.exact_id].exact && AKI[r.exact_id].exact.per) || null) : null, bron: 'gekozen' }; bewaar(); teken();
+    if ((r.lk.soort === 'doos' || r.lk.soort === 'rol') && !r.lk.per) setTimeout(() => { const f = document.querySelector('[data-akper="' + b.dataset.i + '"]'); if (f) f.focus(); }, 50); return; }
+  if (b.dataset.akopen != null) { bon.regels[+b.dataset.akopen].akOpen = true; teken(); return; }
+  if (b.dataset.akneem != null) { const r = bon.regels[+b.dataset.akneem], a = akAdvies(r); if (a && a.factor) { r.aantal = AK.naarExact(r.bonAantal, a.factor); r.omgezet = true; r.aantal_gok = false; bewaar(); teken(); toast('✓ ' + AK.g(r.aantal) + ' in Exact.'); } return; }
+  if (b.dataset.akok != null) { const r = bon.regels[+b.dataset.akok], k = akKeuze(r); if (!k) return; b.disabled = true;
+    WISE.rpc('swift_aankoop_eenheid_zet', { p_exact_id: r.exact_id, p_leverancier: r.leverancier, p_soort: k.soort, p_per: k.per ? Number(k.per) : null }).then(d => {
+      if (d && d.ok === false) throw new Error(d.fout || 'niet gelukt');
+      const info = AKI[r.exact_id]; info.lev = (info.lev || []).filter(l => l.leverancier !== r.leverancier).concat([{ leverancier: r.leverancier, soort: k.soort, per: k.per }]);
+      bon.regels.forEach(x => { if (x.exact_id === r.exact_id && x.leverancier === r.leverancier) delete x.lk; }); bewaar(); teken(); toast('✓ Onthouden: zo komt het binnen van ' + r.leverancier + '.');
+    }).catch(er => { b.disabled = false; toast('Onthouden lukte niet: ' + er.message); }); return; }
 });
+$('bon').addEventListener('change', e => { const t = e.target; if (t.dataset.akper == null) return; const r = bon.regels[+t.dataset.akper], k = akKeuze(r); const v = Number(String(t.value).replace(',', '.'));
+  r.lk = Object.assign({}, k, { per: v > 1 ? v : null, bron: 'gekozen' }); bewaar(); teken(); });
 $('t-art').addEventListener('click', () => { zicht = 'art'; $('t-art').classList.add('aan'); $('t-lev').classList.remove('aan'); teken(); });
 $('t-lev').addEventListener('click', () => { zicht = 'lev'; $('t-lev').classList.add('aan'); $('t-art').classList.remove('aan'); teken(); });
 
@@ -438,7 +491,7 @@ $('bbonf').addEventListener('change', async () => {
     let nv = 0, gk = 0;
     for (const x of L) {
       const info = 'bon: ' + (x.lev_code ? x.lev_code + ' · ' : '') + (x.eenheid ? x.eenheid + ' · ' : '') + (x.prijs != null ? euro(x.prijs) : '');
-      const r = { invoer: ((x.lev_code || '') + ' ' + (x.lev_omschrijving || '')).trim(), zoek: x.lev_omschrijving || x.lev_code || '?', aantal: Number(x.aantal) > 0 ? Number(x.aantal) : 1, eenheid: info, pdf_prijs: x.prijs, leverancier: res.leverancier_exact || null };
+      const r = { invoer: ((x.lev_code || '') + ' ' + (x.lev_omschrijving || '')).trim(), zoek: x.lev_omschrijving || x.lev_code || '?', aantal: Number(x.aantal) > 0 ? Number(x.aantal) : 1, eenheid: info, pdf_prijs: x.prijs, leverancier: res.leverancier_exact || null, bonAantal: Number(x.aantal) > 0 ? Number(x.aantal) : 1, bonEenheid: x.eenheid || '' };
       if (x.exact_id) { Object.assign(r, { gevonden: true, exact_id: x.exact_id, code: x.code, omschrijving: x.omschrijving, twijfel: false, nagekeken: true, keuzes: [] }); gk++; }
       else { $('st').textContent = 'Zoeken: ' + r.zoek; try { await zoekRegel(r); if (r.gevonden) { r.twijfel = true; r.nagekeken = false; } else nv++; } catch (e) { r.gevonden = false; nv++; } }
       voegToe(r);
@@ -448,7 +501,11 @@ $('bbonf').addEventListener('change', async () => {
     if (res.leverancier_exact) bon.regels.forEach(r => { if (r.pdf_prijs !== undefined && r.exact_id) { const l = (lev[r.exact_id] || []).find(y => y.leverancier === res.leverancier_exact); if (l) r.leverancier = l.leverancier; } });
     bon.regels.forEach(r => { if (r.pdf_prijs > 0 && r.exact_id && !r._pc) { r._pc = 1; const l = (lev[r.exact_id] || []).find(y => y.leverancier === r.leverancier) || {}; const v = Number(l.laatste_prijs != null ? l.laatste_prijs : l.exact_prijs);
       if (v > 0 && (r.pdf_prijs / v >= 3 || v / r.pdf_prijs >= 3)) r.eenheid += ' ⚠️ prijs wijkt af (vorige keer ' + euro(v) + ')'; } });
+    // 6/12: aankoophulp – eenheden laden; wat al onthouden is, meteen omzetten naar de Exact-eenheid
+    await laadEhi(); let om = 0;
+    bon.regels.forEach(r => { if (r.bonAantal == null || r.omgezet) return; const k = akKeuze(r), a = akAdvies(r); if (k && k.bron === 'onthouden' && a && a.factor && a.factor !== 1) { r.aantal = AK.naarExact(r.bonAantal, a.factor); r.omgezet = true; om++; } });
     bewaar(); teken();
+    if (om) toast('🛍️ ' + om + ' regel(s) omgezet naar de Exact-eenheid (zoals onthouden).');
     $('st').textContent = '📄 ' + L.length + ' regel(s) van de bestelbon: ' + gk + ' meteen herkend via de leverancierscode' + (L.length - gk - nv ? ' · ⚠️ ' + (L.length - gk - nv) + ' met twijfel: kies het juiste artikel' : '') + (nv ? ' · ❌ ' + nv + ' niet gevonden in Exact' : '') + '.';
     dubbelCheck(false);
   } catch (e) { $('st').innerHTML = '<span class="warn">📄 Niet gelukt: ' + esc(e.message) + '</span>'; toast('📄 ' + e.message); }
@@ -475,10 +532,13 @@ $('bewaar').addEventListener('click', async () => {
   if (open && !confirm(open + ' regel(s) met twijfel zijn nog niet nagekeken (oranje). Toch bewaren?')) return;
   if (window.wiseWachter && !(await window.wiseWachter.controle(bon.regels.filter(r => r.gevonden), modus === 'verzoek' ? 'uit' : 'in'))) return;   // 5/12: slimme wachter
   if (!(await dubbelCheck(true))) return;   // 5/12: dubbele inkoop
+  // 6/12: aankoophulp – regels van een bestelbon die nog niet omgezet zijn naar de Exact-eenheid
+  if (modus !== 'verzoek') { const no = bon.regels.filter(r => r.bonAantal != null && !r.omgezet && (a => a && a.factor && a.factor !== 1 && Math.abs(AK.naarExact(r.bonAantal, a.factor) - Number(r.aantal)) > 1e-9)(akAdvies(r)));
+    if (no.length && !confirm('🛍️ ' + no.length + ' regel(s) van de bestelbon staan nog in de eenheid van de leverancier, niet in die van Exact:\n\n• ' + no.slice(0, 5).map(r => r.code + ': ' + AK.g(r.bonAantal) + ' op de bon = ' + AK.g(AK.naarExact(r.bonAantal, akAdvies(r).factor)) + ' in Exact').join('\n• ') + '\n\nOK = toch zo bewaren. Annuleren = eerst "↻ Neem over" tikken.')) return; }
   if (modus === 'verzoek') { await stuurVerzoek(); return; }
   $('bewaar').disabled = true;
   try {
-    const d = await WISE.rpc('swift_inkoopbon_bewaar', { p_titel: $('titel').value, p_opmerking: null, p_regels: bon.regels.map(r => ({ invoer: r.invoer, exact_id: r.exact_id, code: r.code || null, omschrijving: r.omschrijving || null, aantal: Number(r.aantal), gevonden: !!r.gevonden, leverancier: r.leverancier || null, opmerking: r.eenheid || null })) });
+    const d = await WISE.rpc('swift_inkoopbon_bewaar', { p_titel: $('titel').value, p_opmerking: null, p_regels: bon.regels.map(r => ({ invoer: r.invoer, exact_id: r.exact_id, code: r.code || null, omschrijving: r.omschrijving || null, aantal: Number(r.aantal), gevonden: !!r.gevonden, leverancier: r.leverancier || null, opmerking: [r.eenheid, levTekst(r)].filter(Boolean).join(' · ') || null })) });
     if (!d.ok) { toast(d.reden === 'geen_recht' ? 'Je hebt geen recht Inkoopbon.' : 'Niet bewaard.'); return; }
     drukAf(bon, lev, d.nr, null, null);
     toast('Inkoopbon #' + d.nr + ' bewaard.');
@@ -603,6 +663,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261206d"></script>
+<script src="nav.js?v=20261206e"></script>
 </body>
 </html>
