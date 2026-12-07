@@ -170,6 +170,7 @@ ExecStart=/usr/bin/python3 /opt/wise/wise_bootscherm.py
 WantedBy=sysinit.target
 EOF
 systemctl daemon-reload; systemctl enable wise-bootscherm >/dev/null 2>&1 || true
+curl -fsSL "$BASIS/kastje/herstel.sh" -o /opt/wise/herstel.sh && bash /opt/wise/herstel.sh >/dev/null 2>&1 || true   # 7/12: Chromium-slotbestanden opkuisen bij elke opstart
 # stille opstart: geen kernelberichten, geen pinguïns, geen knipperende cursor
 STIL="quiet loglevel=0 vt.global_cursor_default=0 logo.nologo consoleblank=0"
 if [ -f /boot/dietpiEnv.txt ]; then

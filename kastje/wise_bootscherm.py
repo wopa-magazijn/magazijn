@@ -83,7 +83,13 @@ def stippen(achter, s, n=24):
 def speel_geluid():
     uur = time.localtime().tm_hour
     if os.path.exists(GELUID) and 6 <= uur < 22:          # 's nachts (bv. de herstart van 03:30) blijft het stil
-        try: subprocess.Popen(['aplay', '-q', GELUID], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # 7/12: rechtstreeks naar de HDMI-kaart (niet via dmix): vroeg in het opstarten is dmix soms nog niet klaar
+        dev = 'plughw:0,0'
+        try:
+            import re; t = open('/etc/asound.conf').read(); m = re.search(r'hw:(\d+),(\d+)', t)
+            if m: dev = 'plughw:%s,%s' % m.groups()
+        except OSError: pass
+        try: subprocess.Popen(['aplay', '-q', '-D', dev, GELUID], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError: pass
 
 def main():
