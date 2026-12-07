@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="nl" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fotoronde – WISE by WOPA</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -43,7 +44,7 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;backgrou
 .leeg{color:var(--mute);font-size:15px;margin-top:16px}
 a{color:inherit}
 </style>
-<script src="auth.js?v=20261207j"></script>
+<script src="auth.js?v=20261207k"></script>
 </head>
 <body>
 <main>
@@ -252,6 +253,6 @@ $('lijst').addEventListener('click', async e => {
 open().then(x => { db = x; teken(); verwerk(); }).catch(e => { $('lijst').textContent = 'Deze browser kan geen foto\'s bewaren: ' + e.message; });
 }
 </script>
-<script src="nav.js?v=20261207j"></script>
+<script src="nav.js?v=20261207k"></script>
 </body>
 </html>

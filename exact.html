@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="nl" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Exact verbeteren – WISE by WOPA</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -45,7 +46,7 @@ button,input{font:inherit;font-size:16px}
 .leeg{color:var(--mute);font-size:15px}
 .recht{background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600}
 </style>
-<script src="auth.js?v=20261207j"></script>
+<script src="auth.js?v=20261207k"></script>
 </head>
 <body>
 <main>
@@ -171,6 +172,6 @@ WISE.klaar().then(ik => { if (!(ik.mag_afboeken || ik.is_beheerder)) { $('recht'
     $('ehfout').textContent = '⚠️ ' + n + ' artikel' + (n > 1 ? 's' : '') + ' met een vermoedelijke eenheidsfout in de voorraad' + (w ? ' (± € ' + Math.round(w).toLocaleString('nl-BE') + ')' : '') + ' → nakijken'; $('ehfout').style.display = 'block'; }).catch(() => {});
 }).catch(e => toast(e.message));
 </script>
-<script src="nav.js?v=20261207j"></script>
+<script src="nav.js?v=20261207k"></script>
 </body>
 </html>

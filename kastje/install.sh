@@ -46,12 +46,14 @@ read -r -p "Tv op werkdagen om 06:00 aan en om 19:00 uit via HDMI-CEC? (ja/nee) 
 
 echo; echo "→ Naam en tijdzone…"
 hostnamectl set-hostname "$NAAM" 2>/dev/null || echo "$NAAM" > /etc/hostname
+# tijdzone Brussel (ook zonder systemd-timedated)
+ln -sf /usr/share/zoneinfo/Europe/Brussels /etc/localtime; echo Europe/Brussels > /etc/timezone
 timedatectl set-timezone Europe/Brussels 2>/dev/null || true
 
 echo "→ Systeem bijwerken en pakketten installeren (kan 10 minuten duren)…"
 apt-get update -qq
 DEBIAN_FRONTEND=noninteractive apt-get -y -qq upgrade >/dev/null
-DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ufw unattended-upgrades v4l-utils curl python3-pil python3-serial >/dev/null
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ufw unattended-upgrades v4l-utils curl python3-pil python3-serial fonts-noto-color-emoji fonts-noto-core >/dev/null   # emoji-lettertype: anders vierkantjes op de tv
 
 echo "→ Automatische beveiligingsupdates aan…"
 cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
@@ -81,7 +83,7 @@ fi
 # extra opties: geen foutmeldingen, geen vertalen-balk, geluid mag (bel bij een nieuwe bestelling)
 mkdir -p /etc/chromium.d
 cat > /etc/chromium.d/wise <<'EOF'
-export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --default-background-color=0b1033ff --noerrdialogs --disable-infobars --disable-translate --no-first-run --disable-session-crashed-bubble --check-for-update-interval=31536000 --autoplay-policy=no-user-gesture-required --overscroll-history-navigation=0"
+export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --default-background-color=0b1033ff --noerrdialogs --disable-infobars --disable-translate --no-first-run --disable-session-crashed-bubble --check-for-update-interval=31536000 --autoplay-policy=no-user-gesture-required --overscroll-history-navigation=0 --lang=nl --disable-features=Translate,TranslateUI --password-store=basic"
 EOF
 
 if [ -n "$PSLEUTEL" ]; then
