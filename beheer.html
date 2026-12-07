@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261207e"></script>
+<script src="auth.js?v=20261207f"></script>
 </head>
 <body>
 <main>
@@ -452,7 +452,7 @@ const EUR = v => '€ ' + Number(v || 0).toLocaleString('nl-BE', { maximumFracti
 
 // --- anti-speelvogel: limieten, geblokkeerde personen, rapport laatste 7 dagen ---
 const SVL = [['limiet_uur', 'Max. bestellingen per uur (per technieker)'], ['limiet_dag', 'Max. bestellingen per dag'], ['limiet_waarde', 'Max. waarde per bestelling (€, kostprijs)'],
-  ['limiet_vrij', 'Max. regels "niet gevonden" per bestelling'], ['limiet_aantal_nieuw', 'Max. aantal per artikel als het nog nooit besteld werd'], ['printer_rem', 'Max. bonnen per kwartier (heel WISE)'], ['herdruk_max', 'Max. herdrukken per bon']];
+  ['limiet_vrij', 'Max. regels "niet gevonden" per bestelling'], ['limiet_aantal_nieuw', 'Max. aantal per artikel als het nog nooit besteld werd'], ['printer_rem', 'Bonnen per kwartier (heel WISE; meer = wacht even en komt later)'], ['herdruk_max', 'Max. herdrukken per bon']];
 async function laadSv() {
   try {
     const d = await WISE.rpc('swift_speelvogel', { p_dagen: 7 }); if (!d.ok) { $('sv').innerHTML = '<p class="sub">Alleen voor beheerders.</p>'; return; }
@@ -1089,7 +1089,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261207e"></script>
+<script src="nav.js?v=20261207f"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
