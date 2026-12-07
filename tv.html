@@ -153,7 +153,7 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261207p';
+  const VERSIE = '20261207q';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
@@ -165,7 +165,7 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
   // ---------- tekenen met vloeiende overgangen (FLIP) ----------
   const KOL = ['nieuw', 'bezig', 'klaar', 'mee'];
   const MAX = { nieuw: 7, bezig: 7, klaar: 7, mee: 6 };
-  let vorige = {};
+  let vorige = {}, vorigeTs = {};
   // ---------- 5/12: 📻 radio (zender, aan/uit en uren kiezen de uitgevers in WISE; de tv speelt en zet de radio zachter bij elke gebeurtenis) ----------
   const ra = new Audio(); ra.preload = 'none'; try { ra.crossOrigin = null; } catch (e) {}
   let rConf = null, rUrl = '', rVol = 0, rDoel = 0, zachtTot = 0, rFouten = 0, rWacht = null, rGeblokt = false;
@@ -252,7 +252,7 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
     if (!geluidKlaar) { geluidKlaar = true; return; }           // eerste stand: geen belletjes voor wat er al stond
     const wat = new Set();
     items.forEach(it => {
-      const was = vorige[it.nr];
+      const was = vorigeTs[it.nr] === it.binnen_ts ? vorige[it.nr] : null;   // 7/12: zelfde nummer maar andere bestelling (na wissen) = nieuw
       if (!was && it.status === 'nieuw') wat.add('binnen');
       else if (was && was !== it.status) wat.add({ bezig: 'klaarzetten', klaar: 'klaargezet', mee: 'vertrokken' }[it.status]);
     });
@@ -294,7 +294,7 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
     const voor = {};
     document.querySelectorAll('.kaart[data-nr]').forEach(k => { voor[k.dataset.nr] = k.getBoundingClientRect(); });
     const nieuweStatus = {};
-    items.forEach(it => { nieuweStatus[it.nr] = it.status; });
+    const nieuweTs = {}; items.forEach(it => { nieuweStatus[it.nr] = it.status; nieuweTs[it.nr] = it.binnen_ts; });
     // 2. kaarten die helemaal weg zijn (geannuleerd / te lang meegenomen): uitfaden
     document.querySelectorAll('.kaart[data-nr]').forEach(k => { if (!nieuweStatus[k.dataset.nr] && !k.classList.contains('uit')) { k.classList.add('uit'); setTimeout(() => k.remove(), 900); } });
     // 3. per kolom opbouwen
@@ -328,7 +328,7 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
       k.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)', zIndex: 3 }, { transform: 'none', zIndex: 3 }], { duration: Math.abs(dx) > 50 ? 1100 : 600, easing: 'cubic-bezier(.25,.8,.25,1)' });
     });
     belletjes(items);
-    vorige = nieuweStatus;
+    vorige = nieuweStatus; vorigeTs = nieuweTs;
     if (vandaag) { $('v-klaar').textContent = vandaag.klaargezet ?? '–'; $('v-gem').textContent = vandaag.gem_min == null ? '–' : vandaag.gem_min + ' min'; }
   }
 
