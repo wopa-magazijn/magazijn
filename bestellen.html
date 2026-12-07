@@ -101,7 +101,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261207x"></script>
+<script src="auth.js?v=20261207y"></script>
 </head>
 <body>
 <main>
@@ -850,12 +850,21 @@ $('mijn').addEventListener('click', async e => {
   // 3/12: ophaal-QR groot tonen; het magazijn scant die bij het meegeven (zonder QR meegeven kan ook altijd)
   const bq = e.target.closest('button[data-qr]');
   if (bq) {
-    const a = mijn.find(x => String(x.nr) === bq.dataset.qr); if (!a) return;
+    // 7/12: eerst de verse stand ophalen – al meegegeven? dan geen QR meer
+    await laadMijn();
+    const a = mijn.find(x => String(x.nr) === bq.dataset.qr);
+    if (!a || a.status !== 'klaar' || !a.ophaalcode) { toast(a ? 'Bestelling #' + a.nr + ' is al meegegeven. Een ophaal-QR is niet meer nodig.' : 'Deze bestelling staat niet meer klaar.'); return; }
     let svg = ''; try { svg = await window.wiseQrSvg(window.wiseOphaalTekst(a), 8); } catch (er) { toast(er.message); return; }
     const o = document.createElement('div'); o.className = 'qrov';
     o.innerHTML = '<div class="qrvk" role="dialog" aria-label="Ophaal-QR"><b>#' + esc(a.nr) + ' · ' + esc(a.project) + '</b><div class="qrb">' + svg + '</div><p>Toon dit aan het magazijn. Zij scannen het en geven je bestelling mee.</p><button type="button">Sluiten</button></div>';
     o.addEventListener('click', ev => { if (ev.target === o || ev.target.closest('button')) o.remove(); });
     document.body.appendChild(o);
+    // zodra het magazijn meegeeft: QR weg en een duidelijk ✅
+    const kijk = setInterval(async () => {
+      if (!o.isConnected) { clearInterval(kijk); return; }
+      try { const l = (await WISE.rpc('swift_mijn_aanvragen')) || []; const n = l.find(x => String(x.nr) === String(a.nr));
+        if (!n || n.status !== 'klaar') { clearInterval(kijk); mijn = l; tekenMijn(); o.querySelector('.qrb').innerHTML = '<div style="font-size:64px;line-height:1.2">✅</div><b>Meegegeven</b>'; o.querySelector('p').textContent = 'Het magazijn heeft je bestelling meegegeven. Veel succes!'; setTimeout(() => o.remove(), 4000); } } catch (er) {}
+    }, 4000);
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (er) {}
     return;
   }
@@ -880,10 +889,10 @@ document.addEventListener('swift-ik', e => { const ik = e.detail; if (ik) $('rec
 WISE.klaar().then(ik => { if (ik && mand.van && mand.van !== ik.id) { try { localStorage.removeItem('wise_bestel'); } catch (e) {} location.reload(); return; } // mandje van iemand anders op dit toestel
   if (ik) $('recht').style.display = ik.mag_aanvragen ? 'none' : 'block'; laadInfo(); laadMijn(); tekenWacht(); laadFav(); }).catch(e => toast(e.message));
 // status van mijn bestellingen en het venster af en toe verversen (alleen als de pagina zichtbaar is)
-setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } }, 60000);
+setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } }, 30000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261207x"></script>
+<script src="nav.js?v=20261207y"></script>
 </body>
 </html>
