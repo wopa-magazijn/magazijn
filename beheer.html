@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261207a"></script>
+<script src="auth.js?v=20261207b"></script>
 </head>
 <body>
 <main>
@@ -281,10 +281,21 @@ function periodes(l) {
     if (v && vorige === d.datum && (v.omschrijving || '') === (d.omschrijving || '')) v.tot = d.datum; else uit.push({ van: d.datum, tot: d.datum, omschrijving: d.omschrijving }); });
   return uit;
 }
+// 7/12: 🧪 testavond – magazijn tijdelijk open tot middernacht; meldingen dan enkel naar de testaccounts en naar jou
+async function tekenTavond(p) {
+  const el = $('tavond'); if (!el) return;
+  try { const r = await WISE.rpc('swift_magazijn_testopen', p === undefined ? {} : { p_aan: p }); if (!r || !r.ok) { el.innerHTML = ''; return; }
+    const tot = r.tot ? new Date(r.tot).toLocaleString('nl-BE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    el.innerHTML = '<div style="border:2px dashed ' + (r.aan ? '#e8590c' : '#d0d5dd') + ';border-radius:12px;padding:10px 12px;margin:0 0 10px">' +
+      '<label class="tg" style="margin:0"><span>🧪 <b>Testen: magazijn nu open</b> (tot middernacht)' + (r.aan ? ' – <b style="color:#e8590c">staat aan tot ' + esc(tot) + '</b>' : '') + '</span><input type="checkbox" id="i-tavond"' + (r.aan ? ' checked' : '') + '></label>' +
+      '<p class="sub" style="margin:4px 0 0">Bestellingen komen meteen binnen, ook buiten de uren. Meldingen gaan dan <b>alleen</b> naar Test Uitgever en naar jou, nooit naar de ploeg. Gaat om middernacht vanzelf uit. De bonprinter volgt "Bonprinter is aangesloten".</p></div>';
+  } catch (e) { el.innerHTML = ''; }
+}
+document.addEventListener('change', e => { if (e.target && e.target.id === 'i-tavond') { const aan = e.target.checked; tekenTavond(aan).then(() => toast(aan ? '🧪 Magazijn open tot middernacht (testen).' : 'Testen uit: gewone uren.')); } });
 async function laadInst() {
   try {
     const i = await WISE.rpc('swift_instellingen');
-    $('inst').innerHTML = '<label class="tg"><span>🧾 Bonnetjes afdrukken bij een bestelling</span><input type="checkbox" id="i-bon"' + (i.bonnen_aan ? ' checked' : '') + '></label>' +
+    $('inst').innerHTML = '<div id="tavond"></div><label class="tg"><span>🧾 Bonnetjes afdrukken bij een bestelling</span><input type="checkbox" id="i-bon"' + (i.bonnen_aan ? ' checked' : '') + '></label>' +
       '<label class="tg"><span>🖨️ Bonprinter is aangesloten (pas aanzetten als de printer er staat)</span><input type="checkbox" id="i-prn"' + (i.printer_actief ? ' checked' : '') + '></label>' +
       (i.printer_actief ? '<p class="sub" style="margin:4px 0 6px">' + (i.printer_probleem ? '⚠️ <b>' + esc(i.printer_probleem) + '</b>' : '✅ Geen problemen') + (i.printer_gezien ? ' · laatst gezien ' + esc(new Date(i.printer_gezien).toLocaleString('nl-BE')) : '') + '</p>' : '') +
       '<div class="slnieuw" style="grid-template-columns:1fr"><button type="button" class="knop2" id="i-ps">🖨️ Printstation koppelen (toestel waar de bonprinter aan hangt)</button></div>' +
@@ -314,6 +325,7 @@ async function laadInst() {
       '<p class="sub" style="margin:4px 0 0">Sluitingsdagen gelden voor iedereen: geen bestellingen binnen, geen bonnetjes, geen meldingen. Voor één persoon: verlof in zijn meldingsuren.</p>';
   } catch (e) { $('inst').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; return; }
   try { const l = await WISE.rpc('swift_locaties'); if (l && l.ok && $('i-kdx')) $('i-kdx').innerHTML = '<label class="tg"><span>🔒 Kardex vergrendeld: enkel beheerders mogen Kardex-locaties ingeven (aanzetten zodra de Kardex-bakken echt ingericht zijn)</span><input type="checkbox" id="i-kslot"' + (l.kardex_slot ? ' checked' : '') + '></label>'; } catch (e) {}
+  tekenTavond();
 }
 $('inst').addEventListener('click', async e => {
   if (e.target.id !== 'i-ps') return;
@@ -1071,7 +1083,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261207a"></script>
+<script src="nav.js?v=20261207b"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
