@@ -26,7 +26,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
 .kop img{height:2.6em}
 .kop .t{font-weight:900;font-size:1.9em;letter-spacing:.02em}.kop .t span{color:var(--groen)}
 .kop .sp{flex:1}
-.ster{position:fixed;right:1.6em;bottom:.35em;display:flex;align-items:center;gap:.7em;font-size:.95em;line-height:1.2;color:var(--ink);max-width:70vw;white-space:nowrap;overflow:hidden}.ster small{color:#ffd666;font-weight:800}.ster b{font-weight:800}.ster b i{font-style:normal;margin-left:.3em}.ster .sp2{color:var(--mute)}
+.ster{position:fixed;right:1.6em;bottom:.35em;display:flex;align-items:center;gap:.7em;font-size:.95em;line-height:1.2;color:var(--ink);max-width:48vw;white-space:nowrap;overflow:hidden}.ster small{color:#ffd666;font-weight:800}.ster b{font-weight:800}.ster b i{font-style:normal;margin-left:.3em}.ster .sp2{color:var(--mute)}
 .cijfer{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}.cijfer b{font-size:1.6em}.cijfer small{color:var(--mute);font-size:.8em}
 .klok{font-weight:900;font-size:3em;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .bord{display:grid;grid-template-columns:1fr 1fr 1fr .78fr;gap:1em;padding:.4em 1.6em 1.2em;height:calc(100vh - 6.2em)}
@@ -62,8 +62,14 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
 .meer{color:var(--mute);text-align:center;font-weight:800;padding:.2em}
 .melding{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:1em;text-align:center;font-size:2em;font-weight:800;background:rgba(15,22,64,.94);z-index:5;padding:2em}
 .melding small{font-size:.55em;color:var(--mute);font-weight:600;max-width:40em}
-.verbinding{position:fixed;left:1.6em;bottom:.5em;font-size:.8em;color:var(--mute);opacity:.7}
-.verbinding.fout{color:var(--rood);opacity:1;font-weight:800}
+.verbinding{position:fixed;left:1.6em;bottom:2.2em;font-size:.8em;color:var(--mute);opacity:.7;display:none}
+.verbinding.demo{display:none}
+.verbinding.fout{color:var(--rood);opacity:1;font-weight:800;display:block}
+/* 7/12: systeemstatus (zelfde controles als Beheer → Systeem) */
+.sysst{position:fixed;left:1.6em;bottom:.45em;display:flex;gap:1.1em;font-size:.78em;color:var(--mute);white-space:nowrap;z-index:3}
+.sysst span{display:inline-flex;align-items:center;gap:.35em}.sysst i{width:.7em;height:.7em;border-radius:50%;background:#22c55e;box-shadow:0 0 .5em rgba(34,197,94,.7)}
+.sysst span.slecht{color:#ff8a8a;font-weight:800}.sysst span.slecht i{background:#ef4444;box-shadow:0 0 .6em rgba(239,68,68,.9);animation:sysknip 1.2s ease-in-out infinite}
+@keyframes sysknip{50%{opacity:.3}}
 .radio{display:flex;align-items:center;gap:.6em;padding:.35em .9em .35em .4em;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--lijn);max-width:24em;min-width:0;transition:opacity .4s}
 .radio[hidden]{display:none}
 .radio .lg{width:2.4em;height:2.4em;border-radius:50%;background:#fff center/cover no-repeat;flex:none;display:flex;align-items:center;justify-content:center;font-size:1.3em;color:#2a347c;overflow:hidden}
@@ -142,6 +148,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   <section class="kol" data-k="mee"><h2>🚐 Opgehaald</h2><div class="lijst" id="l-mee"></div></section>
 </main>
 <div class="verbinding" id="verb"></div>
+<div class="sysst" id="sysst" hidden></div>
 <div class="ster" id="ster" hidden></div>
 <div class="melding" id="melding"></div>
 <script>
@@ -201,7 +208,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261207ze';
+  const VERSIE = '20261207zf';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
@@ -435,6 +442,16 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
     el.innerHTML = '<small>⭐ WISE-ster vorige week:</small>' + l.map(x => '<b>' + esc(x.naam) + '<i>' + esc(ic(x.reden)) + '</i></b>').join('<span class="sp2">·</span>');
     el.hidden = false;
   }
+  // 7/12: groene bolletjes onderaan = systeemstatus (tv-verbinding + wat de databank elke 5 min nakijkt)
+  const SYSKORT = { 'De app (schermen)': 'App', 'Exact-synchronisatie artikels': 'Exact artikels', 'Exact-synchronisatie voorraad': 'Exact voorraad', 'Nachtelijke back-up': 'Back-up', 'Maandelijkse hersteltest': 'Hersteltest', 'Pushmeldingen': 'Meldingen' };
+  let sysLaatst = null;
+  function sysStatus(l, verbonden) {
+    const el = $('sysst'); if (!el) return;
+    if (l) sysLaatst = l;
+    const lijst = [{ naam: 'Verbinding', ok: verbonden }].concat((sysLaatst || []).map(x => ({ naam: SYSKORT[x.naam] || x.naam, ok: x.ok !== false })));
+    el.innerHTML = lijst.map(x => '<span class="' + (x.ok ? '' : 'slecht') + '"><i></i>' + esc(x.naam) + '</span>').join('');
+    el.hidden = false;
+  }
   async function haal() {
     try {
       const r = await fetch(SB_URL + '/rest/v1/rpc/wise_tv_stand', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
@@ -445,9 +462,10 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
       if (d.geluid) { testBel(d.geluid.test); geluidConf = d.geluid; }
       radio(d.radio);
       ster(d.ster);
+      sysStatus(d.systeem, true);
       teken(d.items || [], d.vandaag);
     } catch (e) {
-      fouten++; $('verb').className = 'verbinding fout'; $('verb').textContent = '📡 Geen verbinding (' + fouten + 'x) – laatste stand blijft staan';
+      fouten++; sysStatus(null, false); $('verb').className = 'verbinding fout'; $('verb').textContent = '📡 Geen verbinding (' + fouten + 'x) – laatste stand blijft staan';
       if (fouten > 60) location.reload();
     }
   }
@@ -475,7 +493,8 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
     };
     teken(JSON.parse(JSON.stringify(items)), { klaargezet: 9, gem_min: 14 });
     if (h.has('radio')) radio({ speel: true, naam: h.get('radio') || 'Studio Brussel', url: 'demo', logo: null, volume: 60, zacht: 20 });
-    $('verb').textContent = 'DEMO · verzonnen bestellingen';
+    $('verb').textContent = 'DEMO · verzonnen bestellingen'; $('verb').classList.add('demo');
+    sysStatus([{ naam: 'De app (schermen)', ok: true }, { naam: 'Exact-synchronisatie voorraad', ok: true }, { naam: 'Nachtelijke back-up', ok: true }, { naam: 'Pushmeldingen', ok: true }], true);
     ster({ tech: { naam: 'Technieker A', reden: '🌅 Vroege vogel · 🎯 Scherpschutter' }, mag: { naam: 'Magazijnier B', reden: '⚡ Bliksem' } });
     window.__demoTick = tick;
     if (!h.has('stil')) setInterval(tick, 4000);
