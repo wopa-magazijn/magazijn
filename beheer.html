@@ -98,7 +98,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261207b"></script>
+<script src="auth.js?v=20261207c"></script>
 </head>
 <body>
 <main>
@@ -1001,7 +1001,13 @@ $('uit').addEventListener('click', async e => {
       '<div class="qr">' + qrSvg(url) + '</div>' +
       '<div class="gegeven"><span>Gebruikersnaam</span><b>' + esc(r.login) + '</b><span>Code</span><b>' + esc(r.code) + '</b><span>Geldig tot</span><span>' + esc(r.geldig_tot) + '</span></div>' +
       '<p class="sub" style="margin:0">Geen camera? Ga naar WISE, tik "Wachtwoord vergeten?" en vul gebruikersnaam en code in.</p>' +
-      '<div class="kn"><button type="button" data-kop>📋 Kopieer link</button><button type="button" data-print>🖨️ Afdrukken</button><button type="button" class="h" data-sluit style="grid-column:1/-1">Sluiten</button></div>');
+      '<div class="kn"><button type="button" data-deel style="grid-column:1/-1">📤 Delen via mail, WhatsApp, sms…</button><button type="button" data-kop>📋 Kopieer link</button><button type="button" data-print>🖨️ Afdrukken</button><button type="button" class="h" data-sluit style="grid-column:1/-1">Sluiten</button></div>');
+    // 7/12: delen via je eigen gsm (mail, WhatsApp, sms). WISE stuurt zelf niets.
+    o.querySelector('[data-deel]').onclick = async () => {
+      const tekst = 'Dag ' + r.naam.split(' ')[0] + ', hier is je toegang tot WISE (het magazijn van WOPA). Open de link op je gsm en kies je eigen wachtwoord. Gebruikersnaam: ' + r.login + ' · code: ' + r.code + ' (geldig tot ' + r.geldig_tot + ').';
+      if (navigator.share) { try { await navigator.share({ title: 'Welkom bij WISE', text: tekst, url }); return; } catch (er) { if (er && er.name === 'AbortError') return; } }
+      location.href = 'mailto:' + encodeURIComponent(m.email || '') + '?subject=' + encodeURIComponent('Welkom bij WISE') + '&body=' + encodeURIComponent(tekst + '\n\n' + url);
+    };
     o.querySelector('[data-kop]').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link gekopieerd. Stuur ze alleen naar ' + r.naam + ' zelf.'); } catch (er) { prompt('Kopieer de link:', url); } };
     o.querySelector('[data-print]').onclick = () => window.print();
     laadUit();
@@ -1083,7 +1089,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261207b"></script>
+<script src="nav.js?v=20261207c"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
