@@ -213,7 +213,10 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
     klaarBelofte = (async () => {
       await laadLib();
       if (SB_KEY.startsWith('__')) throw new Error('WISE-login is nog niet ingesteld');
-      sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+      // 7/12: testtabblad – met ?tab=1 onthoudt dit tabblad zijn eigen aanmelding (sessionStorage), los van de rest van de browser.
+      // Zo kan je op één pc tegelijk als jezelf, Test Technieker en Test Uitgever werken, elk in een eigen tabblad.
+      let tab = false; try { if (/[?&]tab=1\b/.test(location.search)) sessionStorage.setItem('wise_tab', '1'); tab = sessionStorage.getItem('wise_tab') === '1'; } catch (e) {}
+      sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: Object.assign({ persistSession: true, autoRefreshToken: true }, tab ? { storage: window.sessionStorage, storageKey: 'wise-tab-auth' } : {}) });
       const { data } = await sb.auth.getSession();
       const wk = welkom();
       if (wk && data.session && !confirm('Op dit toestel is al iemand aangemeld bij WISE.\n\nAfmelden en verdergaan als nieuwe gebruiker (' + wk.login.replace(/@wise\.wopa\.be$/i, '') + ')?')) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }

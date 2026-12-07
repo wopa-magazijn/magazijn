@@ -1906,3 +1906,18 @@ window.wiseAankoop = (function () {
   document.addEventListener('swift-ik', e => { mop(); setTimeout(() => gevoel(e.detail), 3500); });
   try { if (window.WISE && WISE.ik && WISE.ik()) { mop(); setTimeout(() => gevoel(WISE.ik()), 3500); } } catch (e) {}
 })();
+
+// 7/12: testtabblad (…?tab=1): een duidelijk label onderaan met wie in dit tabblad aangemeld is
+(function () {
+  let tab = false; try { tab = sessionStorage.getItem('wise_tab') === '1' || /[?&]tab=1\b/.test(location.search); } catch (e) {}
+  if (!tab) return;
+  const toon = ik => {
+    let b = document.getElementById('swtab'); if (!b) { b = document.createElement('div'); b.id = 'swtab'; document.body.appendChild(b); }
+    b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:95;background:#e8590c;color:#fff;font:700 13px/1 system-ui,sans-serif;padding:7px 10px;border-radius:99px;box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none';
+    b.textContent = '🧪 Testtabblad · ' + ((ik && ik.naam) || 'niet aangemeld');
+    try { document.title = '🧪 ' + ((ik && ik.naam) || 'WISE'); } catch (e) {}
+  };
+  document.addEventListener('swift-ik', e => toon(e.detail));
+  const start = () => { try { toon(window.WISE && WISE.ik && WISE.ik()); } catch (e) { toon(null); } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
