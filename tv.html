@@ -37,6 +37,9 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
 .kol .lijst{flex:1;overflow:hidden;padding:.2em .7em .7em;display:flex;flex-direction:column;gap:.6em}
 .kol[data-k=nieuw]{--c:var(--blauw)}.kol[data-k=bezig]{--c:var(--oranje)}.kol[data-k=klaar]{--c:var(--groen)}.kol[data-k=mee]{--c:#c9d1ff}
 .kol[data-k=mee] .lijst{gap:.45em}
+/* 7/12: kolom loopt vol → kaarten kleiner, zodat er meer passen */
+.kol .lijst.vol1{font-size:.8em;gap:.42em}.kol .lijst.vol2{font-size:.64em;gap:.32em}
+.kol .lijst.vol2 .kaart{padding:.4em .6em .4em .7em}
 .kaart{position:relative;background:var(--kaart);border:1px solid var(--lijn);border-left:.35em solid var(--c,#fff);border-radius:.8em;padding:.6em .8em .6em .9em;display:grid;grid-template-columns:1fr auto;gap:.1em .6em;will-change:transform,opacity}
 .kaart .wie{font-weight:900;font-size:1.55em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kaart .nr{font-weight:800;color:var(--mute);font-size:1em;align-self:start;font-variant-numeric:tabular-nums}
@@ -51,7 +54,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
 .kaart .vink{position:absolute;right:.5em;top:50%;transform:translateY(-50%);font-size:1.7em}
 .kaart.in{animation:in .7s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes in{from{opacity:0;transform:translateY(-1.2em) scale(.96)}to{opacity:1;transform:none}}
-.kaart.uit{animation:uit .9s ease forwards}
+.kaart.uit{animation:uit .9s ease forwards;position:absolute;left:.7em;right:.7em}
 @keyframes uit{to{opacity:0;transform:translateX(2em) scale(.9)}}
 .kaart.pols{animation:pols 1.4s ease}
 @keyframes pols{0%{box-shadow:0 0 0 0 rgba(147,192,63,.0)}30%{box-shadow:0 0 0 .5em rgba(147,192,63,.45)}100%{box-shadow:0 0 0 0 rgba(147,192,63,0)}}
@@ -77,9 +80,9 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
 .radio.fout{background:rgba(255,91,91,.15);border-color:rgba(255,91,91,.5)}
 @media (prefers-reduced-motion:reduce){.radio .eq i{animation:none;height:60%}}
 @media (prefers-reduced-motion:reduce){.kaart.in,.kaart.uit,.kaart.pols{animation:none}}
-#intro{position:fixed;inset:0;z-index:999;animation:iin 1.6s ease-out;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(900px 600px at 50% 40%,#2a347c 0%,#0b1033 70%);color:#fff;transition:opacity 1.8s ease}
+#intro{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(900px 600px at 50% 40%,#2a347c 0%,#0b1033 70%);color:#fff;transition:opacity 1.8s ease}
 #intro.weg{opacity:0;pointer-events:none}@keyframes iin{from{opacity:0}}#intro .w,#intro .b,#intro .s,#intro .d{animation:iop 1.4s ease-out both}#intro .w{animation-delay:1s}#intro .b{animation-delay:1.6s}#intro .s{animation-delay:2.4s}#intro .d{animation-delay:3.2s}@keyframes iop{from{opacity:0;transform:translateY(1.2vw)}}
-#intro .uil{width:16vw;height:16vw;border-radius:22%;animation:ilicht 3.2s ease-in-out infinite;box-shadow:0 0 0 rgba(147,192,63,0)}
+#intro .uil{width:16vw;height:16vw;border-radius:22%;animation:iop 1.4s ease-out both,ilicht 3.2s ease-in-out 1.4s infinite;box-shadow:0 0 0 rgba(147,192,63,0)}
 @keyframes ilicht{0%,100%{opacity:.4;box-shadow:0 0 0 0 rgba(147,192,63,0)}50%{opacity:1;box-shadow:0 0 6vw 1.5vw rgba(147,192,63,.45)}}
 #intro .w{font-weight:900;font-size:7vw;letter-spacing:.3vw;margin-top:3vw;line-height:1}
 #intro .b{color:#93c03f;font-weight:800;letter-spacing:.6vw;font-size:1.6vw;margin-top:.8vw}
@@ -198,7 +201,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261207y';
+  const VERSIE = '20261207z';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
@@ -382,7 +385,9 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
     KOL.forEach(s => {
       const lijst = $('l-' + s), alle = items.filter(it => it.status === s);
       if (s === 'mee') alle.reverse();
-      const toon = alle.slice(0, MAX[s]);
+      const st = alle.length <= MAX[s] ? 0 : alle.length <= MAX[s] + 2 ? 1 : 2;   // 7/12: voller = kleiner
+      lijst.classList.toggle('vol1', st === 1); lijst.classList.toggle('vol2', st === 2);
+      const toon = alle.slice(0, MAX[s] + [0, 4, 8][st]);
       $('n-' + s) && ($('n-' + s).textContent = alle.length);
       // bestaande kaarten van deze kolom die er niet meer in horen: worden in een andere kolom opnieuw gemaakt
       lijst.querySelectorAll('.kaart[data-nr]').forEach(k => { if (!toon.some(t => String(t.nr) === k.dataset.nr) && !k.classList.contains('uit')) k.remove(); });
@@ -400,6 +405,12 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
       });
       if (!alle.length) lijst.insertAdjacentHTML('beforeend', '<div class="leeg">' + ({ nieuw: 'Geen nieuwe bestellingen', bezig: 'Niemand bezig', klaar: 'Niets klaar', mee: '' })[s] + '</div>');
       else if (alle.length > toon.length) lijst.insertAdjacentHTML('beforeend', '<div class="meer">+ ' + (alle.length - toon.length) + ' meer</div>');
+      // 7/12: past het toch niet (kleiner scherm, marge)? dan onderaan kaarten weglaten tot alles past, met "+ … meer"
+      const teVol = () => lijst.scrollHeight > lijst.clientHeight + 2;
+      if (teVol()) {
+        const kk = [...lijst.querySelectorAll('.kaart[data-nr]:not(.uit)')]; let weg = alle.length - toon.length;
+        while (teVol() && kk.length > 1) { kk.pop().remove(); weg++; const m = lijst.querySelector('.meer'); if (m) m.remove(); lijst.insertAdjacentHTML('beforeend', '<div class="meer">+ ' + weg + ' meer</div>'); }
+      }
     });
     // 4. FLIP: van oude naar nieuwe plek glijden
     document.querySelectorAll('.kaart[data-nr]:not(.uit)').forEach(k => {
