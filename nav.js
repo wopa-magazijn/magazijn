@@ -1789,7 +1789,7 @@ window.wiseAankoop = (function () {
     '#swmop .r{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}#swmop button{min-height:40px;border:1px solid var(--line,#d0d5dd);border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:700;padding:0 12px;cursor:pointer}' +
     '#swmop button.aan{background:#2a347c;color:#fff;border-color:#2a347c}#swmop .zt{color:var(--mute,#5b6472);font-size:13px}' +
     '#swgv{position:fixed;left:0;right:0;bottom:0;z-index:92;display:flex;justify-content:center;padding:10px;pointer-events:none;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
-    '#swgv>div{pointer-events:auto;background:#fff;color:#14181f;border-radius:18px;max-width:460px;width:100%;padding:16px;box-shadow:0 -6px 30px rgba(0,0,0,.25);animation:swgvin .3s ease-out}' +
+    '#swgv>div{pointer-events:auto;background:#fff;color:#14181f;border-radius:18px;max-width:460px;width:100%;padding:16px;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow-y:auto;overscroll-behavior:contain;box-shadow:0 -6px 30px rgba(0,0,0,.25);animation:swgvin .3s ease-out}' +
     '@keyframes swgvin{from{transform:translateY(40px);opacity:0}}#swgv h3{margin:0 0 10px;font-size:18px;color:#2a347c}' +
     '#swgv .sc{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#swgv .sc button{min-height:58px;font-size:30px;border:2px solid #e3e7ee;border-radius:14px;background:#fff;cursor:pointer}' +
     '#swgv .sc button.aan{border-color:#2a347c;background:#eef0fb}#swgv .ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}' +
@@ -1852,6 +1852,7 @@ window.wiseAankoop = (function () {
     klus_gelukt: '🏆 Klus gelukt', tevreden_klant: '😊 Tevreden klant', lastige_situatie_klant: '😬 Lastige situatie bij klant', goed_samengewerkt: '🤝 Goed samengewerkt',
     communicatie_liep_mis: '📞 Communicatie liep mis', gereedschap_of_bus: '🚐 Gereedschap of bus', weer: '🌧️ Het weer', verkeer: '🚗 Verkeer', veel_administratie: '📝 Veel papierwerk',
     iets_geleerd: '💡 Iets geleerd', wise_hielp: '📱 WISE hielp', wise_werkte_tegen: '📵 WISE werkte tegen' };
+  const GOED = ['zin_in_de_dag', 'rustige_dag', 'materiaal_lag_klaar', 'planning_klopte', 'vlot_gewerkt', 'klus_gelukt', 'tevreden_klant', 'goed_samengewerkt', 'iets_geleerd', 'wise_hielp'];
   const START = ['zin_in_de_dag', 'drukke_planning', 'rustige_dag', 'planning_klopte', 'planning_wijzigde', 'materiaal_lag_klaar', 'werkdruk_hoog', 'gereedschap_of_bus', 'weer', 'verkeer'];
   let bezig = false;
   async function gevoel(ik) {
@@ -1868,18 +1869,30 @@ window.wiseAankoop = (function () {
     for (let i = 0; i < 40 && (document.getElementById('swgroet') || document.getElementById('badgefeest')); i++) await new Promise(r => setTimeout(r, 500));
     const sit = (v.situaties || Object.keys(LABEL)).filter(s => LABEL[s] && (m === 'einde' || START.includes(s)));
     const vn = String(ik.naam).trim().split(/\s+/)[0];
-    const w = document.createElement('div'); w.id = 'swgv'; let score = 0; const keuze = new Set();
+    const w = document.createElement('div'); w.id = 'swgv'; let score = 0, extra = false; const keuze = new Set();
+    // 7/12: bij een blij gezicht eerst wat goed ging, bij een triest gezicht eerst wat tegenzat; de andere kant kan nog met één tik
+    const knop = s => '<button type="button" data-k="' + s + '"' + (keuze.has(s) ? ' class="aan"' : '') + '>' + LABEL[s] + '</button>';
+    const kop = t => '<div style="width:100%;font-size:13px;font-weight:700;color:#5b6472;margin:4px 0 0">' + t + '</div>';
+    const chips = () => {
+      const pos = sit.filter(s => GOED.includes(s)), neg = sit.filter(s => !GOED.includes(s));
+      if (score === 3) return '<div class="ch">' + kop('Wat ging goed?') + pos.map(knop).join('') + kop('Wat zat tegen?') + neg.map(knop).join('') + '</div>';
+      const [eerst, ander, t1, t2] = score >= 4 ? [pos, neg, 'Wat maakte het goed?', '＋ Toch iets dat tegenzat?'] : [neg, pos, 'Wat zat tegen?', '＋ Toch iets goeds?'];
+      const toon = extra ? ander : ander.filter(s => keuze.has(s));
+      return '<div class="ch">' + kop(t1) + eerst.map(knop).join('') + (toon.length ? kop(t2.replace('＋ ', '')) + toon.map(knop).join('') : '') +
+        (extra || !ander.length ? '' : '<button type="button" data-x="1" style="border:0;background:none;color:#2a347c;text-decoration:underline;padding:0 4px">' + t2 + '</button>') + '</div>';
+    };
     const teken = () => {
       w.innerHTML = '<div role="dialog" aria-label="Hoe voel je je?"><h3>' + (m === 'start' ? 'Goeiemorgen ' + esc(vn) + '! Hoe begin je aan de dag?' : 'Hoe was je dag, ' + esc(vn) + '?') + '</h3>' +
         '<div class="sc">' + ['😣', '😕', '😐', '🙂', '😄'].map((e, i) => '<button type="button" data-s="' + (i + 1) + '"' + (score === i + 1 ? ' class="aan"' : '') + ' aria-label="' + ['heel slecht', 'niet zo goed', 'gaat wel', 'goed', 'heel goed'][i] + '">' + e + '</button>').join('') + '</div>' +
-        (score ? '<div class="ch">' + sit.map(s => '<button type="button" data-k="' + s + '"' + (keuze.has(s) ? ' class="aan"' : '') + '>' + LABEL[s] + '</button>').join('') + '</div>' : '') +
+        (score ? chips() : '') +
         '<div class="r"><button type="button" class="nee" data-a="later">Later</button><button type="button" class="ok" data-a="ok"' + (score ? '' : ' disabled') + '>Bewaren</button></div>' +
         '<small>🔒 Anoniem: WISE bewaart niet wie dit invult. Het management ziet enkel totalen per team, en pas vanaf 3 antwoorden. Kies wat er speelde, nooit wie. <a href="#" data-a="nooit" style="color:#5b6472">Liever niet vandaag</a></small></div>';
     };
     teken();
     w.addEventListener('click', async e => {
       const b = e.target.closest('button,a'); if (!b) return; e.preventDefault();
-      if (b.dataset.s) { score = Number(b.dataset.s); teken(); return; }
+      if (b.dataset.s) { score = Number(b.dataset.s); extra = false; teken(); return; }
+      if (b.dataset.x) { extra = true; teken(); return; }
       if (b.dataset.k) { keuze.has(b.dataset.k) ? keuze.delete(b.dataset.k) : (keuze.size < 6 && keuze.add(b.dataset.k)); teken(); return; }
       if (b.dataset.a === 'later') { schrijf('wise_gv_later_' + dag + '_' + m, String(Date.now())); w.remove(); bezig = false; return; }
       if (b.dataset.a === 'nooit' || b.dataset.a === 'ok') {

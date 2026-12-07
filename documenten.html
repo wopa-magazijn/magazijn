@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261207d"></script>
+<script src="auth.js?v=20261207e"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -185,6 +185,6 @@ teken();
 document.getElementById('nieuwart').addEventListener('click', () => window.wiseNieuwArtikel());
 if (window.WISE && WISE.klaar) WISE.klaar().then(ik => { if (window.wiseMagNieuw ? window.wiseMagNieuw(ik) : (ik.mag_uitgeven || ik.is_beheerder)) document.getElementById('nieuwrij').hidden = false; }).catch(() => {});
 </script>
-<script src="nav.js?v=20261207d"></script>
+<script src="nav.js?v=20261207e"></script>
 </body>
 </html>
