@@ -77,14 +77,14 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
 .radio.fout{background:rgba(255,91,91,.15);border-color:rgba(255,91,91,.5)}
 @media (prefers-reduced-motion:reduce){.radio .eq i{animation:none;height:60%}}
 @media (prefers-reduced-motion:reduce){.kaart.in,.kaart.uit,.kaart.pols{animation:none}}
-#intro{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(900px 600px at 50% 40%,#2a347c 0%,#0b1033 70%);color:#fff;transition:opacity 1s ease}
-#intro.weg{opacity:0;pointer-events:none}
-#intro .uil{width:16vw;height:16vw;border-radius:22%;animation:ilicht 2s ease-in-out infinite;box-shadow:0 0 0 rgba(147,192,63,0)}
+#intro{position:fixed;inset:0;z-index:999;animation:iin 1.6s ease-out;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(900px 600px at 50% 40%,#2a347c 0%,#0b1033 70%);color:#fff;transition:opacity 1.8s ease}
+#intro.weg{opacity:0;pointer-events:none}@keyframes iin{from{opacity:0}}#intro .w,#intro .b,#intro .s,#intro .d{animation:iop 1.4s ease-out both}#intro .w{animation-delay:1s}#intro .b{animation-delay:1.6s}#intro .s{animation-delay:2.4s}#intro .d{animation-delay:3.2s}@keyframes iop{from{opacity:0;transform:translateY(1.2vw)}}
+#intro .uil{width:16vw;height:16vw;border-radius:22%;animation:ilicht 3.2s ease-in-out infinite;box-shadow:0 0 0 rgba(147,192,63,0)}
 @keyframes ilicht{0%,100%{opacity:.4;box-shadow:0 0 0 0 rgba(147,192,63,0)}50%{opacity:1;box-shadow:0 0 6vw 1.5vw rgba(147,192,63,.45)}}
 #intro .w{font-weight:900;font-size:7vw;letter-spacing:.3vw;margin-top:3vw;line-height:1}
 #intro .b{color:#93c03f;font-weight:800;letter-spacing:.6vw;font-size:1.6vw;margin-top:.8vw}
 #intro .s{color:#c9d0ff;font-weight:600;font-size:1.9vw;margin-top:2.4vw}
-#intro .d{display:flex;gap:1.6vw;margin-top:2.6vw}#intro .d i{width:.8vw;height:.8vw;border-radius:50%;background:#5060aa;animation:idot 1.2s ease-in-out infinite}
+#intro .d{display:flex;gap:1.6vw;margin-top:2.6vw}#intro .d i{width:.8vw;height:.8vw;border-radius:50%;background:#5060aa;animation:idot 1.6s ease-in-out infinite}
 #intro .d i:nth-child(2){animation-delay:.2s}#intro .d i:nth-child(3){animation-delay:.4s}
 @keyframes idot{0%,100%{background:#5060aa;transform:scale(1)}50%{background:#93c03f;transform:scale(1.5)}}
 
@@ -139,8 +139,8 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
   (function () {
     const intro = document.getElementById('intro'); if (!intro) return;
     const uur = new Date().getHours();
-    if (uur >= 6 && uur < 22 && !h.has('stil')) { try { const a = new Audio('tv-intro.wav'); a.volume = .8; const p = a.play(); if (p) p.catch(() => {}); } catch (e) {} }
-    setTimeout(() => { intro.classList.add('weg'); setTimeout(() => intro.remove(), 1200); }, h.has('demo') ? 3500 : 6500);
+    if (uur >= 6 && uur < 22 && !h.has('stil')) setTimeout(() => { try { const a = new Audio('tv-intro.wav'); a.volume = .8; const p = a.play(); if (p) p.catch(() => {}); } catch (e) {} }, 900);
+    setTimeout(() => { intro.classList.add('weg'); setTimeout(() => { intro.remove(); window.wiseIntroKlaar = true; document.dispatchEvent(new Event('wise-intro-klaar')); }, 1900); }, h.has('demo') ? 5000 : 12000);
   })();
   const zetMarge = m => { m = Math.max(0, Math.min(10, Number(m) || 0)); document.body.style.transform = m ? 'scale(' + (1 - 2 * m / 100) + ')' : ''; };
   const zetThema = t => { document.documentElement.dataset.tvthema = /^(nacht|licht|groen|contrast|feest)$/.test(t || '') ? t : 'blauw'; };
@@ -178,6 +178,8 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
   }, 100);
   function radioStart() {
     if (!rUrl) return;
+    // 7/12: de radio begint pas als de opstartanimatie helemaal voorbij is
+    if (!window.wiseIntroKlaar && document.getElementById('intro')) { if (!radioStart.wacht) { radioStart.wacht = true; document.addEventListener('wise-intro-klaar', () => { radioStart.wacht = false; radioStart(); }, { once: true }); } return; }
     clearTimeout(rWacht);
     ra.src = rUrl; rVol = 0; try { ra.volume = 0; } catch (e) {}
     ra.play().then(() => { rGeblokt = false; rFouten = 0; rStatus('📻 Nu op de radio', ''); })
