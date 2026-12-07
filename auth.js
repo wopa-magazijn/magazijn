@@ -257,7 +257,17 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
       if (offline && navigator.onLine) { offline = false; klaarBelofte = null; }
       await klaar();
       try { const d = await rpcRuw(fn, args); if (fn === 'swift_zoek' && d) await metFotos(d); return d; }
-      catch (e) { if (/JWT|token|geen toegang/i.test(e.message)) { ik = null; klaarBelofte = null; klaar().catch(() => {}); } throw e; }
+      catch (e) {
+        // 7/12: sessie onderweg weggevallen (bv. verlopen of in een ander venster vernieuwd) → de vraag gaat dan anoniem en geeft 'permission denied'.
+        // Eerst stil vernieuwen; lukt dat niet, dan netjes het aanmeldscherm en daarna dezelfde vraag opnieuw.
+        if (/permission denied|JWT|token|geen toegang/i.test(e.message)) {
+          let s = null; try { s = (await sb.auth.getSession()).data.session; if (!s) s = (await sb.auth.refreshSession()).data.session; } catch (x) {}
+          if (s && !/permission denied/i.test(e.message)) { ik = null; klaarBelofte = null; }
+          if (!s) { ik = null; klaarBelofte = null; try { await sb.auth.signOut({ scope: 'local' }); } catch (x) {} toonLogin('Je sessie was verlopen. Meld je opnieuw aan, dan gaat WISE verder waar je was.'); }
+          if (!s || !/permission denied/i.test(e.message)) { await klaar(); const d = await rpcRuw(fn, args); if (fn === 'swift_zoek' && d) await metFotos(d); return d; }
+        }
+        throw e;
+      }
     },
     async tweefa(modus) { await klaar(); const ok = await tweefa(modus); if (ok) { try { const r = await rpcRuw('swift_ik'); if (r && r.ok) { ik = r; toonNaam(); } } catch (e) {} } return ok; },
     async afmelden() {
