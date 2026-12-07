@@ -45,8 +45,9 @@ button,input{font:inherit;font-size:16px}
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:90}
 .leeg{color:var(--mute);font-size:15px}
 .recht{background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600}
+.rg img.rf{float:left;width:52px;height:52px;object-fit:contain;background:#fff;border:1px solid #e3e6ec;border-radius:8px;margin:2px 10px 4px 0;cursor:zoom-in}.fotogroot{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}.fotogroot img{max-width:100%;max-height:100%;background:#fff;border-radius:12px}
 </style>
-<script src="auth.js?v=20261206q"></script>
+<script src="auth.js?v=20261207a"></script>
 </head>
 <body>
 <main>
@@ -98,7 +99,7 @@ function regelHtml(o, r) {
   const eh = EHO[r.exact_id], ehc = eh && eh.soort === 'pak' && eh.per > 0 && eh.eenheid === 'm' ? '<span class="chip c-info">📏 1 = ' + esc(eh.verpakking || 'rol') + ' van ' + esc(getal(eh.per)) + ' m · besteld ' + esc(getal(r.aantal)) + ' = <b>' + esc(getal(r.aantal * eh.per)) + ' m</b> op de leverbon</span>' : eh && eh.soort === 'stuk' && eh.per > 1 ? '<span class="chip c-info">📏 doos = ' + esc(getal(eh.per)) + ' stuks</span>' : r.eenheid ? '<span class="chip c-info">📏 ' + esc(r.eenheid) + '</span>' : '';
   // 6/12: aantal op de inkooporder lijkt in een andere eenheid (bv. 500 m op een rol-artikel)
   const vd = r.verdacht && r.verdacht.uitleg && st === 'open' ? '<div class="vdw">⚠️ <b>Eenheid nakijken:</b> ' + esc(r.verdacht.uitleg) + '. Kijk op de leverbon wat er echt binnen is' + (r.verdacht.juist ? ' (waarschijnlijk <b>' + esc(getal(r.verdacht.juist)) + '</b>)' : '') + ' en laat de inkooporder in Exact rechtzetten.</div>' : '';
-  return '<div class="rg" data-r="' + r.id + '"><div><div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + esc(r.code || '') + (r.levcode && r.levcode !== r.code ? ' · lev.code ' + esc(r.levcode) : '') + '</div>' +
+  return '<div class="rg" data-r="' + r.id + '"><div>' + (r.exact_id ? '<img class="rf" data-fid="' + esc(r.exact_id) + '" alt="" hidden>' : '') + '<div class="nm">' + esc(r.omschrijving || r.code) + '</div><div class="cd">' + esc(r.code || '') + (r.levcode && r.levcode !== r.code ? ' · lev.code ' + esc(r.levcode) : '') + '</div>' +
     '<div class="tel">Besteld <b>' + esc(getal(r.aantal)) + '</b> · in Exact <b>' + esc(getal(r.exact)) + '</b>' + (Number(r.wise_open) ? ' · in WISE afgevinkt <b>' + esc(getal(r.wise_open)) + '</b>' : '') + (st === 'open' ? ' · nog <b>' + esc(getal(rs)) + '</b>' : '') + '</div>' + extra + ((st === 'open' && akTip(o, r)) || ehc) + vd + '</div>' + rechts + '</div>';
 }
 // 5/12: eenheden (📏): Cebeo-bon in meter, Exact in rollen → WISE rekent om
@@ -129,7 +130,18 @@ function teken() {
     return '<div class="po' + (open.length ? '' : ' klaar') + '" data-po="' + esc(o.po_id) + '"><header><div><b>#' + esc(o.nummer) + ' · ' + esc(o.leverancier || '?') + '</b><small>besteld ' + esc(dag(o.besteld_op)) + (o.door ? ' door ' + esc(o.door) : '') + (o.verwacht_op ? ' · verwacht ' + esc(dag(o.verwacht_op)) : '') + (o.uw_ref ? ' · ref ' + esc(o.uw_ref) : '') + (o.omschrijving ? ' · ' + esc(o.omschrijving) : '') + '</small></div>' +
       (open.length > 1 ? '<button type="button" data-alles="' + esc(o.po_id) + '">✓ Alles binnen (' + open.length + ')</button>' : '') + '</header>' + (o.regels || []).map(r => regelHtml(o, r)).join('') + '</div>'; }).join('')
     : '<p class="leeg">' + (tab === 'open' ? 'Geen open inkooporders' : tab === 'wacht' ? 'Niets meer in Exact te zetten 🎉' : 'Niets recent ontvangen') + ($('q').value || filterIds ? ' voor deze zoekopdracht.' : '.') + '</p>';
+  vulFotos();
 }
+// 7/12: productfoto bij elke regel (zoals bij Klaarzetten; tik = groot)
+const RFOTO = {}, RFOTO_GEVRAAGD = new Set();
+async function vulFotos() {
+  if (!window.WISE || !WISE.fotos) return;
+  const nodig = [...new Set([...document.querySelectorAll('#lijst img.rf[data-fid]')].map(i => i.dataset.fid))].filter(id => !RFOTO_GEVRAAGD.has(id));
+  if (nodig.length) { nodig.forEach(id => RFOTO_GEVRAAGD.add(id)); try { Object.assign(RFOTO, await WISE.fotos(nodig)); } catch (e) {} }
+  document.querySelectorAll('#lijst img.rf[data-fid]').forEach(i => { const u = RFOTO[i.dataset.fid]; if (u && i.getAttribute('src') !== u) { i.src = u; i.hidden = false; } });
+}
+document.addEventListener('click', e => { const im = e.target.closest && e.target.closest('#lijst img.rf'); if (!im || !im.src) return;
+  const o = document.createElement('div'); o.className = 'fotogroot'; o.innerHTML = '<img alt="" src="' + im.src + '">'; o.onclick = () => o.remove(); document.body.appendChild(o); });
 async function laad() {
   $('laad').disabled = true;
   try { const d = await WISE.rpc('swift_ontvangen_lijst', { p_dagen: 7 }); orders = (d && d.orders || []).filter(o => (o.regels || []).length);
@@ -196,6 +208,6 @@ $('scan').addEventListener('click', async () => {
 WISE.klaar().then(ik => { if (!ik.mag_ontvangen) { $('recht').style.display = 'block'; return; } $('werk').style.display = 'block'; laad(); }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261206q"></script>
+<script src="nav.js?v=20261207a"></script>
 </body>
 </html>
