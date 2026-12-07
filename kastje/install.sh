@@ -10,6 +10,7 @@
 #   bash install.sh
 #
 # Codes en sleutels worden gevraagd en komen enkel op het kastje (/etc/wise, /boot/dietpi.txt), nooit op GitHub.
+# Opstartscherm: WISE-logo tijdens het opstarten (kastje/bootscherm.png), daarna meteen het tv-scherm.
 # Veilig: firewall (niets binnen, SSH enkel vanuit het lokale netwerk), automatische beveiligingsupdates,
 # de printerdienst draait als eigen gebruiker zonder rechten, elke nacht een herstart.
 set -euo pipefail
@@ -80,7 +81,7 @@ fi
 # extra opties: geen foutmeldingen, geen vertalen-balk, geluid mag (bel bij een nieuwe bestelling)
 mkdir -p /etc/chromium.d
 cat > /etc/chromium.d/wise <<'EOF'
-export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --noerrdialogs --disable-infobars --disable-translate --no-first-run --disable-session-crashed-bubble --check-for-update-interval=31536000 --autoplay-policy=no-user-gesture-required --overscroll-history-navigation=0"
+export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --default-background-color=0b1033ff --noerrdialogs --disable-infobars --disable-translate --no-first-run --disable-session-crashed-bubble --check-for-update-interval=31536000 --autoplay-policy=no-user-gesture-required --overscroll-history-navigation=0"
 EOF
 
 if [ -n "$PSLEUTEL" ]; then
@@ -139,6 +140,36 @@ EOF
   systemctl enable --now wise-printer
   echo "   Printer instellen en testen: WISE → Beheer → 🖨️ Bonprinter → 🧪 Testbon."
 fi
+
+echo "→ Opstartscherm WISE (geen tekst meer bij het opstarten)…"
+mkdir -p /opt/wise
+curl -fsSL "$BASIS/kastje/bootscherm.png" -o /opt/wise/bootscherm.png
+curl -fsSL "$BASIS/kastje/wise_bootscherm.py" -o /opt/wise/wise_bootscherm.py
+chmod 755 /opt/wise/wise_bootscherm.py
+cat > /etc/systemd/system/wise-bootscherm.service <<'EOF'
+[Unit]
+Description=WISE opstartscherm
+DefaultDependencies=no
+After=local-fs.target systemd-udevd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/wise/wise_bootscherm.py
+
+[Install]
+WantedBy=sysinit.target
+EOF
+systemctl daemon-reload; systemctl enable wise-bootscherm >/dev/null 2>&1 || true
+# stille opstart: geen kernelberichten, geen pinguïns, geen knipperende cursor
+STIL="quiet loglevel=0 vt.global_cursor_default=0 logo.nologo consoleblank=0"
+if [ -f /boot/dietpiEnv.txt ]; then
+  if grep -q '^extraargs=' /boot/dietpiEnv.txt; then
+    grep -q 'vt.global_cursor_default=0' /boot/dietpiEnv.txt || sed -i "s|^extraargs=\(.*\)|extraargs=\1 $STIL|" /boot/dietpiEnv.txt
+  else echo "extraargs=$STIL" >> /boot/dietpiEnv.txt; fi
+else
+  echo "   (geen /boot/dietpiEnv.txt gevonden: opstarttekst blijft zichtbaar, het opstartscherm werkt wel)"
+fi
+touch /root/.hushlogin
 
 if [ "$CEC" = "ja" ]; then
   echo "→ Tv aan/uit via HDMI-CEC (werkdagen 06:00 aan, 19:00 uit)…"
