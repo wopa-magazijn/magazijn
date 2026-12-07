@@ -115,7 +115,14 @@ def main():
         vol = naar_bytes(achter, bpp)
         einde = time.time() + 120; k = 0; volgende_vol = 0
         while time.time() < einde:
-            if k % 8 == 0 and x_draait(): return               # Chromium neemt over: stoppen
+            if k % 8 == 0 and x_draait():                      # Chromium neemt over: stoppen
+                # 7/12: framebuffer leegmaken en verbergen – op de ODROID-C5 ligt fb0 soms als laag BOVEN het beeld van Chromium
+                time.sleep(4)
+                try: f.seek(0); f.write(b'\0' * (stride * zh))
+                except OSError: pass
+                try: open('/sys/class/graphics/fb0/blank', 'w').write('1')
+                except OSError: pass
+                return
             if k % len(data) == 0 and time.time() >= volgende_vol:   # af en toe het hele beeld opnieuw (de console kan wissen),
                 schrijf(f, vol, 0, 0, zb, zh, bpp, stride); volgende_vol = time.time() + 6   # op het donkerste moment: geen flits
             schrijf(f, data[k % len(data)], x0, y0, vak, vak, bpp, stride)
