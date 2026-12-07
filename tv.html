@@ -99,8 +99,26 @@ html[data-tvthema=contrast] .kaart{border-width:2px}
 html[data-tvthema=licht]{background:#e9edf7}
 html[data-tvthema=licht] body{--bg1:#f3f5fb;--bg2:#dfe5f4;--ink:#14181f;--mute:#4d5670;--blauw:#2a47c9;--oranje:#d9620f;--groen:#4c8a12;--rood:#d12c2c;--kaart:#fff;--lijn:rgba(20,24,31,.12);background:linear-gradient(160deg,var(--bg1),var(--bg2))}
 html[data-tvthema=licht] .kol[data-k=mee] .kaart{--c:#7b88c9}
-html[data-tvthema=feest]{background:#2a0b12}
-html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,255,.08);background:radial-gradient(1200px 700px at 15% -10%,#8a1c2c 0%,transparent 60%),linear-gradient(160deg,var(--bg1),var(--bg2))}
+html[data-tvthema=feest]{background:#1a0508}
+html[data-tvthema=feest] body{--bg1:#4a0a14;--bg2:#0b3a1f;--kaart:rgba(255,255,255,.09);--lijn:rgba(255,215,120,.35);--groen:#7ee06a;--mute:#f1d9b0;
+  background:radial-gradient(900px 500px at 50% -10%,rgba(255,200,90,.35) 0%,transparent 60%),radial-gradient(1200px 700px at 10% 0%,#8a1424 0%,transparent 60%),radial-gradient(1000px 700px at 100% 100%,#0f5a2c 0%,transparent 60%),linear-gradient(160deg,var(--bg1),var(--bg2))}
+html[data-tvthema=feest] .kop .t{color:#ffe08a;text-shadow:0 0 .6em rgba(255,200,80,.5)}
+html[data-tvthema=feest] .kol{border-color:rgba(255,215,120,.35)}
+html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z-index:2}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+#fx .sn{position:absolute;top:-3vh;color:#fff;opacity:.85;animation:snval linear infinite;text-shadow:0 0 .3em rgba(255,255,255,.6)}
+@keyframes snval{to{transform:translate3d(var(--dx,2vw),106vh,0) rotate(360deg)}}
+#fx .sl{position:absolute;left:0;right:0;top:0;height:2.2vh;display:flex;justify-content:space-around;align-items:flex-start}
+#fx .sl:before{content:'';position:absolute;left:0;right:0;top:.5vh;height:2px;background:#2b5a2b;border-radius:2px}
+#fx .sl i{position:relative;width:.7vw;height:1.15vw;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;margin-top:.5vh;animation:lampje 1.6s ease-in-out infinite;box-shadow:0 0 1vw currentColor;background:currentColor}
+@keyframes lampje{50%{opacity:.25;box-shadow:none}}
+#fx .boom{position:absolute;bottom:2vh;font-size:5vw;filter:drop-shadow(0 0 1vw rgba(255,220,120,.5));animation:wieg 6s ease-in-out infinite}
+@keyframes wieg{50%{transform:rotate(2deg)}}
+#fx .vw{position:absolute;width:.4vw;height:.4vw;border-radius:50%;animation:vuur 2.6s ease-out infinite;opacity:0}
+@keyframes vuur{0%{opacity:1;transform:scale(.2)}70%{opacity:.9}100%{opacity:0;transform:scale(1);box-shadow:var(--vk)}}
+#feestband{position:fixed;left:50%;bottom:1.4vh;transform:translateX(-50%);z-index:3;font-weight:900;font-size:1.6vw;color:#ffe08a;background:rgba(74,10,20,.75);border:2px solid rgba(255,215,120,.6);border-radius:99px;padding:.5vw 2vw;text-shadow:0 0 .5em rgba(255,200,80,.6);white-space:nowrap;animation:gloei 3s ease-in-out infinite}
+@keyframes gloei{50%{box-shadow:0 0 2vw rgba(255,215,120,.45)}}
+
 </style>
 </head>
 <body>
@@ -145,7 +163,32 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
     setTimeout(() => { intro.classList.add('weg'); setTimeout(() => { intro.remove(); window.wiseIntroKlaar = true; document.dispatchEvent(new Event('wise-intro-klaar')); }, 1900); }, h.has('demo') ? 5000 : 12000);
   })();
   const zetMarge = m => { m = Math.max(0, Math.min(10, Number(m) || 0)); document.body.style.transform = m ? 'scale(' + (1 - 2 * m / 100) + ')' : ''; };
-  const zetThema = t => { document.documentElement.dataset.tvthema = /^(nacht|licht|groen|contrast|feest)$/.test(t || '') ? t : 'blauw'; };
+  const zetThema = t => { document.documentElement.dataset.tvthema = /^(nacht|licht|groen|contrast|feest)$/.test(t || '') ? t : 'blauw'; try { feestFx(); } catch (e) {} };
+  // 7/12: feestthema – sneeuw, lichtjesslinger, kerstbomen en (rond nieuwjaar) vuurwerk + een feestband
+  let fxAan = '';
+  function feestFx() {
+    const t = document.documentElement.dataset.tvthema, d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
+    const nieuwjaar = md >= 1227 || md <= 110, sleutel = t === 'feest' ? (nieuwjaar ? 'nj' : 'kerst') : '';
+    if (sleutel === fxAan) return; fxAan = sleutel;
+    ['fx', 'feestband'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
+    if (!sleutel || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const fx = document.createElement('div'); fx.id = 'fx'; let h = '<div class="sl">';
+    const kl = ['#ff4d4d', '#ffd23f', '#3fd2ff', '#7ee06a', '#ff8af0'];
+    for (let i = 0; i < 34; i++) h += '<i style="color:' + kl[i % 5] + ';animation-delay:' + (i % 5) * .32 + 's"></i>';
+    h += '</div>';
+    for (let i = 0; i < 46; i++) { const sz = .6 + Math.random() * 1.2; h += '<span class="sn" style="left:' + (Math.random() * 100).toFixed(1) + 'vw;font-size:' + sz.toFixed(2) + 'vw;animation-duration:' + (9 + Math.random() * 12).toFixed(1) + 's;animation-delay:-' + (Math.random() * 20).toFixed(1) + 's;--dx:' + ((Math.random() - .5) * 8).toFixed(1) + 'vw">' + (Math.random() < .5 ? '❄' : '•') + '</span>'; }
+    if (sleutel === 'kerst') h += '<div class="boom" style="left:1vw">🎄</div><div class="boom" style="right:1vw;animation-delay:-3s">🎄</div>';
+    else { h += '<div class="boom" style="left:1vw">🥂</div><div class="boom" style="right:1vw;animation-delay:-3s">🎆</div>';
+      const vk = ['#ffd23f', '#ff4d4d', '#3fd2ff', '#7ee06a', '#ff8af0'];
+      for (let i = 0; i < 6; i++) { const c = vk[i % 5], st = []; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; st.push((Math.cos(a) * 7).toFixed(1) + 'vw ' + (Math.sin(a) * 7).toFixed(1) + 'vw 0 .15vw ' + c); }
+        h += '<span class="vw" style="left:' + (10 + Math.random() * 80).toFixed(0) + 'vw;top:' + (12 + Math.random() * 35).toFixed(0) + 'vh;background:' + c + ';--vk:' + st.join(',') + ';animation-delay:' + (i * .9).toFixed(1) + 's;animation-duration:' + (2.4 + Math.random()).toFixed(1) + 's"></span>'; } }
+    fx.innerHTML = h; document.body.appendChild(fx);
+    const band = document.createElement('div'); band.id = 'feestband';
+    band.textContent = sleutel === 'kerst' ? '🎄 Zalige kerst en fijne feestdagen, van heel het WOPA-team 🎅' : '🎆 Gelukkig nieuwjaar ' + (md >= 1227 ? d.getFullYear() + 1 : d.getFullYear()) + '! 🥂';
+    document.body.appendChild(band);
+  }
+  setInterval(feestFx, 60000);
+
   const laadMarge = async () => {
     try { const r = await fetch(SB_URL + '/rest/v1/rpc/wise_tv_stijl', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: '{}' });
       if (r.ok) { const st = await r.json() || {}; zetMarge(h.has('marge') ? h.get('marge') : st.marge); zetThema(h.get('thema') || st.thema);
@@ -155,7 +198,7 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261207r';
+  const VERSIE = '20261207s';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
