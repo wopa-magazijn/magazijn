@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261207zc"></script>
+<script src="auth.js?v=20261207zd"></script>
 </head>
 <body>
 <main>
@@ -290,7 +290,7 @@ async function tekenTavond(p) {
     el.innerHTML = '<div style="border:2px dashed ' + (r.aan ? '#e8590c' : '#d0d5dd') + ';border-radius:12px;padding:10px 12px;margin:0 0 10px">' +
       '<label class="tg" style="margin:0"><span>🧪 <b>Testmodus</b>' + (tm ? ' – <b style="color:#e8590c">staat aan' + (r.sinds ? ' sinds ' + esc(r.sinds) : '') + '</b>' : '') + '</span><input type="checkbox" id="i-tavond"' + (tm ? ' checked' : '') + '></label>' +
       '<p class="sub" style="margin:4px 0 0">Blijft aan tot je hem uitzet. Zolang hij aan staat: het magazijn is altijd open, bestellingen komen meteen binnen en meldingen gaan naar <b>iedereen die mag klaarzetten</b> (en de beheerders): iedereen mag meedoen. ' +
-      '<b>Elke nacht om 00:00</b> worden alle bestellingen gewist (eerst bewaard in het archief) en begint de nummering terug bij 1. Ook de uitgiftebonnen gaan mee (behalve wat al als geboekt in Exact staat); het logboek blijft. Na de livegang kan de testmodus niet meer aan.' +
+      '<b>Elke nacht om 00:00</b> worden alle bestellingen gewist (eerst bewaard in het archief) en begint de nummering terug bij 1. Ook alle uitgiftebonnen gaan mee; het logboek blijft. Na de livegang kan de testmodus niet meer aan.' +
       (r.laatste_reset ? ' Laatste nachtwis: ' + esc(r.laatste_reset) + '.' : '') + '</p>' +
       ((r.test || []).length ? '<div class="kop2" style="margin-top:10px">🧪 Testaccounts op deze pc (elk in een eigen tabblad)</div><div class="slnieuw" style="grid-template-columns:1fr">' +
         r.test.map(t => '<button type="button" class="knop2" data-tabw="' + esc(t.id) + '" data-tabn="' + esc(t.naam) + '">' + (t.naam.includes('Uitgever') ? '📦 ' : '🔧 ') + esc(t.naam) + ': ' + (t.login ? 'nieuw wachtwoord kiezen' : 'eerste keer, wachtwoord kiezen') + '</button>').join('') +
@@ -1131,7 +1131,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261207zc"></script>
+<script src="nav.js?v=20261207zd"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
