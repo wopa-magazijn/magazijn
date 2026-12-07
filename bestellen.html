@@ -101,7 +101,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261207zn"></script>
+<script src="auth.js?v=20261207zo"></script>
 </head>
 <body>
 <main>
@@ -827,7 +827,7 @@ function tekenMijn() {
       (a.status === 'nieuw' ? '<div class="kn">' + (!a.wacht_levering && !a.behandelaar ? '<button data-bij="' + esc(a.nr) + '" data-werf="' + esc(a.project) + '">➕ Bijbestellen</button>' : '') + '<button data-annuleer="' + esc(a.nr) + '">✕ Annuleren</button></div>' : '') +
       (a.status === 'klaar' && a.ophaalcode ? '<div class="kn"><button data-qr="' + esc(a.nr) + '" style="background:var(--blauw,#2a347c);color:#fff;border-color:var(--blauw,#2a347c)">📱 Toon ophaal-QR</button></div>' : '') +
       ((a.regels || []).some(r => !r.door_magazijn) ? '<div class="kn"><button data-opnieuw="' + esc(a.nr) + '">🔁 Opnieuw bestellen</button></div>' : '') +
-      (a.status === 'opgehaald' && !a.ontvangen_op ? '<div class="kn"><button data-ontv="' + esc(a.nr) + '" style="background:var(--ok);color:#fff;border-color:var(--ok)">✓ Ik heb het ontvangen</button></div>' : '') + '</div>';
+      (a.status === 'opgehaald' && !a.ontvangen_op && a.opgehaald_door && a.opgehaald_door !== a.technieker ? '<div class="kn"><button data-ontv="' + esc(a.nr) + '" style="background:var(--ok);color:#fff;border-color:var(--ok)">✓ Ik heb het ontvangen</button></div>' : '') + '</div>';
   }).join('');
 }
 async function laadMijn() {
@@ -893,6 +893,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261207zn"></script>
+<script src="nav.js?v=20261207zo"></script>
 </body>
 </html>
