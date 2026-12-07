@@ -138,6 +138,8 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
   // 7/12: opstartfilmpje (uiltje licht op + korte jingle, niet tussen 22 en 6 uur) en rand rond het beeld (Beheer → 📺 Toestellen)
   (function () {
     const intro = document.getElementById('intro'); if (!intro) return;
+    // na een automatische update (…?r=) geen opstartfilmpje en geen jingle: gewoon stil verder
+    if (/[?&]r=\d/.test(location.search)) { intro.remove(); window.wiseIntroKlaar = true; try { history.replaceState(null, '', location.pathname); } catch (e) {} return; }
     const uur = new Date().getHours();
     if (uur >= 6 && uur < 22 && !h.has('stil')) setTimeout(() => { try { const a = new Audio('tv-intro.wav'); a.volume = .8; const p = a.play(); if (p) p.catch(() => {}); } catch (e) {} }, 900);
     setTimeout(() => { intro.classList.add('weg'); setTimeout(() => { intro.remove(); window.wiseIntroKlaar = true; document.dispatchEvent(new Event('wise-intro-klaar')); }, 1900); }, h.has('demo') ? 5000 : 12000);
@@ -153,7 +155,7 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261207q';
+  const VERSIE = '20261207r';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
