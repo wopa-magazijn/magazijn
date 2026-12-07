@@ -65,14 +65,14 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
 .radio[hidden]{display:none}
 .radio .lg{width:2.4em;height:2.4em;border-radius:50%;background:#fff center/cover no-repeat;flex:none;display:flex;align-items:center;justify-content:center;font-size:1.3em;color:#2a347c;overflow:hidden}
 .radio .lg img{width:100%;height:100%;object-fit:contain;background:#fff}
-.radio .tx{display:flex;flex-direction:column;line-height:1.1;min-width:0}
+.radio .tx{display:flex;flex-direction:column;justify-content:center;line-height:1.15;min-width:0;gap:.15em}
 .radio .tx small{color:var(--mute);font-size:.72em;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 .radio .tx b{font-size:1.15em;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.radio .eq{display:flex;align-items:flex-end;gap:.14em;height:1.5em;flex:none}
+.radio .eq{display:flex;align-items:flex-end;align-self:center;gap:.14em;height:1.5em;flex:none;margin-left:.2em}
 .radio .eq i{width:.26em;background:var(--groen);border-radius:.1em;height:30%;animation:eq 1s ease-in-out infinite;transform-origin:bottom;transition:opacity .4s}
 .radio .eq i:nth-child(2){animation-delay:-.4s}.radio .eq i:nth-child(3){animation-delay:-.7s}.radio .eq i:nth-child(4){animation-delay:-.2s}
 @keyframes eq{0%,100%{height:25%}50%{height:100%}}
-.radio.stil .eq i{animation:none;height:15%;opacity:.5}
+.radio.stil .eq{display:none}.radio{align-self:center}
 .radio.zacht .eq{transform:scaleY(.4)}.radio .eq{transition:transform .5s}
 .radio.fout{background:rgba(255,91,91,.15);border-color:rgba(255,91,91,.5)}
 @media (prefers-reduced-motion:reduce){.radio .eq i{animation:none;height:60%}}
