@@ -581,8 +581,8 @@ window.wiseMeldingen = async function (pId, naam) {
   const n_ = document.getElementById('swnav');
   function compact(ik) {
     if (!ik) return; ikC = ik;
-    const alle = [...n_.querySelectorAll('a[data-f]')].filter(a => a.dataset.toegelaten === '1' || a.style.display !== 'none');
-    alle.forEach(a => a.dataset.toegelaten = '1');
+    // 7/12: altijd opnieuw volgens de rechten van wie NU aangemeld is (vroeger bleef het menu van de vorige gebruiker hangen na wisselen zonder herladen)
+    const alle = [...n_.querySelectorAll('a[data-f]')].filter(a => { const f = RECHT[a.dataset.f]; const mag = !f || f(ik); if (!mag) { a.style.display = 'none'; a.dataset.meer = ''; } return mag; });
     const app = document.getElementById('swapp');
     let meer = document.getElementById('swmeer');
     if (alle.length + 1 <= 6) { alle.forEach(a => { a.style.display = ''; a.dataset.meer = ''; }); if (app) app.style.display = ''; if (meer) meer.style.display = 'none'; return; }
@@ -602,7 +602,7 @@ window.wiseMeldingen = async function (pId, naam) {
   const MEER_UITLEG = { 'bakken.html': 'vrij nemen', 'eenheden.html': 'rol, meter of doos', 'bestellen.html': 'materiaal vragen', 'aanvragen.html': 'bestellingen klaarleggen', 'uitgifte.html': 'bon aan de toog', 'ontvangen.html': 'levering binnen', 'telling.html': 'voorraad tellen', 'scanronde.html': 'barcodes scannen', 'etiketten.html': 'QR-etiketten printen', 'ronde.html': "foto's nemen", 'koppelen.html': 'fotoronde → artikel', 'inkoop.html': 'bijbestellen', 'teboeken.html': 'nog in Exact zetten', 'exact.html': 'gegevens uit Exact', 'documenten.html': 'facturen & lijsten', 'werklijst.html': 'taken & goedkeuren', 'beheer.html': 'mensen & rechten' };
   function toonMeer() {
     const fav = (leesFav() || standaardFav(ikC || {}));
-    const lijst = [...n_.querySelectorAll('a[data-f]')].filter(a => a.dataset.toegelaten === '1' && a.dataset.f !== 'index.html');
+    const lijst = [...n_.querySelectorAll('a[data-f]')].filter(a => { const f = RECHT[a.dataset.f]; return a.dataset.f !== 'index.html' && ikC && (!f || f(ikC)); });
     const per = {}; lijst.forEach(a => { per[a.dataset.f] = a; });
     const tegel = a => {
       const f = a.dataset.f, aan = fav.includes(f), bd = a.querySelector('.bdg'), ic = a.querySelector('i');

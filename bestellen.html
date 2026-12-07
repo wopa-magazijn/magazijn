@@ -100,7 +100,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261207i"></script>
+<script src="auth.js?v=20261207j"></script>
 </head>
 <body>
 <main>
@@ -389,9 +389,9 @@ async function favFotos() {
 function favZet(d) { FAV = { ster: d.ster || [], vaak: d.vaak || [] }; STER.clear(); FAV.ster.forEach(x => STER.add(x.exact_id)); tekenFav(); favFotos(); }
 async function laadFav() {
   const ik = WISE.ik && WISE.ik(); if (!ik) return;
-  try { const c = JSON.parse(localStorage.getItem('wise_fav') || 'null'); if (c && c.uid === ik.id) favZet(c.d); } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem('wise_fav_art') || 'null'); if (c && c.uid === ik.id) favZet(c.d); } catch (e) {}
   if (WISE.offline()) return;
-  try { const d = await WISE.rpc('swift_favorieten'); if (d && d.ok) { favZet(d); try { localStorage.setItem('wise_fav', JSON.stringify({ uid: ik.id, d })); } catch (e) {} } } catch (e) {}
+  try { const d = await WISE.rpc('swift_favorieten'); if (d && d.ok) { favZet(d); try { localStorage.setItem('wise_fav_art', JSON.stringify({ uid: ik.id, d })); } catch (e) {} } } catch (e) {}
 }
 function tekenFav() {
   const el = $('fav'); if (!el) return;
@@ -881,6 +881,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261207i"></script>
+<script src="nav.js?v=20261207j"></script>
 </body>
 </html>
