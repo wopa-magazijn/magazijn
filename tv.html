@@ -198,7 +198,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261207v';
+  const VERSIE = '20261207w';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
@@ -290,6 +290,19 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
     a.addEventListener('ended', verder); a.addEventListener('error', verder);
     if (rConf && rConf.speel && !ra.paused) await new Promise(r => setTimeout(r, 700));   // eerst de radio laten zakken, dan het belletje
     a.play().then(() => { geblokkeerd = false; }).catch(() => { speelt = false; wacht = []; if (!geblokkeerd) { geblokkeerd = true; $('verb').textContent += ' · 🔇 geluid geblokkeerd door de browser (tik één keer op het scherm)'; } });
+  }
+  // 7/12: testbelletje op afstand (Beheer → Toestellen → 🔔 Test op tv); de tv meldt terug of het lukte
+  let testVorig;
+  function testMeld(u) { if (DEMO) return; fetch(SB_URL + '/rest/v1/rpc/wise_tv_testbel_meld', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code, p_uitkomst: u }) }).catch(() => {}); }
+  function testBel(t) {
+    if (testVorig === undefined) { testVorig = t || null; return; }   // bij het opstarten niet afspelen
+    if (!t || t === testVorig) return; testVorig = t;
+    const a = new Audio('geluid/belletje.mp3'); a.volume = 1;
+    window.__belBezig = true; radioZacht(5000);
+    const b = document.createElement('div'); b.textContent = '🔔 Testbelletje'; b.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:9;font:900 4vw system-ui;color:#fff;background:rgba(20,30,80,.9);padding:1.5vw 3vw;border-radius:2vw;box-shadow:0 0 4vw rgba(0,0,0,.5)'; document.body.appendChild(b); setTimeout(() => b.remove(), 4000);
+    const klaar = () => { window.__belBezig = false; radioZacht(1500); };
+    a.addEventListener('ended', klaar); a.addEventListener('error', () => { klaar(); testMeld('fout'); });
+    setTimeout(() => a.play().then(() => testMeld('gespeeld')).catch(e => { klaar(); testMeld(e && e.name === 'NotAllowedError' ? 'geblokkeerd' : 'fout'); }), 700);
   }
   document.addEventListener('click', () => { if (geblokkeerd) { geblokkeerd = false; const a = new Audio('geluid/belletje.mp3'); a.volume = .01; a.play().catch(() => {}); } });
   function belletjes(items) {
@@ -395,7 +408,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
       if (!d || !d.ok) { toon('🔑 Dit scherm is (nog) niet gekoppeld', 'Maak in WISE → Beheer → Toestellen een schermcode en open daarna tv.html#c=&lt;code&gt;. Een ingetrokken code werkt niet meer.'); return; }
       $('melding').style.display = 'none'; fouten = 0;
       $('verb').className = 'verbinding'; $('verb').textContent = esc(d.naam) + ' · bijgewerkt ' + new Date().toLocaleTimeString('nl-BE');
-      if (d.geluid) geluidConf = d.geluid;
+      if (d.geluid) { testBel(d.geluid.test); geluidConf = d.geluid; }
       radio(d.radio);
       ster(d.ster);
       teken(d.items || [], d.vandaag);

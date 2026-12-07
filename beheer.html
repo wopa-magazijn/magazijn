@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261207v"></script>
+<script src="auth.js?v=20261207w"></script>
 </head>
 <body>
 <main>
@@ -1066,7 +1066,8 @@ async function laadGel() {
       MOMENTEN.map(([k, t]) => { const m = c[k] || {}; return '<div class="gr' + (m.aan === false ? ' uit' : '') + '" data-gk="' + k + '"><label class="tg"><span><b>' + t + '</b></span><input type="checkbox" data-ga="' + k + '"' + (m.aan !== false ? ' checked' : '') + '></label>' +
         '<select data-gd="' + k + '" aria-label="Deuntje voor ' + t + '">' + DEUNTJES.map(([v, n]) => '<option value="' + v + '"' + ((m.deuntje || 'belletje') === v ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
         '<button type="button" class="luister" data-gl="' + k + '">▶️ Luister</button></div>'; }).join('') +
-      '<p class="sub" style="margin:0">De tv\'s nemen een wijziging binnen enkele seconden over. Zet het volume van de tv zelf niet te zacht.</p>';
+      '<p class="sub" style="margin:0">De tv\'s nemen een wijziging binnen enkele seconden over. Zet het volume van de tv zelf niet te zacht.</p>' +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px"><button type="button" class="knop" id="g-test">🔔 Test op tv</button><span class="sub" id="g-testuit" style="margin:0"></span></div>';
     zetGelAan();
   } catch (e) { $('gel').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
@@ -1077,6 +1078,19 @@ async function bewaarGel() {
   try { const r = await WISE.rpc('swift_tv_geluid_zet', { p_conf: c }); if (!r.ok) throw new Error(r.reden); gelConf = r.conf; toast('Bewaard. De tv\'s nemen het meteen over.'); }
   catch (er) { toast('Lukte niet: ' + er.message); laadGel(); }
 }
+// 7/12: testbelletje op afstand – de tv speelt het en meldt terug of het lukte
+document.addEventListener('click', async e => {
+  if (!e.target || e.target.id !== 'g-test') return;
+  const uit = $('g-testuit'); e.target.disabled = true; uit.textContent = 'Verstuurd… de tv speelt het binnen enkele seconden.';
+  try {
+    const r = await WISE.rpc('swift_tv_testbel'); if (!r || !r.ok) throw new Error((r && r.reden) || 'niet gelukt');
+    let n = 0; const kijk = async () => {
+      n++; let u = null; try { u = await WISE.rpc('swift_tv_testbel_uitkomst'); } catch (x) {}
+      if (u && u.uitkomst) { const w = u.uitkomst.split(' · ')[0]; uit.textContent = ({ gespeeld: '✅ De tv heeft het belletje gespeeld (' + u.om + '). Hoor je niets? Dan staat het geluid van de tv/het kastje te zacht of op een andere uitgang.', geblokkeerd: '🔇 De browser op de tv blokkeert geluid. Tik één keer op het tv-scherm of herstart het kastje.', fout: '⚠️ Het geluidsbestand kon niet spelen op de tv.' })[w] || u.uitkomst; e.target.disabled = false; return; }
+      if (n < 15) setTimeout(kijk, 2000); else { uit.textContent = '⏳ Geen antwoord van de tv. Staat hij aan en is de nieuwste versie geladen?'; e.target.disabled = false; }
+    }; setTimeout(kijk, 2000);
+  } catch (er) { uit.textContent = 'Lukte niet: ' + er.message; e.target.disabled = false; }
+});
 $('geluidgroep').addEventListener('toggle', () => { if ($('geluidgroep').open) laadGel(); });
 $('gel').addEventListener('input', e => { if (e.target.id === 'g-vol') $('g-volt').textContent = e.target.value + '%'; });
 $('gel').addEventListener('change', e => {
@@ -1115,7 +1129,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261207v"></script>
+<script src="nav.js?v=20261207w"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
