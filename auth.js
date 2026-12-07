@@ -206,6 +206,11 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
   // 4/12: offline – laatst gekende gebruiker op dit toestel (max. 14 dagen), alleen om de app zonder verbinding te openen
   let offline = false;
   const netFout = e => !navigator.onLine || /fetch|network|load failed|timed? ?out|ERR_INTERNET/i.test(String(e && e.message || e));
+  // 7/12: bij afmelden of wisselen van gebruiker de gsm-meldingen loskoppelen van de vorige persoon (anders krijgt bv. een technieker de meldingen van de beheerder)
+  async function pushLos() {
+    try { if (!('serviceWorker' in navigator) || !sb) return; const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); if (!sub) return;
+      try { await sb.rpc('swift_webpush_uit', { p_endpoint: sub.endpoint }); } catch (e) {} await sub.unsubscribe(); } catch (e) {}
+  }
   function bewaarIk(uid, r) { try { localStorage.setItem('wise_ik_offline', JSON.stringify({ uid, t: Date.now(), ik: r })); } catch (e) {} }
   function oudIk(uid) { try { const o = JSON.parse(localStorage.getItem('wise_ik_offline') || 'null'); return o && o.uid === uid && Date.now() - o.t < 14 * 864e5 ? Object.assign({}, o.ik, { offline: true }) : null; } catch (e) { return null; } }
   function klaar() {
@@ -221,7 +226,7 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
       const wk = welkom();
       if (wk && data.session && !confirm('Op dit toestel is al iemand aangemeld bij WISE.\n\nAfmelden en verdergaan als nieuwe gebruiker (' + wk.login.replace(/@wise\.wopa\.be$/i, '') + ')?')) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
       else if (wk) {
-        if (data.session) await sb.auth.signOut();
+        if (data.session) { await pushLos(); await sb.auth.signOut(); }
         try { localStorage.removeItem('wopa_k'); } catch (e) {}
         toonWelkom(wk); return new Promise(res => wachters.push(res));
       }
@@ -258,6 +263,7 @@ try { const th = localStorage.getItem('wise_thema') || 'auto', tx = localStorage
     async afmelden() {
       let wacht = 0; try { wacht = (JSON.parse(localStorage.getItem('wise_wachtrij') || '[]') || []).length; } catch (e) {}
       if (wacht && !confirm('Er wacht nog ' + wacht + (wacht === 1 ? ' bestelling' : ' bestellingen') + ' op verbinding. Afmelden wist die van deze gsm.\n\nToch afmelden?')) return;
+      await pushLos();
       try { await klaar(); await sb.auth.signOut(); } catch (e) {} ik = null; klaarBelofte = null; try { localStorage.removeItem('wopa_k'); sessionStorage.removeItem('wopa_k_herlaad'); ['wise_ik_offline', 'wise_cat', 'wise_wachtrij'].forEach(k => localStorage.removeItem(k)); } catch (e) {} toonNaam(); toonLogin('Je bent afgemeld.'); }
   };
   // geen team-code op dit toestel? meteen aanmelden/ophalen

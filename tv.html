@@ -153,7 +153,7 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261207o';
+  const VERSIE = '20261207p';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
@@ -176,7 +176,7 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
   setInterval(() => {
     if (!rConf || !rConf.speel) return;
     const hoog = Math.max(.05, Math.min(1, (rConf.volume || 60) / 100)), laag = hoog * Math.max(0, Math.min(.8, (rConf.zacht == null ? 20 : rConf.zacht) / 100));
-    const zacht = Date.now() < zachtTot; rDoel = zacht ? laag : hoog;
+    const zacht = Date.now() < zachtTot; rDoel = zacht ? (window.__belBezig ? Math.min(laag, hoog * .06) : laag) : hoog;   // 7/12: tijdens een belletje bijna stil
     rVol += (rDoel - rVol) * (rDoel < rVol ? .35 : .07); if (Math.abs(rDoel - rVol) < .005) rVol = rDoel;
     try { ra.volume = Math.max(0, Math.min(1, rVol)); } catch (e) {}
     $('radio').classList.toggle('zacht', zacht);
@@ -240,9 +240,10 @@ html[data-tvthema=feest] body{--bg1:#3a0d18;--bg2:#0f3a22;--kaart:rgba(255,255,2
     const x = wacht.shift(); speelt = true;
     let src = 'geluid/belletje.mp3'; try { src = await geluidBron(x); } catch (e) {}
     const a = new Audio(src); a.volume = Math.max(.1, Math.min(1, ((geluidConf && geluidConf.volume) || 80) / 100));
-    radioZacht(8000);
-    const verder = () => { speelt = false; radioZacht(1500); setTimeout(speel, 400); };
+    window.__belBezig = true; radioZacht(8000);
+    const verder = () => { speelt = false; window.__belBezig = false; radioZacht(1500); setTimeout(speel, 400); };
     a.addEventListener('ended', verder); a.addEventListener('error', verder);
+    if (rConf && rConf.speel && !ra.paused) await new Promise(r => setTimeout(r, 700));   // eerst de radio laten zakken, dan het belletje
     a.play().then(() => { geblokkeerd = false; }).catch(() => { speelt = false; wacht = []; if (!geblokkeerd) { geblokkeerd = true; $('verb').textContent += ' · 🔇 geluid geblokkeerd door de browser (tik één keer op het scherm)'; } });
   }
   document.addEventListener('click', () => { if (geblokkeerd) { geblokkeerd = false; const a = new Audio('geluid/belletje.mp3'); a.volume = .01; a.play().catch(() => {}); } });
