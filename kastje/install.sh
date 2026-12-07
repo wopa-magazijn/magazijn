@@ -46,6 +46,7 @@ read -r -p "Tv op werkdagen om 06:00 aan en om 19:00 uit via HDMI-CEC? (ja/nee) 
 
 echo; echo "→ Naam en tijdzone…"
 hostnamectl set-hostname "$NAAM" 2>/dev/null || echo "$NAAM" > /etc/hostname
+find / -xdev -path '*chromium*' -name 'Singleton*' -exec rm -f {} + 2>/dev/null || true   # na een naamswijziging start Chromium anders niet
 # tijdzone Brussel (ook zonder systemd-timedated)
 ln -sf /usr/share/zoneinfo/Europe/Brussels /etc/localtime; echo Europe/Brussels > /etc/timezone
 timedatectl set-timezone Europe/Brussels 2>/dev/null || true
