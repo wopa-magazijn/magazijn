@@ -153,6 +153,7 @@ curl -fsSL "$BASIS/kastje/bootscherm_achter.png" -o /opt/wise/bootscherm_achter.
 curl -fsSL "$BASIS/kastje/bootscherm_uil.png" -o /opt/wise/bootscherm_uil.png
 curl -fsSL "$BASIS/kastje/bootgeluid.wav" -o /opt/wise/bootgeluid.wav
 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq alsa-utils >/dev/null 2>&1 || true   # aplay voor het opstartgeluid
+curl -fsSL "$BASIS/kastje/geluid_mengen.sh" -o /opt/wise/geluid_mengen.sh && bash /opt/wise/geluid_mengen.sh >/dev/null || true   # 7/12: radio + belletje tegelijk (dmix)
 curl -fsSL "$BASIS/kastje/wise_bootscherm.py" -o /opt/wise/wise_bootscherm.py
 chmod 755 /opt/wise/wise_bootscherm.py
 cat > /etc/systemd/system/wise-bootscherm.service <<'EOF'
