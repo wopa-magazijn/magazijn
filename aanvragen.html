@@ -118,8 +118,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261207zd"></script>
-<script src="bon.js?v=20261207zd"></script>
+<script src="auth.js?v=20261207ze"></script>
+<script src="bon.js?v=20261207ze"></script>
 </head>
 <body>
 <main>
@@ -173,7 +173,7 @@ function vraag(titel, uitleg, standaard, soort, keuzes) {
 let ik = null, lijst = [], alles = false, open = new Set();
 try { open = new Set(JSON.parse(sessionStorage.getItem('wise_aanv_open') || '[]')); } catch (e) {}
 const bewaarOpen = () => { try { sessionStorage.setItem('wise_aanv_open', JSON.stringify([...open])); } catch (e) {} };
-const STATUS = { nieuw: 'Nieuw', in_behandeling: 'Wordt klaargezet', klaar: 'Ligt klaar', opgehaald: 'Opgehaald', geannuleerd: 'Geannuleerd' };
+const STATUS = { nieuw: 'Binnen', in_behandeling: 'Wordt klaargezet', klaar: 'Ligt klaar', opgehaald: 'Opgehaald', geannuleerd: 'Geannuleerd' };
 // 4/12: ophaalvakken (zelf in te stellen door het team) en uitgifte-eenheden (meter / hele rol)
 let VAKKEN = null;
 async function laadVakken() { try { const r = await WISE.rpc('swift_ophaalvakken'); VAKKEN = r && r.ok ? r.vakken : []; } catch (e) { VAKKEN = []; } return VAKKEN; }
@@ -211,7 +211,7 @@ function kaart(a) {
   if ((a.status === 'nieuw' || a.status === 'in_behandeling') && a.vroegst_klaar && new Date(a.vroegst_klaar) > new Date()) s2 += ' · ⏰ technieker verwacht het ten vroegste ' + esc(UUR.format(new Date(a.vroegst_klaar)));
   if (a.behandelaar && a.status === 'in_behandeling') s2 += ' · ' + (mijn ? 'jij' : esc(a.behandelaar));
   if (a.status === 'klaar') s2 += ' · klaargezet door ' + esc(a.klaargezet_door);
-  if (a.status === 'opgehaald') s2 += ' · meegegeven door ' + esc(a.uitgegeven_door);
+  if (a.status === 'opgehaald') s2 += ' · opgehaald, meegegeven door ' + esc(a.uitgegeven_door);
   const tag = a.ter_goedkeuring && a.status === 'nieuw' ? '<span class="tag t-gk">🛑 ter goedkeuring</span>'
     : a.wacht_levering && a.status === 'nieuw' ? '<span class="tag t-wacht">📦 wacht op levering</span>'
     : a.wacht && a.status === 'nieuw' && !a.ter_goedkeuring ? '<span class="tag t-wacht">vanaf ' + esc(wanneer(a.vrij_vanaf)) + '</span>'
@@ -281,7 +281,7 @@ function teken() {
   const nu = nw.filter(a => !a.wacht && !a.ter_goedkeuring), later = nw.filter(a => a.wacht && !a.ter_goedkeuring), lev = lijst.filter(a => a.status === 'nieuw' && a.wacht_levering);
   const bezig = lijst.filter(a => a.status === 'in_behandeling'), klaar = lijst.filter(a => a.status === 'klaar');
   const af = lijst.filter(a => a.status === 'opgehaald' || a.status === 'geannuleerd').reverse();
-  const html = groep('🛑 Ter goedkeuring', gk) + groep('🆕 Nieuw', nu) + groep('👷 Wordt klaargezet', bezig) + groep('📦 Ligt klaar', klaar) + groep('🕓 Komt later binnen', later) + groep('🚚 Wacht op levering (nalevering)', lev) + (alles ? groep('✔️ Afgewerkt (7 dagen)', af) : '');
+  const html = groep('🛑 Ter goedkeuring', gk) + groep('📥 Binnen', nu) + groep('👷 Wordt klaargezet', bezig) + groep('📦 Ligt klaar', klaar) + groep('🕓 Komt later binnen', later) + groep('🚚 Wacht op levering (nalevering)', lev) + (alles ? groep('✔️ Afgewerkt (7 dagen)', af) : '');
   // open zoekvakjes ("Artikel toevoegen") niet wegvegen tijdens het automatisch verversen
   if (document.querySelector('.extra form') && !teken.moet) return;
   teken.moet = false;
@@ -449,7 +449,7 @@ async function metOvername(fn, args, a) {
   }
   return d;
 }
-const FOUT = { al_opgehaald: 'Die bestelling is al meegegeven.', al_geannuleerd: 'Die bestelling is geannuleerd.', geen_recht: 'Je hebt geen recht Uitgeven.', bestaat_niet: 'Die bestelling bestaat niet meer.', niet_open: 'Die bestelling is al afgewerkt.',
+const FOUT = { al_opgehaald: 'Die bestelling is al opgehaald.', al_geannuleerd: 'Die bestelling is geannuleerd.', geen_recht: 'Je hebt geen recht Uitgeven.', bestaat_niet: 'Die bestelling bestaat niet meer.', niet_open: 'Die bestelling is al afgewerkt.',
   niet_klaar: 'Duid eerst alles aan en zet ze klaar.', niets_mee: 'Er gaat niets mee. Zet ze op wacht tot de levering, of annuleer met een reden.', opmerking_nodig: 'Kies een reden.', aantal: 'Dat aantal kan niet.',
   er_gaat_iets_mee: 'Er gaat wel iets mee: zet ze klaar en geef mee; het bestelde wordt vanzelf een nalevering.', niets_besteld: 'Er staat niets op Besteld.', extra_regel: 'Een toegevoegd artikel haal je weg met ✕ Weg.', vrij_regel: 'Dit staat niet in Exact: voeg het juiste artikel toe met ➕ en zet deze regel op Ander of Niet.' };
 const fout = d => { if (d) toast(FOUT[d.reden] || ('Niet gelukt' + (d.reden ? ' (' + d.reden + ')' : '') + '.')); };
@@ -653,7 +653,7 @@ $('scanqr').addEventListener('click', async () => {
   if (!r.ok) { toast(r.reden === 'niet_gevonden' ? 'Deze ophaal-QR hoort bij geen enkele bestelling.' : r.reden === 'geen_ophaalcode' ? 'Dit is geen ophaal-QR van WISE.' : r.reden === 'geen_recht' ? 'Alleen het magazijn kan ophaal-QR\'s scannen.' : 'Niet gelukt.'); return; }
   const a = r.bestelling, nr = a.nr;
   const toon = async () => { open.add(nr); bewaarOpen(); await laad(true); const el = document.querySelector('details.a[data-nr="' + nr + '"]'); if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
-  if (a.status !== 'klaar') { await toon(); toast('#' + nr + ' van ' + a.technieker + ': ' + (a.status === 'opgehaald' ? 'is al meegegeven.' : a.status === 'geannuleerd' ? 'is geannuleerd.' : 'staat nog niet klaar.')); return; }
+  if (a.status !== 'klaar') { await toon(); toast('#' + nr + ' van ' + a.technieker + ': ' + (a.status === 'opgehaald' ? 'is al opgehaald.' : a.status === 'geannuleerd' ? 'is geannuleerd.' : 'staat nog niet klaar.')); return; }
   const ja = await vraag('Meegeven?', '#' + nr + ' · ' + a.technieker + (a.project ? ' · ' + a.project : '') + '. De ophaal-QR klopt. Meegeven aan ' + a.technieker + '?', '', 'geen'); if (!ja) { await toon(); return; }
   let d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: false, p_opgehaald_door: a.technieker });
   if (!d.ok && d.reden === 'geen_exact_klant') {
@@ -670,6 +670,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261207zd"></script>
+<script src="nav.js?v=20261207ze"></script>
 </body>
 </html>
