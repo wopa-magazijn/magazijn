@@ -33,6 +33,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
 .kol{background:rgba(0,0,0,.16);border:1px solid var(--lijn);border-radius:1em;display:flex;flex-direction:column;min-height:0;position:relative;overflow:hidden}
 .kol h2{display:flex;align-items:center;gap:.5em;padding:.7em .9em .55em;font-size:1.25em;white-space:nowrap;font-weight:900;letter-spacing:.03em;text-transform:uppercase}
 .kol h2 .n{margin-left:auto;min-width:1.8em;text-align:center;border-radius:99px;padding:.1em .55em;font-size:.95em;background:rgba(255,255,255,.12)}
+.kol[data-k=bezig] h2{font-size:1.08em;letter-spacing:.01em}
 .kol h2::before{content:"";width:.7em;height:.7em;border-radius:50%;background:var(--c)}
 .kol .lijst{flex:1;overflow:hidden;padding:.2em .7em .7em;display:flex;flex-direction:column;gap:.6em}
 .kol[data-k=nieuw]{--c:var(--blauw)}.kol[data-k=bezig]{--c:var(--oranje)}.kol[data-k=klaar]{--c:var(--groen)}.kol[data-k=mee]{--c:#c9d1ff}
@@ -66,7 +67,7 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
 .verbinding.demo{display:none}
 .verbinding.fout{color:var(--rood);opacity:1;font-weight:800;display:block}
 /* 7/12: systeemstatus (zelfde controles als Beheer → Systeem) */
-.sysst{position:fixed;left:1.6em;bottom:.45em;display:flex;gap:1.1em;font-size:.78em;color:var(--mute);white-space:nowrap;z-index:3}
+.sysst{display:flex;gap:1em;font-size:.72em;color:var(--mute);white-space:nowrap;margin-top:.35em}.sysst[hidden]{display:none}
 .sysst span{display:inline-flex;align-items:center;gap:.35em}.sysst i{width:.7em;height:.7em;border-radius:50%;background:#22c55e;box-shadow:0 0 .5em rgba(34,197,94,.7)}
 .sysst span.slecht{color:#ff8a8a;font-weight:800}.sysst span.slecht i{background:#ef4444;box-shadow:0 0 .6em rgba(239,68,68,.9);animation:sysknip 1.2s ease-in-out infinite}
 @keyframes sysknip{50%{opacity:.3}}
@@ -134,7 +135,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
 <div id="intro" aria-hidden="true"><img class="uil" src="icon-512.png" alt=""><div class="w">WISE</div><div class="b">BY WOPA</div><div class="s">Minder zoeken. Meer installeren.</div><div class="d"><i></i><i></i><i></i></div></div>
 <header class="kop">
   <img src="icon-192.png" alt="WISE" style="border-radius:22%">
-  <div class="t">WISE <span>· bestellingen</span></div>
+  <div><div class="t">WISE <span>· bestellingen</span></div><div class="sysst" id="sysst" hidden></div></div>
   <div class="sp"></div>
   <div class="radio stil" id="radio" hidden aria-live="polite"><div class="lg" id="r-logo">📻</div><div class="tx"><small id="r-sub">📻 Radio</small><b id="r-naam">–</b></div><div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
   <div class="cijfer"><b id="v-klaar">–</b><small>klaargezet vandaag</small></div>
@@ -148,7 +149,6 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   <section class="kol" data-k="mee"><h2>🚐 Opgehaald</h2><div class="lijst" id="l-mee"></div></section>
 </main>
 <div class="verbinding" id="verb"></div>
-<div class="sysst" id="sysst" hidden></div>
 <div class="ster" id="ster" hidden></div>
 <div class="melding" id="melding"></div>
 <script>
@@ -208,7 +208,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261207zh';
+  const VERSIE = '20261207zj';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
@@ -262,8 +262,18 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
     if (!r || !r.naam) { b.hidden = true; radioStop(); return; }
     $('r-naam').textContent = r.naam;
     const lg = $('r-logo');
-    if (r.logo && /^https:\/\//.test(r.logo)) { if (lg.dataset.src !== r.logo) { lg.dataset.src = r.logo; lg.innerHTML = ''; const i = new Image(); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => { lg.textContent = '📻'; setTimeout(() => { if (lg.dataset.src === r.logo) lg.dataset.src = ''; }, 60000); /* 7/12: logo niet geladen? na 1 min opnieuw */ }; i.src = r.logo; lg.appendChild(i); } }
-    else { lg.dataset.src = ''; lg.textContent = '📻'; }
+    // 7/12: logo laden; lukt het niet, dan nog eens zonder 'no-referrer', anders de beginletters van de zender (nooit een leeg rondje)
+    const letters = () => { lg.innerHTML = '<span style="font-weight:900;font-size:.62em;letter-spacing:.02em;color:#2a347c">' + esc((w => w.length === 1 ? w[0].slice(0, 4) : w.map(x => x[0]).join('').slice(0, 3))((r.naam || '').replace(/[^A-Za-z0-9 ]/g, '').trim().split(/\s+/).filter(Boolean)).toUpperCase() || '📻') + '</span>'; };
+    if (r.logo && /^https:\/\//.test(r.logo)) {
+      if (lg.dataset.src !== r.logo) {
+        lg.dataset.src = r.logo; letters();
+        const laad = (zonderRef) => { const i = new Image(); i.alt = ''; if (zonderRef) i.referrerPolicy = 'no-referrer';
+          i.onload = () => { if (lg.dataset.src === r.logo) { lg.innerHTML = ''; lg.appendChild(i); } };
+          i.onerror = () => { if (zonderRef) laad(false); else setTimeout(() => { if (lg.dataset.src === r.logo) lg.dataset.src = ''; }, 60000); };
+          i.src = r.logo; };
+        laad(true);
+      }
+    } else { lg.dataset.src = ''; letters(); }
     if (!r.speel) {
       radioStop();
       b.hidden = r.reden === 'ander_toestel' || r.reden === 'uit';
