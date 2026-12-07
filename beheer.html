@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261207z"></script>
+<script src="auth.js?v=20261207za"></script>
 </head>
 <body>
 <main>
@@ -635,7 +635,7 @@ async function laadLamp() {
     $('lamp').innerHTML = '<p class="sub" style="margin:0 0 8px">Een lamp met rood, geel en groen (bv. Adafruit 5125) aan de USB van het WISE-kastje. Ze werkt alleen als het magazijn open is, net zoals de bonprinter. Niet op het netwerk, geen n8n.</p>' +
       '<div class="lampst"><i style="background:#ef4444"></i><span><b>Rood knippert</b> zolang een nieuwe bestelling niet aangenomen is' + (Number(c.rood_max) > 0 ? ' (max. ' + c.rood_max + ' min, daarna ' + (c.rood_na === 'uit' ? 'uit' : 'vast rood') + '; een nieuwe bestelling start het knipperen opnieuw)' : '') + '</span></div>' +
       '<div class="lampst"><i style="background:#eab308"></i><span><b>Geel</b> even knipperen als iemand ▶ Ik zet deze klaar tikt</span></div>' +
-      '<div class="lampst"><i style="background:#22c55e"></i><span><b>Groen</b> even knipperen als ✅ Staat klaar getikt wordt</span></div>' +
+      '<div class="lampst"><i style="background:#22c55e"></i><span><b>Groen</b> even knipperen als ✅ Ligt klaar getikt wordt</span></div>' +
       '<form id="lamp-f" class="prtf" style="margin-top:8px"><label class="keuze"><span>Lamp</span><select name="aan"><option value="ja"' + (c.aan === 'ja' ? ' selected' : '') + '>Aan</option><option value="nee"' + (c.aan !== 'ja' ? ' selected' : '') + '>Uit</option></select></label>' +
       '<label class="keuze"><span>Zoemer</span><select name="zoemer"><option value="uit"' + (c.zoemer === 'uit' ? ' selected' : '') + '>Uit</option><option value="kort"' + (c.zoemer === 'kort' ? ' selected' : '') + '>Kort piepje bij een nieuwe bestelling</option><option value="mee"' + (c.zoemer === 'mee' ? ' selected' : '') + '>Piept mee met rood tot ze aangenomen is</option></select></label>' +
       '<label class="keuze"><span>Rood knippert maximaal</span><select name="rood_max">' + [[0, 'onbeperkt (tot aangenomen)'], [1, '1 minuut'], [2, '2 minuten'], [3, '3 minuten'], [5, '5 minuten'], [10, '10 minuten'], [15, '15 minuten'], [30, '30 minuten'], [60, '1 uur']].map(([v, t]) => '<option value="' + v + '"' + (Number(c.rood_max || 0) === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
@@ -1129,7 +1129,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261207z"></script>
+<script src="nav.js?v=20261207za"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {

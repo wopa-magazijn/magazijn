@@ -118,8 +118,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261207z"></script>
-<script src="bon.js?v=20261207z"></script>
+<script src="auth.js?v=20261207za"></script>
+<script src="bon.js?v=20261207za"></script>
 </head>
 <body>
 <main>
@@ -173,7 +173,7 @@ function vraag(titel, uitleg, standaard, soort, keuzes) {
 let ik = null, lijst = [], alles = false, open = new Set();
 try { open = new Set(JSON.parse(sessionStorage.getItem('wise_aanv_open') || '[]')); } catch (e) {}
 const bewaarOpen = () => { try { sessionStorage.setItem('wise_aanv_open', JSON.stringify([...open])); } catch (e) {} };
-const STATUS = { nieuw: 'Nieuw', in_behandeling: 'Bezig', klaar: 'Staat klaar', opgehaald: 'Meegegeven', geannuleerd: 'Geannuleerd' };
+const STATUS = { nieuw: 'Nieuw', in_behandeling: 'Wordt klaargezet', klaar: 'Ligt klaar', opgehaald: 'Opgehaald', geannuleerd: 'Geannuleerd' };
 // 4/12: ophaalvakken (zelf in te stellen door het team) en uitgifte-eenheden (meter / hele rol)
 let VAKKEN = null;
 async function laadVakken() { try { const r = await WISE.rpc('swift_ophaalvakken'); VAKKEN = r && r.ok ? r.vakken : []; } catch (e) { VAKKEN = []; } return VAKKEN; }
@@ -264,7 +264,7 @@ function kaart(a) {
       else if (nOpen) h += '<button type="button" class="b-klaar" disabled>Nog ' + nOpen + ' artikel' + (nOpen === 1 ? '' : 's') + ' aan te duiden</button>';
       else if (!nMee && nNal) h += '<button type="button" class="b-klaar" data-act="wacht">📦 Er gaat niets mee – op wacht tot de levering</button>';
       else if (!nMee) h += '<button type="button" class="b-klaar" disabled>Er gaat niets mee – annuleer met een reden</button>';
-      else h += '<button type="button" class="b-klaar" data-act="klaar">✅ Staat klaar – technieker verwittigen</button>';
+      else h += '<button type="button" class="b-klaar" data-act="klaar">✅ Ligt klaar – technieker verwittigen</button>';
     }
     h += '</div><div class="klein"><button type="button" class="knop" data-act="print">🖨️ Bon afdrukken</button>' + (a.status === 'klaar' ? '<button type="button" class="knop" data-act="vak">🧺 ' + (a.ophaalvak ? 'Ander ophaalvak' : 'Ophaalvak kiezen') + '</button>' : '') + '<button type="button" class="knop" data-act="annuleer">✕ Annuleren</button></div>';
     if (a.exact_klant_ok === false) h += '<div class="opm">⚠️ ' + esc(a.technieker) + ' heeft nog geen klant in Exact. Meegeven kan, maar afboeken wordt moeilijk – vraag een beheerder om de Exact-klant in te vullen bij Beheer.</div>';
@@ -281,7 +281,7 @@ function teken() {
   const nu = nw.filter(a => !a.wacht && !a.ter_goedkeuring), later = nw.filter(a => a.wacht && !a.ter_goedkeuring), lev = lijst.filter(a => a.status === 'nieuw' && a.wacht_levering);
   const bezig = lijst.filter(a => a.status === 'in_behandeling'), klaar = lijst.filter(a => a.status === 'klaar');
   const af = lijst.filter(a => a.status === 'opgehaald' || a.status === 'geannuleerd').reverse();
-  const html = groep('🛑 Ter goedkeuring', gk) + groep('🆕 Nieuw', nu) + groep('👷 Bezig', bezig) + groep('📦 Staat klaar', klaar) + groep('🕓 Komt later binnen', later) + groep('🚚 Wacht op levering (nalevering)', lev) + (alles ? groep('✔️ Afgewerkt (7 dagen)', af) : '');
+  const html = groep('🛑 Ter goedkeuring', gk) + groep('🆕 Nieuw', nu) + groep('👷 Wordt klaargezet', bezig) + groep('📦 Ligt klaar', klaar) + groep('🕓 Komt later binnen', later) + groep('🚚 Wacht op levering (nalevering)', lev) + (alles ? groep('✔️ Afgewerkt (7 dagen)', af) : '');
   // open zoekvakjes ("Artikel toevoegen") niet wegvegen tijdens het automatisch verversen
   if (document.querySelector('.extra form') && !teken.moet) return;
   teken.moet = false;
@@ -514,7 +514,7 @@ $('lijst').addEventListener('click', async e => {
       else if (d) {
         // 6/12: meteen de volgende open bestelling openklappen (oudste eerst, niet op wacht, niet ter goedkeuring, niemand bezig)
         const volg = lijst.filter(x => x.nr !== nr && x.status === 'nieuw' && !x.wacht && !x.wacht_levering && !x.ter_goedkeuring && !x.behandelaar).sort((p, q) => new Date(p.gemaakt) - new Date(q.gemaakt))[0];
-        toast('#' + nr + ' staat klaar. ' + a.technieker + ' ziet het in WISE.' + (volg ? ' Volgende: #' + volg.nr + ' van ' + volg.technieker + '.' : ''));
+        toast('#' + nr + ' ligt klaar. ' + a.technieker + ' ziet het in WISE.' + (volg ? ' Volgende: #' + volg.nr + ' van ' + volg.technieker + '.' : ''));
         if (volg) { open.delete(nr); open.add(volg.nr); bewaarOpen(); await laad(true); const el = document.querySelector('details.a[data-nr="' + volg.nr + '"]'); if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
       }
       return laad(true);
@@ -537,7 +537,7 @@ $('lijst').addEventListener('click', async e => {
         if (!toch) { b.disabled = false; return; }
         d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: true, p_opgehaald_door: wie });
       }
-      if (!d.ok) fout(d); else { toast('Meegegeven. Bon #' + d.uitgifte_nr + ' staat op Te boeken.' + (d.nalevering_nr ? ' Het bestelde staat op nalevering #' + d.nalevering_nr + '.' : '')); open.delete(nr); bewaarOpen(); }
+      if (!d.ok) fout(d); else { toast('Opgehaald. Bon #' + d.uitgifte_nr + ' staat op Te boeken.' + (d.nalevering_nr ? ' Het bestelde staat op nalevering #' + d.nalevering_nr + '.' : '')); open.delete(nr); bewaarOpen(); }
       return laad(true);
     }
     if (act === 'gk-ja' || act === 'gk-nee') {
@@ -661,7 +661,7 @@ $('scanqr').addEventListener('click', async () => {
     if (!toch) return;
     d = await WISE.rpc('swift_aanvraag_uitgeven', { p_nr: nr, p_toch: true, p_opgehaald_door: a.technieker });
   }
-  if (!d.ok) fout(d); else { toast('Meegegeven. Bon #' + d.uitgifte_nr + ' staat op Te boeken.' + (d.nalevering_nr ? ' Het bestelde staat op nalevering #' + d.nalevering_nr + '.' : '')); open.delete(nr); bewaarOpen(); }
+  if (!d.ok) fout(d); else { toast('Opgehaald. Bon #' + d.uitgifte_nr + ' staat op Te boeken.' + (d.nalevering_nr ? ' Het bestelde staat op nalevering #' + d.nalevering_nr + '.' : '')); open.delete(nr); bewaarOpen(); }
   laad(true);
 });
 WISE.klaar().then(i => { ik = i; if (!ik.mag_uitgeven) { $('recht').style.display = 'block'; $('lijst').innerHTML = ''; return; } laad(true); }).catch(err => toast(err.message));
@@ -670,6 +670,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261207z"></script>
+<script src="nav.js?v=20261207za"></script>
 </body>
 </html>

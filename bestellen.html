@@ -101,7 +101,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261207z"></script>
+<script src="auth.js?v=20261207za"></script>
 </head>
 <body>
 <main>
@@ -800,7 +800,7 @@ function zetBij(nr, werf) {
 document.addEventListener('click', e => { if (e.target.id === 'bijweg') zetBij(null); });
 
 // ---- mijn bestellingen ----
-const STATUS = { nieuw: 'Verstuurd', in_behandeling: 'Wordt klaargezet', klaar: 'Staat klaar', opgehaald: 'Meegegeven', geannuleerd: 'Geannuleerd' };
+const STATUS = { nieuw: 'Verstuurd', in_behandeling: 'Wordt klaargezet', klaar: 'Ligt klaar', opgehaald: 'Opgehaald', geannuleerd: 'Geannuleerd' };
 const RSTAT = { klaar: '✓', deels: 'deels', backorder: 'besteld', alternatief: 'ander artikel', geweigerd: 'niet', open: '' };
 let mijn = [];
 function tekenMijn() {
@@ -863,7 +863,7 @@ $('mijn').addEventListener('click', async e => {
     const kijk = setInterval(async () => {
       if (!o.isConnected) { clearInterval(kijk); return; }
       try { const l = (await WISE.rpc('swift_mijn_aanvragen')) || []; const n = l.find(x => String(x.nr) === String(a.nr));
-        if (!n || n.status !== 'klaar') { clearInterval(kijk); mijn = l; tekenMijn(); o.querySelector('.qrb').innerHTML = '<div style="font-size:64px;line-height:1.2">✅</div><b>Meegegeven</b>'; o.querySelector('p').textContent = 'Het magazijn heeft je bestelling meegegeven. Veel succes!'; setTimeout(() => o.remove(), 4000); } } catch (er) {}
+        if (!n || n.status !== 'klaar') { clearInterval(kijk); mijn = l; tekenMijn(); o.querySelector('.qrb').innerHTML = '<div style="font-size:64px;line-height:1.2">✅</div><b>Opgehaald</b>'; o.querySelector('p').textContent = 'Je bestelling is opgehaald. Veel succes!'; setTimeout(() => o.remove(), 4000); } } catch (er) {}
     }, 4000);
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (er) {}
     return;
@@ -893,6 +893,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261207z"></script>
+<script src="nav.js?v=20261207za"></script>
 </body>
 </html>
