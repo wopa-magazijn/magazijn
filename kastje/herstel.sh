@@ -24,4 +24,6 @@ EOF
 systemctl daemon-reload
 systemctl enable wise-chromium-schoon >/dev/null 2>&1 || true
 curl -fsSL https://wopa-magazijn.github.io/magazijn/kastje/wise_bootscherm.py -o /opt/wise/wise_bootscherm.py && chmod 755 /opt/wise/wise_bootscherm.py || true
-echo "Klaar. Het kastje herstart nu."
+
+rm -f /etc/cron.d/wise-herstart   # 7/12: zachte herstart gaf zwart scherm
+echo "Klaar."

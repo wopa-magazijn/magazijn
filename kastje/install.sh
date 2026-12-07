@@ -191,8 +191,8 @@ if [ "$CEC" = "ja" ]; then
 EOF
 fi
 
-echo "→ Elke nacht om 03:30 herstarten (alles fris)…"
-echo "30 3 * * * root /sbin/shutdown -r now" > /etc/cron.d/wise-herstart
+# 7/12: geen nachtelijke herstart meer – een zachte herstart gaf op de ODROID-C5 een zwart scherm (enkel stroom uit/aan hielp)
+rm -f /etc/cron.d/wise-herstart
 
 echo
 echo "✅ Klaar. Het kastje herstart nu en toont daarna vanzelf het scherm."
