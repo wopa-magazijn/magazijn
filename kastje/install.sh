@@ -82,6 +82,8 @@ if [ "$ROL" = "wise" ]; then
 fi
 # extra opties: geen foutmeldingen, geen vertalen-balk, geluid mag (bel bij een nieuwe bestelling)
 mkdir -p /etc/chromium.d
+mkdir -p /etc/chromium/policies/managed
+echo '{"TranslateEnabled": false, "DefaultBrowserSettingEnabled": false}' > /etc/chromium/policies/managed/wise.json   # nooit een vertaalbalk
 cat > /etc/chromium.d/wise <<'EOF'
 export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --default-background-color=0b1033ff --noerrdialogs --disable-infobars --disable-translate --no-first-run --disable-session-crashed-bubble --check-for-update-interval=31536000 --autoplay-policy=no-user-gesture-required --overscroll-history-navigation=0 --lang=nl --disable-features=Translate,TranslateUI --password-store=basic"
 EOF

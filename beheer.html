@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261207k"></script>
+<script src="auth.js?v=20261207l"></script>
 </head>
 <body>
 <main>
@@ -492,10 +492,18 @@ async function laadTst() {
       (t.length ? t.map(x => '<div class="sl"><span><b>' + esc(x.naam) + '</b> · ' + (x.actief ? (x.online ? '🟢 online' : '⚪ ' + (x.laatst ? 'laatst ' + esc(x.laatst) : 'nog nooit verbonden')) : '⛔ ingetrokken') + '<br><small class="sub">gemaakt ' + esc(x.gemaakt) + ' door ' + esc(x.door || '?') + '</small></span>' +
         (x.actief ? '<button type="button" class="knop2" data-tst-uit="' + x.id + '">Intrekken</button>' : '<span></span>') + '</div>').join('') : '<p class="sub">Nog geen schermen.</p>') +
       '<form class="slnieuw" id="tst-nieuw" style="grid-template-columns:1fr auto"><input name="n" placeholder="Naam, bv. Tv magazijn toog" required maxlength="60"><button class="knop2">➕ Scherm toevoegen</button></form>' +
-      '<p class="sub" style="margin:6px 0 0">Bekijken zonder code (verzonnen voorbeeld): <a href="tv.html#demo" target="_blank" rel="noopener">tv.html#demo</a></p>';
+      '<p class="sub" style="margin:6px 0 0">Bekijken zonder code (verzonnen voorbeeld): <a href="tv.html#demo" target="_blank" rel="noopener">tv.html#demo</a></p>' +
+      '<label class="keuze" style="margin-top:10px"><span>📐 Tv-beeld kleiner (valt de rand van het beeld weg op de tv?)</span><select id="tv-marge">' + [0, 1, 2, 3, 4, 5, 6, 8, 10].map(m => '<option value="' + m + '">' + (m ? m + '% kleiner aan elke kant' : 'Volledig scherm') + '</option>').join('') + '</select></label>' +
+      '<p class="sub" style="margin:2px 0 0">Geldt voor alle tv-schermen, binnen een minuut. Liever op de tv zelf: zet het beeldformaat op "Just scan", "Screen fit" of "16:9 origineel".</p>' +
+      '<label class="keuze" style="margin-top:10px"><span>🎨 Thema van het tv-scherm</span><select id="tv-thema">' + [['blauw', 'WISE-blauw (standaard)'], ['nacht', 'Nacht (bijna zwart, rustig)'], ['groen', 'WOPA-groen'], ['licht', 'Licht (fel magazijn, veel daglicht)'], ['contrast', 'Hoog contrast (van ver leesbaar)'], ['feest', 'Feest (rood-groen, eindejaar)']].map(([w, l]) => '<option value="' + w + '">' + l + '</option>').join('') + '</select></label>' +
+      '<p class="sub" style="margin:2px 0 0">Bekijk een thema eerst: <a href="tv.html#demo&thema=licht" target="_blank" rel="noopener">licht</a> · <a href="tv.html#demo&thema=nacht" target="_blank" rel="noopener">nacht</a> · <a href="tv.html#demo&thema=groen" target="_blank" rel="noopener">groen</a> · <a href="tv.html#demo&thema=contrast" target="_blank" rel="noopener">contrast</a> · <a href="tv.html#demo&thema=feest" target="_blank" rel="noopener">feest</a></p>';
+    try { const st = await WISE.rpc('wise_tv_stijl'); if ($('tv-marge')) $('tv-marge').value = String((st && st.marge) || 0); if ($('tv-thema')) $('tv-thema').value = (st && st.thema) || 'blauw'; } catch (e) {}
   } catch (e) { $('tst').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 $('tgroep').addEventListener('toggle', () => { if ($('tgroep').open) laadTst(); });
+$('tst').addEventListener('change', async e => { if (e.target.id === 'tv-thema') { try { const r = await WISE.rpc('swift_tv_thema_zet', { p_thema: e.target.value }); if (!r || !r.ok) throw new Error((r && r.reden) || 'niet gelukt'); toast('🎨 Thema aangepast. De tv volgt binnen een minuut.'); } catch (er) { toast('Lukte niet: ' + er.message); } return; }
+  if (e.target.id !== 'tv-marge') return;
+  try { const r = await WISE.rpc('swift_tv_marge_zet', { p_marge: Number(e.target.value) }); if (!r || !r.ok) throw new Error((r && r.reden) || 'niet gelukt'); toast('📐 Tv-beeld aangepast. De tv volgt binnen een minuut.'); } catch (er) { toast('Lukte niet: ' + er.message); } });
 $('tst').addEventListener('submit', async e => {
   if (e.target.id !== 'tst-nieuw') return; e.preventDefault();
   const naam = e.target.n.value.trim(); if (naam.length < 2) return;
@@ -1107,7 +1115,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261207k"></script>
+<script src="nav.js?v=20261207l"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
