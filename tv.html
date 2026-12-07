@@ -208,7 +208,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261207zm';
+  const VERSIE = '20261207zn';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
@@ -454,12 +454,13 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   }
   // 7/12: groene bolletjes onderaan = systeemstatus (tv-verbinding + wat de databank elke 5 min nakijkt)
   const SYSKORT = { 'De app (schermen)': 'App', 'Exact-synchronisatie artikels': 'Exact artikels', 'Exact-synchronisatie voorraad': 'Exact voorraad', 'Nachtelijke back-up': 'Back-up', 'Maandelijkse hersteltest': 'Hersteltest', 'Pushmeldingen': 'Meldingen' };
-  let sysLaatst = null;
+  let sysLaatst = null, sysUptime = null;
   function sysStatus(l, verbonden) {
     const el = $('sysst'); if (!el) return;
     if (l) sysLaatst = l;
     const lijst = [{ naam: 'Verbinding', ok: verbonden }].concat((sysLaatst || []).map(x => ({ naam: SYSKORT[x.naam] || x.naam, ok: x.ok !== false })));
-    el.innerHTML = lijst.map(x => '<span class="' + (x.ok ? '' : 'slecht') + '"><i></i>' + esc(x.naam) + '</span>').join('');
+    el.innerHTML = lijst.map(x => '<span class="' + (x.ok ? '' : 'slecht') + '"><i></i>' + esc(x.naam) + '</span>').join('') +
+      (sysUptime != null ? '<span style="color:var(--ink);font-weight:800">📈 ' + String(sysUptime).replace('.', ',') + ' % uptime</span>' : '');
     el.hidden = false;
   }
   async function haal() {
@@ -472,7 +473,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
       if (d.geluid) { testBel(d.geluid.test); geluidConf = d.geluid; }
       radio(d.radio);
       ster(d.ster);
-      sysStatus(d.systeem, true);
+      sysUptime = d.uptime; sysStatus(d.systeem, true);
       teken(d.items || [], d.vandaag);
     } catch (e) {
       fouten++; sysStatus(null, false); $('verb').className = 'verbinding fout'; $('verb').textContent = '📡 Geen verbinding (' + fouten + 'x) – laatste stand blijft staan';
@@ -504,7 +505,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
     teken(JSON.parse(JSON.stringify(items)), { klaargezet: 9, gem_min: 14 });
     if (h.has('radio')) radio({ speel: true, naam: h.get('radio') || 'Studio Brussel', url: 'demo', logo: null, volume: 60, zacht: 20 });
     $('verb').textContent = 'DEMO · verzonnen bestellingen'; $('verb').classList.add('demo');
-    sysStatus([{ naam: 'De app (schermen)', ok: true }, { naam: 'Exact-synchronisatie voorraad', ok: true }, { naam: 'Nachtelijke back-up', ok: true }, { naam: 'Pushmeldingen', ok: true }], true);
+    sysUptime = 99.8; sysStatus([{ naam: 'De app (schermen)', ok: true }, { naam: 'Exact-synchronisatie voorraad', ok: true }, { naam: 'Nachtelijke back-up', ok: true }, { naam: 'Pushmeldingen', ok: true }], true);
     ster({ tech: { naam: 'Technieker A', reden: '🌅 Vroege vogel · 🎯 Scherpschutter' }, mag: { naam: 'Magazijnier B', reden: '⚡ Bliksem' } });
     window.__demoTick = tick;
     if (!h.has('stil')) setInterval(tick, 4000);

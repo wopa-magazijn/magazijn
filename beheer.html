@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261207zm"></script>
+<script src="auth.js?v=20261207zn"></script>
 </head>
 <body>
 <main>
@@ -825,10 +825,13 @@ async function laadSys() {
   const el = document.getElementById('sys'); if (!el) return;
   try {
     const l = await WISE.rpc('swift_systeemstatus') || [];
+    let up = null; try { up = await WISE.rpc('swift_uptime'); } catch (e) {}   // 7/12: uptime in %
     const slecht = l.filter(x => x.ok === false), n = document.getElementById('sysn');
     if (n) { n.textContent = slecht.length; n.style.visibility = slecht.length ? 'visible' : 'hidden'; }
     const tijd = t => t ? new Intl.DateTimeFormat('nl-BE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Brussels' }).format(new Date(t)) : '';
-    el.innerHTML = '<p class="sub">De databank kijkt dit zelf na, elke 5 minuten. Bij een probleem krijgen de beheerders één melding op hun gsm (niet tussen 22:00 en 07:00) en één als het opgelost is. Valt de databank zelf weg, dan kan ze niets melden: daarvoor is een kleine externe controle nodig (zie handboek).</p>' +
+    const pc = x => x && x.pct != null ? String(x.pct).replace('.', ',') + ' %' : '–';
+    const upH = up && up.ok ? '<div style="display:flex;gap:14px;flex-wrap:wrap;margin:0 0 8px;font-weight:800"><span>📈 Uptime</span><span>24 u: ' + pc(up.d1) + '</span><span>7 dagen: ' + pc(up.d7) + '</span><span>30 dagen: ' + pc(up.d30) + '</span></div><p class="sub" style="margin:0 0 8px">Gemeten sinds ' + esc((up.d30 && up.d30.sinds) || '') + '. Elke 5 minuten kijkt WISE of alles groen is; een gemiste meting (bv. databank onbereikbaar) telt als niet in orde.</p>' : '';
+    el.innerHTML = upH + '<p class="sub">De databank kijkt dit zelf na, elke 5 minuten. Bij een probleem krijgen de beheerders één melding op hun gsm (niet tussen 22:00 en 07:00) en één als het opgelost is. Valt de databank zelf weg, dan kan ze niets melden: daarvoor is een kleine externe controle nodig (zie handboek).</p>' +
       (l.length ? l.map(x => '<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)"><span style="font-size:20px">' + (x.ok ? '🟢' : '🔴') + '</span><div><b>' + esc(x.naam || x.controle) + '</b><div class="sub" style="margin:2px 0 0">' + esc(x.detail || '') + (x.ok ? '' : ' · probleem sinds ' + esc(tijd(x.sinds))) + '</div></div></div>').join('') : '<p class="sub">Nog geen controle gedaan.</p>');
     if (slecht.length && !document.getElementById('sysband')) {
       const bnd = document.createElement('div'); bnd.id = 'sysband'; bnd.className = 'band dicht'; bnd.style.cssText = 'margin:0 0 10px;cursor:pointer';
@@ -1131,7 +1134,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261207zm"></script>
+<script src="nav.js?v=20261207zn"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
