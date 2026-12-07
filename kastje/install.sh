@@ -141,11 +141,13 @@ EOF
   echo "   Printer instellen en testen: WISE → Beheer → 🖨️ Bonprinter → 🧪 Testbon."
 fi
 
-echo "→ Opstartscherm WISE: uiltje licht op en dooft uit tot het tv-scherm klaar is…"
+echo "→ Opstartscherm WISE: uiltje licht op, laadbolletjes en een korte jingle (niet tussen 22 en 6 uur)…"
 mkdir -p /opt/wise
 curl -fsSL "$BASIS/kastje/bootscherm.png" -o /opt/wise/bootscherm.png
 curl -fsSL "$BASIS/kastje/bootscherm_achter.png" -o /opt/wise/bootscherm_achter.png
 curl -fsSL "$BASIS/kastje/bootscherm_uil.png" -o /opt/wise/bootscherm_uil.png
+curl -fsSL "$BASIS/kastje/bootgeluid.wav" -o /opt/wise/bootgeluid.wav
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq alsa-utils >/dev/null 2>&1 || true   # aplay voor het opstartgeluid
 curl -fsSL "$BASIS/kastje/wise_bootscherm.py" -o /opt/wise/wise_bootscherm.py
 chmod 755 /opt/wise/wise_bootscherm.py
 cat > /etc/systemd/system/wise-bootscherm.service <<'EOF'

@@ -2,7 +2,7 @@
 # WISE – opstartscherm op het kastje (7/12). Toont het WISE-scherm op de framebuffer en laat het uiltje rustig
 # oplichten en uitdoven (zoals Windows vroeger) tot Chromium het scherm overneemt (of max. 2 minuten).
 # Wordt vroeg in de opstart gestart door wise-bootscherm.service. Lukt iets niet (geen /dev/fb0), dan gebeurt er niets.
-import os, sys, time, math
+import os, sys, time, math, subprocess
 from PIL import Image, ImageDraw, ImageFilter
 
 FB = '/dev/fb0'
@@ -10,6 +10,7 @@ MAP = os.path.dirname(os.path.abspath(__file__))
 ACHTER = os.path.join(MAP, 'bootscherm_achter.png')   # achtergrond met tekst, zonder uil
 UIL = os.path.join(MAP, 'bootscherm_uil.png')         # het WISE-icoon (300×300)
 VAST = os.path.join(MAP, 'bootscherm.png')            # reserve: alles in één stilstaand beeld
+GELUID = os.path.join(MAP, 'bootgeluid.wav')          # korte WISE-jingle (niet 's nachts)
 GROEN = (147, 192, 63)
 
 def lees(p, std=None):
@@ -65,6 +66,26 @@ def frames(achter, uil, s, n=24):
         uit.append(im)
     return uit, x0, y0, vak
 
+def stippen(achter, s, n=24):
+    """Drie laadbolletjes onder de tekst die om beurt oplichten."""
+    b, h = int(150 * s), int(30 * s); x0, y0 = int(960 * s) - b // 2, int(925 * s)
+    basis = achter.crop((x0, y0, x0 + b, y0 + h)).convert('RGBA'); uit = []
+    for k in range(n):
+        im = basis.copy(); d = ImageDraw.Draw(im)
+        for i in range(3):
+            lv = max(0.0, math.cos(2 * math.pi * (k / n - i / 6)))      # golf van links naar rechts
+            r = (5 + 3 * lv) * s; cx = b / 2 + (i - 1) * 34 * s; cy = h / 2
+            kl = (int(80 + 67 * lv), int(95 + 97 * lv), int(170 - 107 * lv), int(120 + 135 * lv))
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=kl)
+        uit.append(im)
+    return uit, x0, y0, b, h
+
+def speel_geluid():
+    uur = time.localtime().tm_hour
+    if os.path.exists(GELUID) and 6 <= uur < 22:          # 's nachts (bv. de herstart van 03:30) blijft het stil
+        try: subprocess.Popen(['aplay', '-q', GELUID], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError: pass
+
 def main():
     for _ in range(30):                                   # wacht tot het scherm (framebuffer) er is, max 15 s
         if os.path.exists(FB): break
@@ -82,6 +103,9 @@ def main():
         uil = Image.open(UIL).convert('RGBA')
         reeks, x0, y0, vak = frames(achter, uil, s)
         data = [naar_bytes(im, bpp) for im in reeks]
+        sreeks, sx, sy, sb, sh = stippen(achter, s)
+        sdata = [naar_bytes(im, bpp) for im in sreeks]
+        geluid_gespeeld = False
         vol = naar_bytes(achter, bpp)
         einde = time.time() + 120; k = 0; volgende_vol = 0
         while time.time() < einde:
@@ -89,6 +113,9 @@ def main():
             if k % len(data) == 0 and time.time() >= volgende_vol:   # af en toe het hele beeld opnieuw (de console kan wissen),
                 schrijf(f, vol, 0, 0, zb, zh, bpp, stride); volgende_vol = time.time() + 6   # op het donkerste moment: geen flits
             schrijf(f, data[k % len(data)], x0, y0, vak, vak, bpp, stride)
+            schrijf(f, sdata[k % len(sdata)], sx, sy, sb, sh, bpp, stride)
+            if not geluid_gespeeld and k >= 6 and k % 6 == 0 and (os.path.exists('/proc/asound/card0') or k > 240):   # zodra het HDMI-geluid er is
+                speel_geluid(); geluid_gespeeld = True
             k += 1; time.sleep(1 / 12)                          # 24 beelden aan 12/s = één keer oplichten per 2 s
 
 if __name__ == '__main__':
