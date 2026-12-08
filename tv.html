@@ -40,7 +40,8 @@ html[data-tvthema=licht] .kol{background:rgba(255,255,255,.55)}
 .kol h2 .n{margin-left:auto;min-width:1.8em;text-align:center;border-radius:99px;padding:.1em .55em;font-size:.95em;background:rgba(255,255,255,.12)}
 .kol[data-k=mee] h2{font-size:1.1em;gap:.4em}
 .kol h2::before{flex:none;content:"";width:.7em;height:.7em;border-radius:50%;background:var(--c)}
-.bakuit{flex:none;margin:0 .7em .7em;border-top:1px dashed color-mix(in srgb,var(--c) 40%,transparent);padding-top:.45em;font-size:.82em;line-height:1.3}.bakuit h3{margin:0 0 .3em;font-size:1em;font-weight:900;letter-spacing:.02em}.bakuit div{display:flex;gap:.4em;padding:.15em 0;white-space:nowrap;overflow:hidden}.bakuit div b{flex:none}.bakuit div span{overflow:hidden;text-overflow:ellipsis}.bakuit div small{margin-left:auto;flex:none;opacity:.7}.bakuit div.vers{animation:bakvers 1.2s ease-in-out 4}@keyframes bakvers{50%{background:color-mix(in srgb,var(--c) 35%,transparent)}}
+.bakuit{flex:none;margin:0 .7em .7em;border-top:1px dashed color-mix(in srgb,var(--c) 40%,transparent);padding-top:.45em;font-size:.82em;line-height:1.3}.bakuit h3{margin:0 0 .3em;font-size:1em;font-weight:900;letter-spacing:.02em}.bakuit div{display:flex;gap:.4em;padding:.15em 0;white-space:nowrap;overflow:hidden}.bakuit div b{flex:none}.bakuit div span{overflow:hidden;text-overflow:ellipsis}.bakuit div small{margin-left:auto;flex:none;opacity:.7}.bakuit .leeg{display:block;white-space:normal;margin:0 0 .45em;padding:.45em .6em;border-radius:.6em;background:#f79009;color:#14181f;font-weight:800;animation:bakleeg 2s ease-in-out infinite}.bakuit .leeg small{display:block;opacity:.85;font-weight:700;margin:0}@keyframes bakleeg{50%{filter:brightness(1.15)}}
+.bakuit div.vers{animation:bakvers 1.2s ease-in-out 4}@keyframes bakvers{50%{background:color-mix(in srgb,var(--c) 35%,transparent)}}
 .kol .lijst{flex:1;overflow:hidden;padding:.2em .7em .7em;display:flex;flex-direction:column;gap:.6em}
 .kol[data-k=nieuw]{--c:var(--blauw)}.kol[data-k=bezig]{--c:var(--oranje)}.kol[data-k=klaar]{--c:var(--groen)}.kol[data-k=mee]{--c:#c9d1ff}
 .kol[data-k=mee] .lijst{gap:.45em}
@@ -215,7 +216,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261208n';
+  const VERSIE = '20261208o';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
@@ -472,11 +473,14 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   }
   // 8/12: wat techniekers vandaag rechtstreeks uit een vrije bak namen (registreren per bak), onderaan 🚐 Opgehaald
   let bakGezien = 0;
-  function bakUit(l) {
+  function bakUit(l, leeg) {
     const el = $('bakuit'); if (!el) return;
-    if (!l || !l.length) { el.hidden = true; return; }
+    l = l || []; leeg = leeg || [];
+    if (!l.length && !leeg.length) { el.hidden = true; return; }
+    const lh = leeg.map(b => '<div class="leeg">⚠️ ' + esc(b.bak) + ' is bijna leeg – aanvullen!<small>' + esc(b.tekst || '') + (b.om ? (b.tekst ? ' · ' : '') + 'sinds ' + esc(b.om) : '') + '</small></div>').join('');
+    if (!l.length) { el.innerHTML = lh; el.hidden = false; return; }
     const vers = bakGezien ? l.filter(x => x.ts > bakGezien).length : 0; bakGezien = Math.max(bakGezien, ...l.map(x => x.ts));
-    el.innerHTML = '<h3>🗃️ Uit de vrije bakken</h3>' + l.slice(0, 4).map((x, i) => '<div' + (i < vers ? ' class="vers"' : '') + '><b>' + esc(x.wie) + '</b><span>' + esc(String(x.aantal).replace('.', ',')) + '× ' + esc(x.omschrijving || x.code) + '</span><small>' + esc(x.om) + '</small></div>').join('');
+    el.innerHTML = lh + '<h3>🗃️ Uit de vrije bakken</h3>' + l.slice(0, leeg.length ? 3 : 4).map((x, i) => '<div' + (i < vers ? ' class="vers"' : '') + '><b>' + esc(x.wie) + '</b><span>' + esc(String(x.aantal).replace('.', ',')) + '× ' + esc(x.omschrijving || x.code) + '</span><small>' + esc(x.om) + '</small></div>').join('');
     el.hidden = false;
   }
   async function haal() {
@@ -488,7 +492,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
       $('verb').className = 'verbinding'; $('verb').textContent = esc(d.naam) + ' · bijgewerkt ' + new Date().toLocaleTimeString('nl-BE');
       if (d.geluid) { testBel(d.geluid.test); geluidConf = d.geluid; }
       radio(d.radio);
-      ster(d.ster); bakUit(d.bak);
+      ster(d.ster); bakUit(d.bak, d.bakleeg);
       sysUptime = d.uptime; sysStatus(d.systeem, true);
       teken(d.items || [], d.vandaag);
     } catch (e) {
@@ -523,7 +527,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
     $('verb').textContent = 'DEMO · verzonnen bestellingen'; $('verb').classList.add('demo');
     sysUptime = 99.8; sysStatus([{ naam: 'De app (schermen)', ok: true }, { naam: 'Exact-synchronisatie voorraad', ok: true }, { naam: 'Nachtelijke back-up', ok: true }, { naam: 'Pushmeldingen', ok: true }], true);
     ster({ tech: { naam: 'Technieker A', reden: '🌅 Vroege vogel · 🎯 Scherpschutter' }, mag: { naam: 'Magazijnier B', reden: '⚡ Bliksem' } });
-    { const t = Math.floor(Date.now() / 1000), hm = x => new Date(x * 1000).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }); bakUit([{ wie: 'Technieker C', aantal: 3, omschrijving: 'Kabelgoot 90x65 klem', ts: t - 300, om: hm(t - 300) }, { wie: 'Technieker A', aantal: 10, omschrijving: 'Wartel M20', ts: t - 1500, om: hm(t - 1500) }]); }
+    { const t = Math.floor(Date.now() / 1000), hm = x => new Date(x * 1000).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }); bakUit([{ wie: 'Technieker C', aantal: 3, omschrijving: 'Kabelgoot 90x65 klem', ts: t - 300, om: hm(t - 300) }, { wie: 'Technieker A', aantal: 10, omschrijving: 'Wartel M20', ts: t - 1500, om: hm(t - 1500) }], [{ bak: 'Bak 1 – goot', tekst: 'Kabelgoot 90x65 klem (nog 1)', om: hm(t - 300) }]); }
     window.__demoTick = tick;
     if (!h.has('stil')) setInterval(tick, 4000);
   }
