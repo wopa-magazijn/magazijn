@@ -76,8 +76,11 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;max-width:92vw;font-size:15px;display:none;z-index:9}
 .note{margin-top:28px;font-size:13px;color:var(--mute)}
 a{color:inherit}
+.ehb{margin:12px 0;padding:12px;border:2px solid var(--line,#e3e6ea);border-radius:14px}
+.ehb .rij{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.ehb select,.ehb input{min-height:42px;border:1px solid var(--line,#e3e6ea);border-radius:10px;padding:0 8px;font:inherit;background:transparent;color:inherit}
+.ehb input{width:80px}.ehb .lev{border-top:1px solid var(--line,#e3e6ea);padding-top:6px;margin-top:6px}.ehb .lev b{display:block}
 </style>
-<script src="auth.js?v=20261208p"></script>
+<script src="auth.js?v=20261208q"></script>
 </head>
 <body>
 <main>
@@ -97,6 +100,7 @@ a{color:inherit}
   <div class="name" id="selNaam"></div>
   <div class="code" id="selCode"></div>
   <div id="aanUit" hidden style="margin:10px 0;padding:10px 12px;border:2px solid var(--ink);border-radius:12px"><div id="aanUitTxt" style="margin-bottom:8px"></div><button type="button" class="btn ghost" id="aanUitKnop"></button></div>
+  <div id="ehBlok" hidden class="ehb"><h2>📏 Uitgeven en inkopen</h2><div id="ehNu" class="code"></div><div id="ehForm"></div><h3 style="margin:14px 0 4px">🛒 Inkopen per leverancier</h3><div id="ehLev"></div></div>
   <h2>Foto's van dit artikel</h2>
   <div class="status" id="fst"></div>
   <div class="grid" id="fotos"></div>
@@ -277,7 +281,7 @@ function kies(a) {
   gekozen = a; $('res').innerHTML = ''; $('st').textContent = '';
   $('sel').hidden = false; $('selNaam').textContent = a.omschrijving; $('selCode').textContent = a.code;
   $('cands').innerHTML = ''; $('ost').textContent = ''; sluitPreview();
-  laadFotos(); laadInfo(); laadAanUit(); $('sel').scrollIntoView({ behavior: 'smooth' });
+  laadFotos(); laadInfo(); laadAanUit(); laadEh(); $('sel').scrollIntoView({ behavior: 'smooth' });
 }
 async function laadFotos() {
   $('fst').textContent = 'Laden…'; $('fotos').innerHTML = '';
@@ -385,6 +389,48 @@ $('cands').addEventListener('click', async e => {
     $('cands').innerHTML = ''; $('ost').textContent = ''; laadFotos();
   } catch (err) { b.disabled = false; b.textContent = 'Deze gebruiken'; toast('Lukte niet: ' + err.message); }
 });
+// ---- 8/12: eenheden rechtstreeks bij het artikel: hoe geven we het uit, hoe kopen we het in (per leverancier). Exact verandert niet. ----
+const EHS = [['stuk', '🔢 Per stuk (eventueel doos van X)'], ['pak', '📦 Per rol / doos (1 in Exact = 1 rol of doos)'], ['knip', '✂️ Per meter afknippen (Exact telt meters)'], ['heel', '📏 Hele rollen, Exact telt meters']];
+const AKS = [['stuk', 'per stuk'], ['doos', 'per doos van …'], ['rol', 'per rol van …'], ['meter', 'per meter']];
+let EH = null;
+async function laadEh() {
+  $('ehBlok').hidden = true; const id = gekozen && gekozen.exact_id; if (!id) return;
+  try { const d = await WISE.rpc('swift_aankoop_eenheid_lees', { p_ids: [id] }); if (!gekozen || gekozen.exact_id !== id) return; EH = (d || {})[id]; if (!EH) return; } catch (e) { return; }
+  tekenEh(); $('ehBlok').hidden = false;
+}
+function tekenEh() {
+  const x = (EH && EH.exact) || {}, soort = x.soort || 'stuk';
+  $('ehNu').innerHTML = EH.tekst ? 'Nu: <b>' + esc(EH.tekst) + '</b>' + (x.bron && x.bron !== 'ingesteld' ? ' <span style="color:#b54708">(voorstel van WISE, nog niet bevestigd)</span>' : '') : 'Nog niets ingesteld: gewoon per stuk.';
+  $('ehForm').innerHTML = '<div class="rij"><select id="ehS">' + EHS.map(([k, t]) => '<option value="' + k + '"' + (k === soort ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
+    '<div class="rij" id="ehPerRij"><span>1 =</span><select id="ehV"><option value="rol">rol</option><option value="doos">doos</option><option value="set">set</option><option value="pak">pak</option></select><span>van</span><input id="ehP" type="number" inputmode="decimal" min="0" value="' + esc(x.per || '') + '"><select id="ehE"><option value="m">meter</option><option value="st">stuks</option></select></div>' +
+    '<div class="rij"><button type="button" class="btn" id="ehBewaar">✓ Bewaren</button></div>';
+  if (x.verpakking) $('ehV').value = x.verpakking; $('ehE').value = x.eenheid === 'st' ? 'st' : (x.eenheid || (soort === 'stuk' ? 'st' : 'm'));
+  const zicht = () => { const v = $('ehS').value; $('ehPerRij').hidden = v === 'knip'; };
+  $('ehS').onchange = zicht; zicht();
+  const levs = [...new Set([...(EH.exact_lev || []).map(l => l.leverancier), ...(EH.lev || []).map(l => l.leverancier)].filter(Boolean))];
+  $('ehLev').innerHTML = levs.length ? levs.map((n, i) => { const w = (EH.lev || []).find(l => l.leverancier === n) || {}, e = (EH.exact_lev || []).find(l => l.leverancier === n);
+      return '<div class="lev" data-l="' + i + '"><b>' + esc(n) + '</b>' + (e ? '<span class="code">In Exact: ' + esc(e.eenheid || 'pc') + (Number(e.factor) > 1 ? ' × ' + esc(e.factor) : '') + '</span>' : '') +
+        '<div class="rij"><select data-ak>' + AKS.map(([k, t]) => '<option value="' + k + '"' + (k === (w.soort || 'stuk') ? ' selected' : '') + '>' + t + '</option>').join('') + '</select><input data-akp type="number" inputmode="decimal" min="0" placeholder="aantal" value="' + esc(w.per || '') + '"><button type="button" class="btn ghost" data-akb="' + i + '">Bewaren</button></div></div>'; }).join('')
+    : '<span class="code">Nog geen leverancier gekend voor dit artikel in Exact.</span>';
+  $('ehLev')._levs = levs;
+}
+document.addEventListener('click', async e => {
+  if (e.target.id === 'ehBewaar') {
+    const v = $('ehS').value, per = Number(String($('ehP').value).replace(',', '.')) || null;
+    if ((v === 'pak' || v === 'heel') && !(per > 0)) { toast('Hoeveel zit er in een ' + $('ehV').value + '?'); return; }
+    e.target.disabled = true;
+    try { const d = await WISE.rpc('swift_eenheid_zet', { p_exact_id: gekozen.exact_id, p_soort: v, p_per: v === 'knip' ? null : per, p_verpakking: v === 'knip' ? null : $('ehV').value, p_eenheid: v === 'knip' ? 'm' : $('ehE').value, p_weg: false });
+      if (d && d.ok === false) toast(d.fout || 'Lukte niet.'); else { toast('📏 Bewaard.'); laadEh(); } } catch (x) { toast('Lukte niet: ' + x.message); }
+    e.target.disabled = false; return;
+  }
+  const b = e.target.closest('[data-akb]'); if (!b) return;
+  const rij = b.closest('.lev'), n = $('ehLev')._levs[Number(b.dataset.akb)], soort = rij.querySelector('[data-ak]').value, per = Number(String(rij.querySelector('[data-akp]').value).replace(',', '.')) || null;
+  b.disabled = true;
+  try { const d = await WISE.rpc('swift_aankoop_eenheid_zet', { p_exact_id: gekozen.exact_id, p_leverancier: n, p_soort: soort, p_per: per });
+    if (d && d.ok === false) toast(d.fout || 'Lukte niet.'); else { toast('🛒 Bewaard voor ' + n + '.'); laadEh(); } } catch (x) { toast('Lukte niet: ' + x.message); }
+  b.disabled = false;
+});
+
 // ---- 8/12: artikel uit-/inschakelen in WISE (alleen beheerders; Exact blijft onaangeroerd) ----
 const REDEN = { wise: 'uitgeschakeld in WISE', niet_g: '"niet g…" in de naam in Exact', exact: 'niet actief in Exact' };
 async function laadUit() {
@@ -425,6 +471,6 @@ laadUit();
 }
 
 </script>
-<script src="nav.js?v=20261208p"></script>
+<script src="nav.js?v=20261208q"></script>
 </body>
 </html>
