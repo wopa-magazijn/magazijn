@@ -31,6 +31,11 @@ body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 
 .klok{font-weight:900;font-size:3em;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .bord{display:grid;grid-template-columns:1fr 1fr 1fr .78fr;gap:1em;padding:.4em 1.6em 1.2em;height:calc(100vh - 6.2em)}
 .kol{background:rgba(0,0,0,.16);border:1px solid var(--lijn);border-radius:1em;display:flex;flex-direction:column;min-height:0;position:relative;overflow:hidden}
+/* 8/12: strakkere kaders – rand in de kleur van de kolom, gekleurde bovenlijn, lijn onder de titel */
+.kol{border:2px solid color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 .4em 1.4em rgba(0,0,0,.25),inset 0 0 0 1px rgba(255,255,255,.04)}
+html[data-tvthema=licht] .kol{background:rgba(255,255,255,.55)}
+.kol::before{content:"";position:absolute;left:0;right:0;top:0;height:.28em;background:var(--c);opacity:.9}
+.kol h2{border-bottom:1px solid color-mix(in srgb,var(--c) 30%,transparent);margin:0 .6em .5em;padding-left:.3em;padding-right:.3em}
 .kol h2{display:flex;align-items:center;gap:.5em;padding:.7em .9em .55em;font-size:1.25em;white-space:nowrap;font-weight:900;letter-spacing:.03em;text-transform:uppercase}
 .kol h2 .n{margin-left:auto;min-width:1.8em;text-align:center;border-radius:99px;padding:.1em .55em;font-size:.95em;background:rgba(255,255,255,.12)}
 .kol[data-k=mee] h2{font-size:1.1em;gap:.4em}
@@ -113,7 +118,7 @@ html[data-tvthema=feest]{background:#1a0508}
 html[data-tvthema=feest] body{--bg1:#4a0a14;--bg2:#0b3a1f;--kaart:rgba(255,255,255,.09);--lijn:rgba(255,215,120,.35);--groen:#7ee06a;--mute:#f1d9b0;
   background:radial-gradient(900px 500px at 50% -10%,rgba(255,200,90,.35) 0%,transparent 60%),radial-gradient(1200px 700px at 10% 0%,#8a1424 0%,transparent 60%),radial-gradient(1000px 700px at 100% 100%,#0f5a2c 0%,transparent 60%),linear-gradient(160deg,var(--bg1),var(--bg2))}
 html[data-tvthema=feest] .kop .t{color:#ffe08a;text-shadow:0 0 .6em rgba(255,200,80,.5)}
-html[data-tvthema=feest] .kol{border-color:rgba(255,215,120,.35)}
+html[data-tvthema=feest] .kol{border-color:color-mix(in srgb,var(--c) 40%,rgba(255,215,120,.5))}
 html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z-index:2}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
 #fx .sn{position:absolute;top:-3vh;color:#fff;opacity:.85;animation:snval linear infinite;text-shadow:0 0 .3em rgba(255,255,255,.6)}
@@ -209,7 +214,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261208b';
+  const VERSIE = '20261208c';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
