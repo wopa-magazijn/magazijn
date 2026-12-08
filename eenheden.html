@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261208g"></script>
+<script src="auth.js?v=20261208h"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--
@@ -67,6 +67,7 @@ input,button,select{font:inherit;font-size:16px}
 #spiek{display:none;font-family:"Hanken Grotesk",system-ui,sans-serif;color:#000}
 #spiek h2{font-size:18px;margin:0 0 2mm;color:#2a347c}#spiek h3{font-size:14px;margin:4mm 0 1mm;border-bottom:2px solid #93c03f}
 #spiek table{width:100%;border-collapse:collapse;font-size:10.5px}#spiek td,#spiek th{border:1px solid #bbb;padding:1.2mm 1.6mm;text-align:left;vertical-align:top}#spiek th{background:#eef0f6}
+.kaart.bewaard{outline:3px solid #1f9d55;outline-offset:-3px;transition:outline-color 2s}
 </style>
 </head>
 <body>
@@ -206,7 +207,7 @@ function bereid() {
 }
 function kaart(x, i) {
   const k = x.k, st = staat(x), lev = (x.lev || []).map(l => l.lev + (l.eenheid ? ' (' + String(l.eenheid).trim() + (Number(l.factor) > 1 ? ' ×' + g(l.factor) : '') + ')' : '')).join(', ');
-  return '<div class="kaart' + (st === 'klaar' ? ' klaar' : '') + '" data-i="' + i + '"><h3>' + esc(x.omschrijving) + '</h3><div class="cd">' + esc(x.code) + (x.groep ? ' · ' + esc(x.groep) : '') + '</div>' +
+  return '<div class="kaart' + (st === 'klaar' ? ' klaar' : '') + (x.netBewaard ? ' bewaard' : '') + '" data-i="' + i + '"><h3>' + esc(x.omschrijving) + '</h3><div class="cd">' + esc(x.code) + (x.groep ? ' · ' + esc(x.groep) : '') + '</div>' +
     '<div class="feit"><span>Exact: <b>' + esc(g(x.voorraad || 0)) + '</b> ' + esc(String(x.ex_eenheid || 'stuk').trim()) + '</span>' + (lev ? '<span>Leverancier: <b>' + esc(lev) + '</b></span>' : '') + ((x.po || []).length ? '<span>Laatste inkopen: <b>' + esc(x.po.map(g).join(', ')) + '</b></span>' : '') + ((x.uit || []).length ? '<span>Laatst gevraagd: <b>' + esc(x.uit.map(g).join(', ')) + '</b></span>' : '') + '</div>' +
     x.let.map(t => '<div class="let">⚠️ ' + esc(t) + '</div>').join('') +
     (x.vs && !x.ingesteld && !x.vs.bewijs ? '<div class="feit"><span>💡 WISE stelt voor: <b>' + esc(x.vs.waarom || '') + '</b></span></div>' : '') +
@@ -217,7 +218,7 @@ function kaart(x, i) {
     (k.soort === 'stuk' ? '<div class="maat">Een doos = <input data-f="per" inputmode="decimal" value="' + esc(k.per == null ? '' : g(k.per)) + '" placeholder="leeg"> stuks</div>' : '') +
     (x.vs && x.vs.vraag && !x.ingesteld ? '<div class="feit"><span>❓ ' + esc(x.vs.vraag) + '</span></div>' : '') +
     uitleg(x, k) +
-    '<div class="kn"><button type="button" class="knop" data-b="bewaar">' + (x.ingesteld ? '✓ Wijziging bewaren' : '✓ Klopt – bewaren') + '</button><button type="button" class="knop wit" data-b="later">Later</button></div></div>';
+    '<div class="kn"><button type="button" class="knop" data-b="bewaar"' + (x.netBewaard ? ' disabled' : '') + '>' + (x.netBewaard ? '✅ Bewaard' : x.ingesteld ? '✓ Wijziging bewaren' : '✓ Klopt – bewaren') + '</button><button type="button" class="knop wit" data-b="later">Later</button></div></div>';
 }
 function teken() {
   const q = $('q').value.trim().toLowerCase();
@@ -250,7 +251,7 @@ $('lev').addEventListener('change', teken);
 $('q').addEventListener('input', () => { clearTimeout(teken.t); teken.t = setTimeout(teken, 200); });
 $('lijst').addEventListener('change', e => {
   const c = e.target.closest('.kaart'); if (!c || !e.target.dataset.f) return; const x = A[+c.dataset.i];
-  x.k[e.target.dataset.f] = e.target.dataset.f === 'per' ? (e.target.value.trim() === '' ? null : num(e.target.value)) : e.target.value;
+  x.netBewaard = false; x.k[e.target.dataset.f] = e.target.dataset.f === 'per' ? (e.target.value.trim() === '' ? null : num(e.target.value)) : e.target.value;
   x.let = waarschuw(x, x.k, tweelingen[x.exact_id]); c.outerHTML = kaart(x, +c.dataset.i);
 });
 $('lijst').addEventListener('click', async e => {
@@ -265,7 +266,7 @@ $('lijst').addEventListener('click', async e => {
   }
   const c = e.target.closest('.kaart'); if (!c) return; const i = +c.dataset.i, x = A[i];
   const s = e.target.closest('[data-s]');
-  if (s) { const v = s.dataset.s; x.k = { soort: v, per: v === 'knip' ? null : (x.k.per != null ? x.k.per : x.vs && x.vs.per), eenheid: v === 'stuk' ? 'st' : (x.k.eenheid && v !== 'knip' ? x.k.eenheid : 'm'), verpakking: v === 'stuk' ? 'doos' : (x.k.verpakking || 'rol') }; x.let = waarschuw(x, x.k, tweelingen[x.exact_id]); c.outerHTML = kaart(x, i); return; }
+  if (s) { x.netBewaard = false; const v = s.dataset.s; x.k = { soort: v, per: v === 'knip' ? null : (x.k.per != null ? x.k.per : x.vs && x.vs.per), eenheid: v === 'stuk' ? 'st' : (x.k.eenheid && v !== 'knip' ? x.k.eenheid : 'm'), verpakking: v === 'stuk' ? 'doos' : (x.k.verpakking || 'rol') }; x.let = waarschuw(x, x.k, tweelingen[x.exact_id]); c.outerHTML = kaart(x, i); return; }
   const b = e.target.closest('[data-b]'); if (!b) return;
   if (b.dataset.b === 'later') { c.style.opacity = .45; return; }
   const k = x.k;
@@ -279,7 +280,7 @@ $('lijst').addEventListener('click', async e => {
     x.ingesteld = k.soort ? { soort: k.soort, per: k.per, eenheid: k.eenheid, verpakking: k.verpakking, door: (WISE.ik() || {}).naam } : null;
     x.let = waarschuw(x, x.k, tweelingen[x.exact_id]);
     // 8/12: een bewaard artikel verdwijnt meteen uit de lijst (ook bij 'Alles' en zoeken); terug te vinden bij ✅ Ingesteld
-    if (k.soort) netBewaard.add(x.exact_id); else netBewaard.delete(x.exact_id);
+    netBewaard.add(x.exact_id); x.netBewaard = true;
     toast('✓ ' + x.code + ' bewaard – staat nu bij ✅ Ingesteld.');
     if (filt !== 'klaar') { c.style.transition = 'opacity .35s, transform .35s'; c.style.opacity = 0; c.style.transform = 'translateX(30px)'; await new Promise(r => setTimeout(r, 350)); }
     if (terugNaarFout) { terugNaarFout = false; filt = 'fout'; $('q').value = ''; }
@@ -305,6 +306,6 @@ WISE.klaar().then(async ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261208g"></script>
+<script src="nav.js?v=20261208h"></script>
 </body>
 </html>
