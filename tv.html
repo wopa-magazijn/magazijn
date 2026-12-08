@@ -86,9 +86,9 @@ html[data-tvthema=licht] .kol{background:rgba(255,255,255,.55)}
 .radio .tx small{color:var(--mute);font-size:.72em;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .radio .tx b{font-size:1.15em;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .radio .eq{display:flex;align-items:flex-end;align-self:center;gap:.14em;height:1.5em;flex:none;margin-left:.2em}
-.radio .eq i{width:.26em;background:var(--groen);border-radius:.1em;height:30%;animation:eq 1s ease-in-out infinite;transform-origin:bottom;transition:opacity .4s}
+.radio .eq i{width:.26em;background:var(--groen);border-radius:.1em;height:100%;animation:eq 1s ease-in-out infinite;transform-origin:bottom;will-change:transform;transition:opacity .4s}
 .radio .eq i:nth-child(2){animation-delay:-.4s}.radio .eq i:nth-child(3){animation-delay:-.7s}.radio .eq i:nth-child(4){animation-delay:-.2s}
-@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+@keyframes eq{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
 .radio.stil .eq{display:none}.radio{align-self:center}
 .radio.zacht .eq{transform:scaleY(.4)}.radio .eq{transition:transform .5s}
 .radio.fout{background:rgba(255,91,91,.15);border-color:rgba(255,91,91,.5)}
@@ -123,17 +123,17 @@ html[data-tvthema=feest] .kop .t{color:#ffe08a;text-shadow:0 0 .6em rgba(255,200
 html[data-tvthema=feest] .kol{border-color:color-mix(in srgb,var(--c) 40%,rgba(255,215,120,.5))}
 html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z-index:2}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
-#fx .sn{position:absolute;top:-3vh;color:#fff;opacity:.85;animation:snval linear infinite;text-shadow:0 0 .3em rgba(255,255,255,.6)}
-@keyframes snval{to{transform:translate3d(var(--dx,2vw),106vh,0) rotate(360deg)}}
+#fx .sn{position:absolute;top:-3vh;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.8;animation:snval linear infinite;will-change:transform}
+@keyframes snval{to{transform:translate3d(var(--dx,2vw),106vh,0)}}
 #fx .sl{position:absolute;left:0;right:0;top:0;height:4vh}
 #fx .sl svg{position:absolute;left:0;top:0;width:100%;height:4vh;overflow:visible}
-#fx .sl i{position:absolute;width:.42vw;height:.42vw;margin-left:-.21vw;border-radius:50%;background:#fff8e7;box-shadow:0 0 .5vw .15vw rgba(255,244,214,.85),0 0 1.4vw .3vw rgba(255,236,190,.35);animation:twinkel ease-in-out infinite}
-@keyframes twinkel{0%,100%{opacity:1;transform:scale(1)}45%{opacity:.35;transform:scale(.7)}55%{opacity:.4;transform:scale(.75)}}
-#fx .boom{position:absolute;bottom:3.6vh;font-size:3.6vw;filter:drop-shadow(0 0 1vw rgba(255,220,120,.5));animation:wieg 6s ease-in-out infinite}
+#fx .sl i{position:absolute;width:.42vw;height:.42vw;margin-left:-.21vw;border-radius:50%;background:#fff8e7;box-shadow:0 0 .5vw .15vw rgba(255,244,214,.85),0 0 1.4vw .3vw rgba(255,236,190,.35)}#fx .sl i.tw{animation:twinkel ease-in-out infinite;will-change:opacity}
+@keyframes twinkel{0%,100%{opacity:1}50%{opacity:.4}}
+#fx .boom{position:absolute;bottom:3.6vh;font-size:3.6vw}
 @keyframes wieg{50%{transform:rotate(2deg)}}
 #fx .vw{position:absolute;width:.4vw;height:.4vw;border-radius:50%;animation:vuur 2.6s ease-out infinite;opacity:0}
 @keyframes vuur{0%{opacity:1;transform:scale(.2)}70%{opacity:.9}100%{opacity:0;transform:scale(1);box-shadow:var(--vk)}}
-#feestband{position:fixed;left:50%;bottom:.3em;transform:translateX(-50%);z-index:3;font-weight:900;font-size:1.35vw;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffe08a;background:rgba(74,10,20,.8);border:2px solid rgba(255,215,120,.6);border-radius:99px;padding:.15vw 2vw;text-shadow:0 0 .5em rgba(255,200,80,.6);animation:gloei 3s ease-in-out infinite;transition:opacity .8s}
+#feestband{position:fixed;left:50%;bottom:.3em;transform:translateX(-50%);z-index:3;font-weight:900;font-size:1.35vw;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffe08a;background:rgba(74,10,20,.8);border:2px solid rgba(255,215,120,.6);border-radius:99px;padding:.15vw 2vw;box-shadow:0 0 1.2vw rgba(255,215,120,.3);transition:opacity .8s}
 /* 8/12: feestband en WISE-ster wisselen elkaar af onderaan (zelfde plek, nooit over elkaar) */
 body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opacity:0}body.metband.toonster #feestband{opacity:0}
 @keyframes gloei{50%{box-shadow:0 0 2vw rgba(255,215,120,.45)}}
@@ -194,9 +194,9 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
     if (!sleutel || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const fx = document.createElement('div'); fx.id = 'fx'; let h = '<div class="sl"><svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M0,1 Q12.5,7 25,1 T50,1 T75,1 T100,1" fill="none" stroke="rgba(40,40,40,.8)" stroke-width=".25" vector-effect="non-scaling-stroke"/></svg>';
     // 7/12: warmwitte twinkle lights langs een licht doorhangende draad
-    for (let i = 0; i < 48; i++) { const x = (i + .5) * 100 / 48, f = (x % 25) / 25, y = 1 + 6 * 4 * f * (1 - f) * .5; h += '<i style="left:' + x.toFixed(2) + 'vw;top:' + (y * .4).toFixed(2) + 'vh;animation-duration:' + (1.8 + Math.random() * 2.6).toFixed(2) + 's;animation-delay:-' + (Math.random() * 4).toFixed(2) + 's"></i>'; }
+    for (let i = 0; i < 48; i++) { const x = (i + .5) * 100 / 48, f = (x % 25) / 25, y = 1 + 6 * 4 * f * (1 - f) * .5; h += '<i' + (i % 3 === 0 ? ' class="tw"' : '') + ' style="left:' + x.toFixed(2) + 'vw;top:' + (y * .4).toFixed(2) + 'vh;animation-duration:' + (1.8 + Math.random() * 2.6).toFixed(2) + 's;animation-delay:-' + (Math.random() * 4).toFixed(2) + 's"></i>'; }
     h += '</div>';
-    for (let i = 0; i < 46; i++) { const sz = .6 + Math.random() * 1.2; h += '<span class="sn" style="left:' + (Math.random() * 100).toFixed(1) + 'vw;font-size:' + sz.toFixed(2) + 'vw;animation-duration:' + (9 + Math.random() * 12).toFixed(1) + 's;animation-delay:-' + (Math.random() * 20).toFixed(1) + 's;--dx:' + ((Math.random() - .5) * 8).toFixed(1) + 'vw">' + (Math.random() < .5 ? '❄' : '•') + '</span>'; }
+    for (let i = 0; i < 26; i++) { const sz = .25 + Math.random() * .4; h += '<span class="sn" style="left:' + (Math.random() * 100).toFixed(1) + 'vw;--s:' + sz.toFixed(2) + 'vw;animation-duration:' + (12 + Math.random() * 12).toFixed(1) + 's;animation-delay:-' + (Math.random() * 24).toFixed(1) + 's;--dx:' + ((Math.random() - .5) * 8).toFixed(1) + 'vw"></span>'; }   // 8/12: lichter voor het kastje (geen tekens/schaduw)
     if (sleutel === 'kerst') h += '<div class="boom" style="left:.2vw">🎄</div><div class="boom" style="right:.2vw;animation-delay:-3s">🎄</div>';
     else { h += '<div class="boom" style="left:1vw">🥂</div><div class="boom" style="right:1vw;animation-delay:-3s">🎆</div>';
       const vk = ['#ffd23f', '#ff4d4d', '#3fd2ff', '#7ee06a', '#ff8af0'];
@@ -219,7 +219,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261208y';
+  const VERSIE = '20261208z';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
