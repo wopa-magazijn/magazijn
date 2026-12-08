@@ -65,6 +65,10 @@ details.a>summary::-webkit-details-marker{display:none}
 .extra .res button{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;text-align:left;gap:8px;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:6px 10px;margin-bottom:4px;cursor:pointer;font-size:15px}
 .grote{display:grid;gap:8px;margin-top:12px}
 .grote button{min-height:54px;border:0;border-radius:12px;font-weight:800;cursor:pointer;font-size:17px}
+.vp{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px}.vp .kop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}
+.vp .kop button{min-height:40px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-weight:700;padding:0 12px;cursor:pointer}
+.vp .rij{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:8px 0;border-top:1px solid var(--line)}.vp .rij:first-of-type{border-top:0}.vp .tot{font-size:1.35em;font-weight:900;min-width:2.6em;text-align:right}
+.vp .wie{grid-column:2;font-size:.9em;color:var(--mut,#667085)}.vp .loc{font-weight:800;color:var(--acc,#2c3e8f)}.vp small{color:var(--mut,#667085)}
 .vakb{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px}.vakb>summary{min-height:46px;display:flex;align-items:center;font-weight:800;cursor:pointer}
 .vakb .vr2{display:grid;grid-template-columns:1fr 1fr auto auto;gap:6px;align-items:center;margin:6px 0}.vakb input{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit;background:var(--bg,#fff);color:var(--ink);min-width:0}
 .vakb h4{margin:12px 0 4px}.vakb .uit{opacity:.5}.vakb small{color:var(--mut,#667085)}
@@ -118,8 +122,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261208l"></script>
-<script src="bon.js?v=20261208l"></script>
+<script src="auth.js?v=20261208m"></script>
+<script src="bon.js?v=20261208m"></script>
 </head>
 <body>
 <main>
@@ -134,6 +138,7 @@ details.a>summary::-webkit-details-marker{display:none}
   <span class="st" id="st"></span>
 </div>
 <details id="vakbeheer" class="vakb"><summary>📮 Ophaalvakken en 📏 eenheden instellen</summary><div id="vakin"><p class="leeg">Laden…</p></div></details>
+<div id="vpick"></div>
 <div id="lijst"><p class="leeg">Laden…</p></div>
 </main>
 <div id="vraag"><div role="dialog"><h3></h3><p></p><div class="kz"></div><input><div class="r2"><button type="button" class="nee">Annuleer</button><button type="button" class="ja">OK</button></div></div></div>
@@ -286,6 +291,23 @@ function kaart(a) {
   return h + '</div></details>';
 }
 
+// 8/12: verzamelpick (aan/uit per toestel, door de magazijnier zelf): artikels die in 2+ open bestellingen zitten samen nemen, in volgorde van locatie
+function tekenVpick(bron) {
+  const el = $('vpick'); if (!el) return;
+  let aan = false; try { aan = localStorage.getItem('wise_vpick') === '1'; } catch (e) {}
+  const m = new Map();
+  bron.forEach(a => (a.regels || []).forEach(r => {
+    if (r.status !== 'open' || !r.exact_id || r.vrij) return;
+    const k = r.exact_id, x = m.get(k) || { code: r.code, naam: r.omschrijving || r.code, loc: r.locatie || '', r: r, tot: 0, wie: [] };
+    x.tot += Number(r.aantal) || 0; x.wie.push({ nr: a.nr, n: Number(r.aantal) || 0, t: a.technieker }); m.set(k, x);
+  }));
+  const rij = [...m.values()].filter(x => x.wie.length > 1).sort((p, q) => (p.loc ? 0 : 1) - (q.loc ? 0 : 1) || p.loc.localeCompare(q.loc, 'nl', { numeric: true }) || p.naam.localeCompare(q.naam, 'nl'));
+  if (!aan) { el.innerHTML = '<div class="vp"><div class="kop"><span>🧭 Verzamelpick' + (rij.length ? ' <small>(' + rij.length + ' artikel' + (rij.length === 1 ? '' : 's') + ' in meerdere bestellingen)</small>' : '') + '</span><button type="button" data-vp="1">Aanzetten</button></div></div>'; return; }
+  el.innerHTML = '<div class="vp"><div class="kop"><span>🧭 Verzamelpick <small>· neem samen mee</small></span><button type="button" data-vp="0">Uitzetten</button></div>' +
+    (rij.length ? rij.map(x => '<div class="rij"><div class="tot">' + getal(x.tot) + '×</div><div><b>' + esc(x.naam) + '</b><br><small>' + esc(x.code) + '</small>' + (x.loc ? ' · <span class="loc">📍 ' + esc(x.loc) + '</span>' : ' · <small>locatie onbekend</small>') + (ehVan(x.r) ? '<br><small>' + esc(ehTekst(x.r, x.tot)) + '</small>' : '') + '</div><div class="wie">' + x.wie.map(w => '#' + w.nr + ' ×' + getal(w.n) + ' <small>(' + esc(String(w.t || '').split(' ')[0]) + ')</small>').join(' · ') + '</div></div>').join('')
+      : '<p class="leeg" style="margin:8px 0 0">Nu zit geen enkel artikel in meer dan 1 open bestelling.</p>') + '</div>';
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-vp]'); if (!b) return; try { localStorage.setItem('wise_vpick', b.dataset.vp); } catch (x) {} teken.moet = true; teken(); });
 function teken() {
   const groep = (titel, arr) => arr.length ? '<h2>' + titel + ' <span class="n">' + arr.length + '</span></h2>' + arr.map(kaart).join('') : '';
   const nw = lijst.filter(a => a.status === 'nieuw' && !a.wacht_levering);
@@ -297,6 +319,7 @@ function teken() {
   // open zoekvakjes ("Artikel toevoegen") niet wegvegen tijdens het automatisch verversen
   if (document.querySelector('.extra form') && !teken.moet) return;
   teken.moet = false;
+  tekenVpick([...nu, ...bezig]);
   const y = window.scrollY;
   $('lijst').innerHTML = html || '<p class="leeg">Geen openstaande bestellingen. 🎉</p>';
   window.scrollTo(0, y);
@@ -682,6 +705,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261208l"></script>
+<script src="nav.js?v=20261208m"></script>
 </body>
 </html>
