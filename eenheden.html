@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261208e"></script>
+<script src="auth.js?v=20261208f"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--
@@ -170,7 +170,7 @@ const KEUZES = [
   ['stuk', '🔢 Per stuk', 'eventueel per doos van X'],
   ['', '— Niets speciaals', 'gewoon per stuk']
 ];
-let A = [], filt = 'doen', tweelingen = {}, FOUT = null;
+let A = [], filt = 'doen', tweelingen = {}, FOUT = null, netBewaard = new Set(), terugNaarFout = false;
 // 6/12: ⚠️ Voorraad met eenheidsfout? – inkooporders waar het aantal in een andere eenheid lijkt te staan. Alleen info: Exact wordt nooit aangepast.
 async function laadFout() { try { FOUT = await WISE.rpc('swift_eenheid_fouten') || []; } catch (e) { FOUT = FOUT || []; toast('Voorraadcontrole laden lukte niet: ' + e.message); } teken(); }
 function foutKaart(f, i) {
@@ -230,7 +230,7 @@ function teken() {
   if (filt === 'fout') { $('lev').hidden = $('q').hidden = $('spiekb').hidden = true; tekenFout(); return; }
   $('lev').hidden = $('q').hidden = $('spiekb').hidden = false;
   const lv = $('lev').value;
-  const zicht = A.map((x, i) => [x, i]).filter(([x]) => (filt === 'alles' || staat(x) === filt) && (!lv || (x.lev || []).some(l => l.lev === lv)) && (!q || (x.code + ' ' + x.omschrijving + ' ' + (x.groep || '')).toLowerCase().includes(q)));
+  const zicht = A.map((x, i) => [x, i]).filter(([x]) => (filt === 'alles' ? !netBewaard.has(x.exact_id) : staat(x) === filt) && (!lv || (x.lev || []).some(l => l.lev === lv)) && (!q || (x.code + ' ' + x.omschrijving + ' ' + (x.groep || '')).toLowerCase().includes(q)));
   if (!zicht.length) { $('lijst').innerHTML = '<p class="leeg">' + (filt === 'doen' ? 'Geen voorstellen meer. Kijk bij ⚠️ Nakijken.' : 'Niets hier.') + '</p>'; return; }
   let h = '', grp = '';
   zicht.sort((a, b) => a[0].groepNaam.localeCompare(b[0].groepNaam) || a[0].omschrijving.localeCompare(b[0].omschrijving)).slice(0, 150).forEach(([x, i]) => { if (x.groepNaam !== grp) { grp = x.groepNaam; h += '<div class="groep">' + esc(grp) + '</div>'; } h += kaart(x, i); });
@@ -238,7 +238,7 @@ function teken() {
   $('lijst').innerHTML = h;
 }
 addEventListener('hashchange', () => { if (location.hash === '#fout') { filt = 'fout'; teken(); } });
-$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { filt = b.dataset.t; teken(); scrollTo({ top: 0 }); } });
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { filt = b.dataset.t; terugNaarFout = false; teken(); scrollTo({ top: 0 }); } });
 // leveranciers: de lastigste bovenaan (Frederik, 5/12)
 const LASTIG = /cebeo|rexel|cairox|maxicool|nova air|oirschot|beijer/i;
 function vulLev() {
@@ -257,7 +257,7 @@ $('lijst').addEventListener('click', async e => {
   const fb = e.target.closest('[data-fzet],[data-fok]');
   if (fb) {
     const f = FOUT[+(fb.dataset.fzet || fb.dataset.fok)]; if (!f) return;
-    if (fb.dataset.fzet != null) { filt = 'alles'; $('q').value = f.code; $('lev').value = ''; teken(); scrollTo({ top: 0 }); if (!A.some(x => x.exact_id === f.exact_id)) toast(f.code + ' staat (nog) niet in de lijst: vernieuw de pagina.'); return; }
+    if (fb.dataset.fzet != null) { filt = 'alles'; terugNaarFout = true; $('q').value = f.code; $('lev').value = ''; teken(); scrollTo({ top: 0 }); if (!A.some(x => x.exact_id === f.exact_id)) toast(f.code + ' staat (nog) niet in de lijst: vernieuw de pagina.'); return; }
     fb.disabled = true;
     try { const d = await WISE.rpc('swift_eenheid_fout_ok', { p_exact_id: f.exact_id }); if (d && d.ok === false) throw new Error(d.fout || 'niet gelukt'); FOUT = FOUT.filter(x => x !== f); toast('✓ ' + f.code + ' nagekeken.'); teken(); }
     catch (er) { fb.disabled = false; toast('Lukte niet: ' + er.message); }
@@ -276,7 +276,12 @@ $('lijst').addEventListener('click', async e => {
     if (d && d.ok === false) throw new Error(d.fout || 'niet gelukt');
     x.ingesteld = k.soort ? { soort: k.soort, per: k.per, eenheid: k.eenheid, verpakking: k.verpakking, door: (WISE.ik() || {}).naam } : null;
     x.let = waarschuw(x, x.k, tweelingen[x.exact_id]);
-    toast('✓ ' + x.code + ' bewaard.'); teken(); FOUT = null; laadFout();
+    // 8/12: een bewaard artikel verdwijnt meteen uit de lijst (ook bij 'Alles' en zoeken); terug te vinden bij ✅ Ingesteld
+    if (k.soort) netBewaard.add(x.exact_id); else netBewaard.delete(x.exact_id);
+    toast('✓ ' + x.code + ' bewaard – staat nu bij ✅ Ingesteld.');
+    if (filt !== 'klaar') { c.style.transition = 'opacity .35s, transform .35s'; c.style.opacity = 0; c.style.transform = 'translateX(30px)'; await new Promise(r => setTimeout(r, 350)); }
+    if (terugNaarFout) { terugNaarFout = false; filt = 'fout'; $('q').value = ''; }
+    teken(); FOUT = null; laadFout();
   } catch (er) { b.disabled = false; toast('Lukte niet: ' + er.message); }
 });
 $('spiekb').addEventListener('click', () => {
@@ -298,6 +303,6 @@ WISE.klaar().then(async ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261208e"></script>
+<script src="nav.js?v=20261208f"></script>
 </body>
 </html>
