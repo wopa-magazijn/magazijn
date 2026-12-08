@@ -80,7 +80,7 @@ a{color:inherit}
 .ehb .rij{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.ehb select,.ehb input{min-height:42px;border:1px solid var(--line,#e3e6ea);border-radius:10px;padding:0 8px;font:inherit;background:transparent;color:inherit}
 .ehb input{width:80px}.ehb .lev{border-top:1px solid var(--line,#e3e6ea);padding-top:6px;margin-top:6px}.ehb .lev b{display:block}
 </style>
-<script src="auth.js?v=20261208w"></script>
+<script src="auth.js?v=20261208x"></script>
 </head>
 <body>
 <main>
@@ -100,7 +100,9 @@ a{color:inherit}
   <div class="name" id="selNaam"></div>
   <div class="code" id="selCode"></div>
   <div id="aanUit" hidden style="margin:10px 0;padding:10px 12px;border:2px solid var(--ink);border-radius:12px"><div id="aanUitTxt" style="margin-bottom:8px"></div><button type="button" class="btn ghost" id="aanUitKnop"></button></div>
-  <div id="ehBlok" hidden class="ehb"><h2>📏 Uitgeven en inkopen</h2><div id="ehNu" class="code"></div><div id="ehForm"></div><h3 style="margin:14px 0 4px">🛒 Inkopen per leverancier</h3><div id="ehLev"></div></div>
+  <div id="ehBlok" hidden class="ehb"><h2>📏 Uitgeven en inkopen</h2><div id="ehNu" class="code"></div><div id="ehForm"></div><h3 style="margin:14px 0 4px">🛒 Inkopen per leverancier</h3><div id="ehLev"></div>
+    <h3 style="margin:14px 0 4px">🗄️ Extra opslaglocaties</h3><div class="code">De hoofdlocatie komt uit Exact. Hier zet je bijkomende plaatsen, bv. een reserve op zolder.</div><div id="xlLijst"></div>
+    <div class="rij"><input id="xlLoc" placeholder="bv. Z-12" style="width:110px"><input id="xlOpm" placeholder="opmerking (mag leeg)" style="width:170px"><button type="button" class="btn ghost" id="xlBewaar">➕ Toevoegen</button></div></div>
   <h2>Foto's van dit artikel</h2>
   <div class="status" id="fst"></div>
   <div class="grid" id="fotos"></div>
@@ -393,10 +395,25 @@ $('cands').addEventListener('click', async e => {
 const EHS = [['stuk', '🔢 Per stuk (eventueel doos van X)'], ['pak', '📦 Per rol / doos (1 in Exact = 1 rol of doos)'], ['knip', '✂️ Per meter afknippen (Exact telt meters)'], ['heel', '📏 Hele rollen, Exact telt meters']];
 const AKS = [['stuk', 'per stuk'], ['doos', 'per doos van …'], ['rol', 'per rol van …'], ['meter', 'per meter']];
 let EH = null;
+
+async function laadXl() {
+  const id = gekozen && gekozen.exact_id; if (!id) return;
+  try { const d = await WISE.rpc('swift_extra_locaties', { p_ids: [id] }); const l = (d || {})[id] || [];
+    $('xlLijst').innerHTML = l.length ? l.map(x => '<div class="rij"><b>🗄️ ' + esc(x.locatie) + '</b>' + (x.opmerking ? ' <span class="code">' + esc(x.opmerking) + '</span>' : '') + ' <button type="button" class="btn ghost" data-xlweg="' + x.id + '">✕</button></div>').join('') : '<div class="code">Nog geen extra locaties.</div>';
+  } catch (e) {}
+}
+document.addEventListener('click', async e => {
+  const w = e.target.closest('[data-xlweg]');
+  if (e.target.id !== 'xlBewaar' && !w) return;
+  const d = await WISE.rpc('swift_extra_locatie_zet', w ? { p_exact_id: gekozen.exact_id, p_locatie: '', p_opmerking: null, p_weg_id: Number(w.dataset.xlweg) } : { p_exact_id: gekozen.exact_id, p_locatie: $('xlLoc').value, p_opmerking: $('xlOpm').value, p_weg_id: null }).catch(x => ({ ok: false, fout: x.message }));
+  if (!d || d.ok === false) { toast((d && d.fout) || 'Lukte niet.'); return; }
+  if (!w) { $('xlLoc').value = ''; $('xlOpm').value = ''; toast('🗄️ Locatie toegevoegd.'); }
+  if (window.wiseXlocVergeet) wiseXlocVergeet(gekozen.exact_id); laadXl();
+});
 async function laadEh() {
   $('ehBlok').hidden = true; const id = gekozen && gekozen.exact_id; if (!id) return;
   try { const d = await WISE.rpc('swift_aankoop_eenheid_lees', { p_ids: [id] }); if (!gekozen || gekozen.exact_id !== id) return; EH = (d || {})[id]; if (!EH) return; } catch (e) { return; }
-  tekenEh(); $('ehBlok').hidden = false;
+  tekenEh(); $('ehBlok').hidden = false; laadXl();
 }
 function tekenEh() {
   const x = (EH && EH.exact) || {}, soort = x.soort || 'stuk';
@@ -471,6 +488,6 @@ laadUit();
 }
 
 </script>
-<script src="nav.js?v=20261208w"></script>
+<script src="nav.js?v=20261208x"></script>
 </body>
 </html>

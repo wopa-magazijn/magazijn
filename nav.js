@@ -1931,3 +1931,19 @@ window.wiseAankoop = (function () {
   const start = () => { try { toon(window.WISE && WISE.ik && WISE.ik()); } catch (e) { toon(null); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+// 8/12: extra opslaglocaties (naast de hoofdlocatie uit Exact). Elk element met data-xloc="<exact_id>" krijgt vanzelf "+ Z-12 (reserve)".
+(function () {
+  const C = {}; let wacht = null;
+  function vul() {
+    wacht = null; if (!window.WISE || !WISE.rpc || !WISE.ik || !WISE.ik()) return;
+    const els = [...document.querySelectorAll('[data-xloc]:not([data-xok])')]; if (!els.length) return;
+    const nodig = [...new Set(els.map(e => e.dataset.xloc).filter(id => id && !(id in C)))];
+    const zet = () => els.forEach(e => { const l = C[e.dataset.xloc] || []; e.dataset.xok = '1'; e.textContent = l.length ? ' + ' + l.map(x => x.locatie + (x.opmerking ? ' (' + x.opmerking + ')' : '')).join(', ') : ''; });
+    if (!nodig.length) return zet();
+    WISE.rpc('swift_extra_locaties', { p_ids: nodig.slice(0, 500) }).then(d => { nodig.forEach(id => { C[id] = (d || {})[id] || []; }); setTimeout(() => nodig.forEach(id => delete C[id]), 60000); zet(); }).catch(() => {});
+  }
+  window.wiseXlocVergeet = id => { delete C[id]; document.querySelectorAll('[data-xloc="' + id + '"]').forEach(e => e.removeAttribute('data-xok')); vul(); };
+  const start = () => new MutationObserver(() => { if (!wacht) wacht = setTimeout(vul, 300); }).observe(document.body, { childList: true, subtree: true });
+  if (document.body) start(); else addEventListener('DOMContentLoaded', start);
+})();
