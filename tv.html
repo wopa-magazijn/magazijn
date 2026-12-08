@@ -78,11 +78,11 @@ html[data-tvthema=licht] .kol{background:rgba(255,255,255,.55)}
 .sysst span{display:inline-flex;align-items:center;gap:.35em}.sysst i{width:.7em;height:.7em;border-radius:50%;background:#22c55e;box-shadow:0 0 .5em rgba(34,197,94,.7)}
 .sysst span.slecht{color:#ff8a8a;font-weight:800}.sysst span.slecht i{background:#ef4444;box-shadow:0 0 .6em rgba(239,68,68,.9);animation:sysknip 1.2s ease-in-out infinite}
 @keyframes sysknip{50%{opacity:.3}}
-.radio{display:flex;align-items:center;gap:.6em;padding:.35em 1.1em .35em .4em;border-radius:99px;overflow:hidden;flex:none;background:rgba(255,255,255,.08);border:1px solid var(--lijn);max-width:24em;min-width:0;transition:opacity .4s}
+.radio{display:flex;align-items:center;gap:.6em;padding:.35em 1.1em .35em .4em;border-radius:99px;overflow:hidden;flex:0 1 auto;background:rgba(255,255,255,.08);border:1px solid var(--lijn);max-width:24em;min-width:0;transition:opacity .4s}
 .radio[hidden]{display:none}
 .radio .lg{width:2.4em;height:2.4em;border-radius:50%;background:#fff center/cover no-repeat;flex:none;display:flex;align-items:center;justify-content:center;font-size:1.3em;color:#2a347c;overflow:hidden}
 .radio .lg img{width:100%;height:100%;object-fit:contain;background:#fff}
-.radio .tx{display:flex;flex-direction:column;justify-content:center;line-height:1.15;min-width:8.2em;flex:1 1 auto;gap:.15em;overflow:hidden}
+.radio .tx{display:flex;flex-direction:column;justify-content:center;line-height:1.15;min-width:0;flex:1 1 auto;gap:.15em;overflow:hidden}
 .radio .tx small{color:var(--mute);font-size:.72em;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .radio .tx b{font-size:1.15em;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .radio .eq{display:flex;align-items:flex-end;align-self:center;gap:.14em;height:1.5em;flex:none;margin-left:.2em}
@@ -133,7 +133,9 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
 @keyframes wieg{50%{transform:rotate(2deg)}}
 #fx .vw{position:absolute;width:.4vw;height:.4vw;border-radius:50%;animation:vuur 2.6s ease-out infinite;opacity:0}
 @keyframes vuur{0%{opacity:1;transform:scale(.2)}70%{opacity:.9}100%{opacity:0;transform:scale(1);box-shadow:var(--vk)}}
-#feestband{position:fixed;left:1.6em;bottom:.3em;z-index:3;font-weight:900;font-size:1.05vw;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffe08a;background:rgba(74,10,20,.75);border:2px solid rgba(255,215,120,.6);border-radius:99px;padding:.25vw 1.2vw;text-shadow:0 0 .5em rgba(255,200,80,.6);white-space:nowrap;animation:gloei 3s ease-in-out infinite}
+#feestband{position:fixed;left:50%;bottom:.3em;transform:translateX(-50%);z-index:3;font-weight:900;font-size:1.35vw;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffe08a;background:rgba(74,10,20,.8);border:2px solid rgba(255,215,120,.6);border-radius:99px;padding:.15vw 2vw;text-shadow:0 0 .5em rgba(255,200,80,.6);animation:gloei 3s ease-in-out infinite;transition:opacity .8s}
+/* 8/12: feestband en WISE-ster wisselen elkaar af onderaan (zelfde plek, nooit over elkaar) */
+body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opacity:0}body.metband.toonster #feestband{opacity:0}
 @keyframes gloei{50%{box-shadow:0 0 2vw rgba(255,215,120,.45)}}
 
 </style>
@@ -188,7 +190,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
     const nieuwjaar = md >= 101 && md <= 110, sleutel = t === 'feest' && (nieuwjaar || md >= 1201) ? (nieuwjaar ? 'nj' : 'kerst') : '';   /* 8/12: nieuwjaar pas vanaf 1/1 */
     const fase = sleutel + (md < 1224 ? 'd' : md <= 1226 ? 'k' : 'e');
     if (fase === fxAan) return; fxAan = fase;
-    ['fx', 'feestband'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
+    ['fx', 'feestband'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); }); document.body.classList.remove('metband', 'toonster');
     if (!sleutel || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const fx = document.createElement('div'); fx.id = 'fx'; let h = '<div class="sl"><svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M0,1 Q12.5,7 25,1 T50,1 T75,1 T100,1" fill="none" stroke="rgba(40,40,40,.8)" stroke-width=".25" vector-effect="non-scaling-stroke"/></svg>';
     // 7/12: warmwitte twinkle lights langs een licht doorhangende draad
@@ -203,9 +205,10 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
     fx.innerHTML = h; document.body.appendChild(fx);
     const band = document.createElement('div'); band.id = 'feestband';
     band.textContent = sleutel === 'kerst' ? (md < 1224 ? '🎄 Een fijne decembermaand, van heel het WOPA-team ✨' : md <= 1226 ? '🎄 Zalige kerst en fijne feestdagen, van heel het WOPA-team 🎅' : '✨ Fijne eindejaarsdagen, van heel het WOPA-team 🎄') :   /* 8/12: pas vanaf 24/12 'Zalige kerst' */ '🎆 Gelukkig nieuwjaar ' + d.getFullYear() + '! 🥂';
-    document.body.appendChild(band);
+    document.body.appendChild(band); document.body.classList.add('metband');
   }
   setInterval(feestFx, 60000);
+  setInterval(() => { const st = document.getElementById('ster'); if (document.body.classList.contains('metband') && st && !st.hidden) document.body.classList.toggle('toonster'); else document.body.classList.remove('toonster'); }, 12000);
 
   const laadMarge = async () => {
     try { const r = await fetch(SB_URL + '/rest/v1/rpc/wise_tv_stijl', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: '{}' });
@@ -216,7 +219,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261208t';
+  const VERSIE = '20261208u';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
@@ -243,7 +246,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
     rVol += (rDoel - rVol) * (rDoel < rVol ? .35 : .07); if (Math.abs(rDoel - rVol) < .005) rVol = rDoel;
     try { ra.volume = Math.max(0, Math.min(1, rVol)); } catch (e) {}
     $('radio').classList.toggle('zacht', zacht);
-    if ((!ra.paused || DEMO) && !rGeblokt) rStatus(zacht ? '🔉 even zachter' : '📻 Nu op de radio', '');
+    if ((!ra.paused || DEMO) && !rGeblokt) rStatus(zacht ? '🔉 even zachter' : '📻 Radio', '');
   }, 100);
   function radioStart() {
     if (!rUrl) return;
@@ -251,7 +254,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
     if (!window.wiseIntroKlaar && document.getElementById('intro')) { if (!radioStart.wacht) { radioStart.wacht = true; document.addEventListener('wise-intro-klaar', () => { radioStart.wacht = false; radioStart(); }, { once: true }); } return; }
     clearTimeout(rWacht);
     ra.src = rUrl; rVol = 0; try { ra.volume = 0; } catch (e) {}
-    ra.play().then(() => { rGeblokt = false; rFouten = 0; rStatus('📻 Nu op de radio', ''); })
+    ra.play().then(() => { rGeblokt = false; rFouten = 0; rStatus('📻 Radio', ''); })
       .catch(er => { if (er && er.name === 'NotAllowedError') { rGeblokt = true; rStatus('🔇 Tik één keer op het scherm', 'stil'); } else radioFout(); });
   }
   function radioStop() { clearTimeout(rWacht); try { ra.pause(); } catch (e) {} ra.removeAttribute('src'); try { ra.load(); } catch (e) {} rUrl = ''; }
@@ -262,7 +265,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   }
   ra.addEventListener('error', () => { if (rUrl && ra.getAttribute('src')) radioFout(); });
   ra.addEventListener('stalled', () => { if (rUrl) { clearTimeout(rWacht); rWacht = setTimeout(() => { if (ra.readyState < 3) radioFout(); }, 15000); } });
-  ra.addEventListener('playing', () => { rFouten = 0; if (!rGeblokt) rStatus('📻 Nu op de radio', ''); });
+  ra.addEventListener('playing', () => { rFouten = 0; if (!rGeblokt) rStatus('📻 Radio', ''); });
   document.addEventListener('click', () => { if (rGeblokt && rUrl) { rGeblokt = false; radioStart(); } });
   function radio(r) {
     rConf = r || null;
@@ -289,7 +292,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
       return;
     }
     b.hidden = false;
-    if (DEMO) { rUrl = r.url; rStatus('📻 Nu op de radio', ''); return; }
+    if (DEMO) { rUrl = r.url; rStatus('📻 Radio', ''); return; }
     if (r.url !== rUrl) { rUrl = r.url; rFouten = 0; radioStart(); }
     else if (ra.paused && !rGeblokt && !rWacht) radioStart();
   }
