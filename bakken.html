@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261208m"></script>
+<script src="auth.js?v=20261208n"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--
@@ -42,6 +42,13 @@ input,button{font:inherit;font-size:16px}
 .form input{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
 .form .ck{display:flex;align-items:center;gap:8px;color:var(--ink)}.form .ck input{width:22px;height:22px;min-height:0}
 .leeg{color:var(--mute);text-align:center;padding:20px}
+.bak.doel{box-shadow:0 0 0 3px var(--blauw)}
+.neem{border:2px solid var(--blauw);border-radius:14px;padding:10px;margin:8px 0;display:grid;gap:6px}
+.neem .nr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.neem .st{display:flex;align-items:center;gap:4px}.neem .st button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;font-weight:800}
+.neem .st input{width:64px;height:44px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:18px;font-weight:800}
+.nog{font-weight:800;color:var(--ok)}.nog.weinig{color:#f79009}
+details.wie{margin-top:8px;font-size:14.5px}details.wie summary{cursor:pointer;font-weight:700;color:var(--mute)}details.wie div{padding:3px 0;border-bottom:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14181f;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:90;display:none;max-width:90vw}
 </style>
 </head>
@@ -60,12 +67,17 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const g = n => { const v = Number(n); return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100).replace('.', ','); };
 const dag = t => t ? new Date(t).toLocaleDateString('nl-BE', { day: 'numeric', month: 'numeric' }) + ' ' + new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }) : '';
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3200); }
-let D = { bakken: [], team: false }, bewerk = null;
+let D = { bakken: [], team: false }, bewerk = null, neemOpen = null, doelBak = Number(new URLSearchParams(location.search).get('bak')) || null;
+function neemForm(b) {
+  return '<div class="neem"><b>✋ Wat neem je uit ' + esc(b.naam) + '?</b>' + b.inhoud.filter(x => Number(x.rest) > 0).map(x => '<div class="nr"><span>' + esc(x.omschrijving) + '<br><small>' + esc(x.code) + ' · nog ' + esc(g(x.rest)) + '</small></span><span class="st"><button type="button" data-a="min">−</button><input type="number" inputmode="decimal" min="0" value="0" data-code="' + esc(x.code) + '"><button type="button" data-a="plus">+</button></span></div>').join('') +
+    '<div class="kn"><button type="button" class="knop groen" data-a="neembewaar">✓ Genomen</button><button type="button" class="knop wit" data-a="neemsluit">Annuleren</button></div></div>';
+}
 function form(b) {
   return '<div class="form" data-form="' + (b ? b.id : '') + '"><b>' + (b ? '✎ ' + esc(b.naam) : '➕ Nieuwe bak') + '</b>' +
     '<label>Naam<input data-f="naam" maxlength="40" value="' + esc(b ? b.naam : '') + '" placeholder="bv. Bak 1 – kabels"></label>' +
     '<label>Waar staat hij?<input data-f="plaats" maxlength="80" value="' + esc(b ? b.plaats || '' : '') + '" placeholder="bv. naast de toog"></label>' +
     '<label>Op wie boeken in Exact? (mag leeg)<input data-f="exact_klant" maxlength="80" value="' + esc(b ? b.exact_klant || '' : '') + '" placeholder="bv. WOPA magazijn verbruik"></label>' +
+    '<label class="ck"><input type="checkbox" data-f="registreren"' + (!b || b.registreren ? ' checked' : '') + '> ✋ Techniekers tikken aan wat ze nemen (QR-code op de bak)</label>' +
     (b ? '<label class="ck"><input type="checkbox" data-f="actief"' + (b.actief ? ' checked' : '') + '> In gebruik</label>' : '') +
     '<div class="kn"><button type="button" class="knop groen" data-a="bewaar">Bewaren</button><button type="button" class="knop wit" data-a="sluit">Annuleren</button></div></div>';
 }
@@ -77,19 +89,27 @@ function teken() {
   $('lijst').innerHTML = D.bakken.map(b => bewerk === b.id ? form(b) : '<div class="bak' + (b.bijna_leeg ? ' leeg' : '') + (b.actief ? '' : ' uit') + '" data-id="' + b.id + '"><h2>🗃️ ' + esc(b.naam) + (b.bijna_leeg ? ' <span class="badge">🙋 bijna leeg</span>' : '') + (b.actief ? '' : ' <span class="badge">niet in gebruik</span>') + '</h2>' +
     '<div class="pl">' + [b.plaats ? '📍 ' + esc(b.plaats) : '', b.laatst_gevuld ? 'laatst gevuld ' + esc(dag(b.laatst_gevuld)) : 'nog niet gevuld', D.team && b.exact_klant ? 'Exact: ' + esc(b.exact_klant) : ''].filter(Boolean).join(' · ') + '</div>' +
     (b.bijna_leeg ? '<div class="pl">🙋 ' + esc(b.bijna_leeg_door || '') + ' · ' + esc(dag(b.bijna_leeg_sinds)) + (b.bijna_leeg_tekst ? ' – "' + esc(b.bijna_leeg_tekst) + '"' : '') + '</div>' : '') +
-    '<div class="inh">' + (b.inhoud.length ? b.inhoud.map(x => '<div><span>' + esc(x.omschrijving) + '<br><small>' + esc(x.code) + '</small></span><small>' + (D.team ? esc(g(x.aantal)) + '× in 90 dagen' : '') + '<br>laatst ' + esc(dag(x.laatst)) + '</small></div>').join('') : '<div class="leeg">Nog niets in geboekt.</div>') + '</div>' +
-    '<div class="kn">' + (b.actief && !b.bijna_leeg ? '<button type="button" class="knop oranje" data-a="leeg">🙋 Bijna leeg</button>' : '') +
+    '<div class="inh">' + (b.inhoud.length ? b.inhoud.map(x => '<div><span>' + esc(x.omschrijving) + '<br><small>' + esc(x.code) + '</small></span><small>' + (b.registreren ? '<span class="nog' + (Number(x.rest) <= Math.max(1, Number(x.erin) * 0.2) ? ' weinig' : '') + '">nog ' + esc(g(x.rest)) + '</span>' + (D.team ? '<br>' + esc(g(x.erin)) + ' erin · ' + esc(g(x.genomen)) + ' genomen <button type="button" class="knop wit" style="min-height:32px;padding:0 8px" data-a="telling" data-code="' + esc(x.code) + '">✎</button>' : '') : (D.team ? esc(g(x.aantal)) + '× in 90 dagen' : '') + '<br>laatst ' + esc(dag(x.laatst))) + '</small></div>').join('') : '<div class="leeg">Nog niets in geboekt.</div>') + '</div>' +
+    (neemOpen === b.id ? neemForm(b) : '') +
+    '<div class="kn">' + (b.actief && b.registreren && b.inhoud.some(x => Number(x.rest) > 0) && neemOpen !== b.id ? '<button type="button" class="knop" data-a="neem">✋ Ik neem…</button>' : '') + (b.actief && !b.bijna_leeg ? '<button type="button" class="knop oranje" data-a="leeg">🙋 Bijna leeg</button>' : '') +
     (D.team && b.actief ? '<button type="button" class="knop" data-a="uit">➕ Uitboeken in deze bak</button>' + (b.inhoud.length ? '<button type="button" class="knop wit" data-a="vul">🔁 Bijvullen</button>' : '') + (b.bijna_leeg ? '<button type="button" class="knop groen" data-a="gevuld">✓ Terug gevuld</button>' : '') : '') +
-    (D.team ? '<button type="button" class="knop wit" data-a="bewerk">✎</button>' : '') + '</div></div>').join('');
+    (D.team && b.registreren ? '<button type="button" class="knop wit" data-a="qr">🖨️ QR-code</button><button type="button" class="knop wit" data-a="opnieuw">🔄 Opnieuw tellen</button>' : '') +
+    (D.team ? '<button type="button" class="knop wit" data-a="bewerk">✎</button>' : '') + '</div>' +
+    (D.team && b.registreren && (b.genomen || []).length ? '<details class="wie"><summary>📜 Wie nam wat (' + b.genomen.length + ')</summary>' + b.genomen.map(y => '<div>' + esc(dag(y.tijd)) + ' · <b>' + esc(y.naam || '?') + '</b> · ' + (y.soort === 'correctie' ? 'telling aangepast: ' + esc(g(-y.aantal)) : esc(g(y.aantal)) + '×') + ' ' + esc(y.omschrijving || y.code) + '</div>').join('') + '</details>' : '') + '</div>').join('');
 }
 async function laad() {
-  try { D = await WISE.rpc('swift_bakken') || D; teken(); } catch (e) { $('lijst').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+  try { D = await WISE.rpc('swift_bakken') || D;
+    if (doelBak) { const db = D.bakken.find(x => x.id === doelBak); if (db && db.registreren && db.inhoud.some(x => Number(x.rest) > 0)) neemOpen = db.id; }
+    teken();
+    if (doelBak) { const el = document.querySelector('.bak[data-id="' + doelBak + '"]'); if (el) { el.classList.add('doel'); el.scrollIntoView({ block: 'start' }); } doelBak = null; }
+  } catch (e) { $('lijst').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 async function bewaarForm(f) {
   const v = k => { const i = f.querySelector('[data-f=' + k + ']'); return !i ? null : i.type === 'checkbox' ? i.checked : i.value; };
   const id = f.dataset.form ? Number(f.dataset.form) : null;
   const d = await WISE.rpc('swift_bak_zet', { p_id: id, p_naam: v('naam'), p_plaats: v('plaats'), p_exact_klant: v('exact_klant'), p_actief: id ? v('actief') : true });
   if (!d || !d.ok) { toast({ naam: 'Geef de bak een naam.', bestaat: 'Die naam bestaat al.', geen_recht: 'Alleen het magazijn kan bakken beheren.' }[d && d.reden] || 'Lukte niet.'); return; }
+  const reg = v('registreren'); if (reg != null && (!id || !!reg !== !!(D.bakken.find(x => x.id === id) || {}).registreren)) await WISE.rpc('swift_bak_teller', { p_bak_id: d.id || id, p_actie: 'registreren', p_aan: !!reg });
   bewerk = null; $('nieuw').innerHTML = ''; toast('Bewaard.'); laad();
 }
 document.addEventListener('click', async e => {
@@ -99,6 +119,33 @@ document.addEventListener('click', async e => {
   if (f) { if (b.dataset.a === 'sluit') { bewerk = null; $('nieuw').innerHTML = ''; teken(); } else if (b.dataset.a === 'bewaar') { b.disabled = true; try { await bewaarForm(f); } finally { b.disabled = false; } } return; }
   const k = b.closest('.bak'); if (!k) return; const bak = D.bakken.find(x => x.id === +k.dataset.id); if (!bak) return;
   const a = b.dataset.a;
+  if (a === 'min' || a === 'plus') { const i = b.parentNode.querySelector('input'); i.value = Math.max(0, (Number(i.value) || 0) + (a === 'plus' ? 1 : -1)); return; }
+  if (a === 'neem') { neemOpen = bak.id; teken(); return; }
+  if (a === 'neemsluit') { neemOpen = null; teken(); return; }
+  if (a === 'neembewaar') {
+    const regels = [...k.querySelectorAll('.neem input[data-code]')].map(i => ({ code: i.dataset.code, aantal: Number(String(i.value).replace(',', '.')) || 0 })).filter(r => r.aantal > 0);
+    if (!regels.length) { toast('Tik eerst + bij wat je neemt.'); return; }
+    b.disabled = true; const d = await WISE.rpc('swift_bak_neem', { p_bak_id: bak.id, p_regels: regels });
+    if (!d || !d.ok) { b.disabled = false; toast('Lukte niet.'); return; }
+    neemOpen = null; toast('✅ Genoteerd. Bedankt!' + (d.bijna ? ' Het magazijn weet dat het bijna op is.' : '')); laad(); return;
+  }
+  if (a === 'telling') {
+    const x = bak.inhoud.find(y => y.code === b.dataset.code); if (!x) return;
+    const t = prompt('Hoeveel ' + x.omschrijving + ' ligt er echt in de bak?', g(x.rest)); if (t === null) return;
+    const n = Number(String(t).replace(',', '.')); if (!(n >= 0)) { toast('Geef een getal.'); return; }
+    const d = await WISE.rpc('swift_bak_teller', { p_bak_id: bak.id, p_actie: 'corrigeer', p_code: x.code, p_rest: n }); toast(d && d.ok ? 'Telling aangepast.' : 'Lukte niet.'); laad(); return;
+  }
+  if (a === 'opnieuw') {
+    if (!confirm('Opnieuw beginnen met tellen voor ' + bak.naam + '?\n\nDoe dit als je de bak helemaal leegmaakt. Daarna telt alleen wat je vanaf nu erin uitboekt.')) return;
+    const d = await WISE.rpc('swift_bak_teller', { p_bak_id: bak.id, p_actie: 'opnieuw' }); toast(d && d.ok ? 'Teller staat op nul.' : 'Lukte niet.'); laad(); return;
+  }
+  if (a === 'qr') {
+    if (typeof qrcode !== 'function') { toast('QR-code laden lukte niet.'); return; }
+    const url = location.origin + location.pathname + '?bak=' + bak.id, q = qrcode(0, 'M'); q.addData(url); q.make();
+    const w = window.open('', '_blank'); if (!w) { toast('Sta pop-ups toe om af te drukken.'); return; }
+    w.document.write('<!doctype html><meta charset="utf-8"><title>QR ' + esc(bak.naam) + '</title><style>body{font-family:system-ui,sans-serif;text-align:center;margin:30px}h1{font-size:34px;margin:10px 0}p{font-size:20px}img{width:70mm;height:70mm;image-rendering:pixelated}</style><h1>🗃️ ' + esc(bak.naam) + '</h1>' + q.createImgTag(8, 8) + '<p><b>Iets genomen? Scan mij.</b><br>Tik aan wat je neemt – 5 seconden.</p><p style="font-size:14px;color:#666">WISE by WOPA</p><script>setTimeout(()=>print(),400)<\/script>');
+    w.document.close(); return;
+  }
   if (a === 'bewerk') { bewerk = bak.id; teken(); return; }
   if (a === 'leeg') {
     const t = prompt('Wat is (bijna) op? Mag leeg.', ''); if (t === null) return;
@@ -115,6 +162,7 @@ document.addEventListener('click', async e => {
 WISE.klaar().then(laad).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261208m"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="nav.js?v=20261208n"></script>
 </body>
 </html>
