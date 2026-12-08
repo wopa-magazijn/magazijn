@@ -178,8 +178,9 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   let fxAan = '';
   function feestFx() {
     const t = document.documentElement.dataset.tvthema, d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
-    const nieuwjaar = md >= 1227 || md <= 110, sleutel = t === 'feest' ? (nieuwjaar ? 'nj' : 'kerst') : '';
-    if (sleutel === fxAan) return; fxAan = sleutel;
+    const nieuwjaar = md >= 101 && md <= 110, sleutel = t === 'feest' && (nieuwjaar || md >= 1201) ? (nieuwjaar ? 'nj' : 'kerst') : '';   /* 8/12: nieuwjaar pas vanaf 1/1 */
+    const fase = sleutel + (md < 1224 ? 'd' : md <= 1226 ? 'k' : 'e');
+    if (fase === fxAan) return; fxAan = fase;
     ['fx', 'feestband'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
     if (!sleutel || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const fx = document.createElement('div'); fx.id = 'fx'; let h = '<div class="sl"><svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M0,1 Q12.5,7 25,1 T50,1 T75,1 T100,1" fill="none" stroke="rgba(40,40,40,.8)" stroke-width=".25" vector-effect="non-scaling-stroke"/></svg>';
@@ -194,7 +195,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
         h += '<span class="vw" style="left:' + (10 + Math.random() * 80).toFixed(0) + 'vw;top:' + (12 + Math.random() * 35).toFixed(0) + 'vh;background:' + c + ';--vk:' + st.join(',') + ';animation-delay:' + (i * .9).toFixed(1) + 's;animation-duration:' + (2.4 + Math.random()).toFixed(1) + 's"></span>'; } }
     fx.innerHTML = h; document.body.appendChild(fx);
     const band = document.createElement('div'); band.id = 'feestband';
-    band.textContent = sleutel === 'kerst' ? (md < 1224 ? '🎄 Een fijne decembermaand, van heel het WOPA-team ✨' : '🎄 Zalige kerst en fijne feestdagen, van heel het WOPA-team 🎅') :   /* 8/12: pas vanaf 24/12 'Zalige kerst' */ '🎆 Gelukkig nieuwjaar ' + (md >= 1227 ? d.getFullYear() + 1 : d.getFullYear()) + '! 🥂';
+    band.textContent = sleutel === 'kerst' ? (md < 1224 ? '🎄 Een fijne decembermaand, van heel het WOPA-team ✨' : md <= 1226 ? '🎄 Zalige kerst en fijne feestdagen, van heel het WOPA-team 🎅' : '✨ Fijne eindejaarsdagen, van heel het WOPA-team 🎄') :   /* 8/12: pas vanaf 24/12 'Zalige kerst' */ '🎆 Gelukkig nieuwjaar ' + d.getFullYear() + '! 🥂';
     document.body.appendChild(band);
   }
   setInterval(feestFx, 60000);
@@ -208,7 +209,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261208a';
+  const VERSIE = '20261208b';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
