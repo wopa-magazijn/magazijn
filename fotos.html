@@ -77,7 +77,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .note{margin-top:28px;font-size:13px;color:var(--mute)}
 a{color:inherit}
 </style>
-<script src="auth.js?v=20261208d"></script>
+<script src="auth.js?v=20261208e"></script>
 </head>
 <body>
 <main>
@@ -91,10 +91,12 @@ a{color:inherit}
 </form>
 <div class="status" id="st"></div>
 <div class="list" id="res"></div>
+<details id="uitBlok" hidden style="margin:10px 0"><summary style="cursor:pointer;font-weight:700">🚫 Uitgeschakelde artikels (<span id="uitN">0</span>)</summary><div id="uitLijst" class="list"></div></details>
 
 <section class="sel" id="sel" hidden>
   <div class="name" id="selNaam"></div>
   <div class="code" id="selCode"></div>
+  <div id="aanUit" hidden style="margin:10px 0;padding:10px 12px;border:2px solid var(--ink);border-radius:12px"><div id="aanUitTxt" style="margin-bottom:8px"></div><button type="button" class="btn ghost" id="aanUitKnop"></button></div>
   <h2>Foto's van dit artikel</h2>
   <div class="status" id="fst"></div>
   <div class="grid" id="fotos"></div>
@@ -275,7 +277,7 @@ function kies(a) {
   gekozen = a; $('res').innerHTML = ''; $('st').textContent = '';
   $('sel').hidden = false; $('selNaam').textContent = a.omschrijving; $('selCode').textContent = a.code;
   $('cands').innerHTML = ''; $('ost').textContent = ''; sluitPreview();
-  laadFotos(); laadInfo(); $('sel').scrollIntoView({ behavior: 'smooth' });
+  laadFotos(); laadInfo(); laadAanUit(); $('sel').scrollIntoView({ behavior: 'smooth' });
 }
 async function laadFotos() {
   $('fst').textContent = 'Laden…'; $('fotos').innerHTML = '';
@@ -383,8 +385,46 @@ $('cands').addEventListener('click', async e => {
     $('cands').innerHTML = ''; $('ost').textContent = ''; laadFotos();
   } catch (err) { b.disabled = false; b.textContent = 'Deze gebruiken'; toast('Lukte niet: ' + err.message); }
 });
+// ---- 8/12: artikel uit-/inschakelen in WISE (alleen beheerders; Exact blijft onaangeroerd) ----
+const REDEN = { wise: 'uitgeschakeld in WISE', niet_g: '"niet g…" in de naam in Exact', exact: 'niet actief in Exact' };
+async function laadUit() {
+  try {
+    const d = await WISE.rpc('swift_artikels_uit'); if (!d || !d.ok) return;
+    $('uitBlok').hidden = false; $('uitN').textContent = d.lijst.length;
+    $('uitLijst').innerHTML = d.lijst.length ? d.lijst.map((r, i) => '<button class="row" data-u="' + i + '"><span class="ph">🚫</span><span><span class="name">' + esc(r.omschrijving) + '</span><br><span class="code">' + esc(r.code) + ' · ' + esc(REDEN[r.reden] || '') + '</span></span></button>').join('') : '<span class="code">Geen.</span>';
+    $('uitLijst')._l = d.lijst;
+  } catch (e) {}
 }
+$('uitLijst').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; const r = $('uitLijst')._l[Number(b.dataset.u)]; kies({ exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving }); });
+async function laadAanUit() {
+  $('aanUit').hidden = true; const id = gekozen && gekozen.exact_id;
+  try {
+    const d = await WISE.rpc('swift_artikel_status', { p_exact_id: id }); if (!d || !d.ok || !gekozen || gekozen.exact_id !== id) return;
+    toonAanUit(d);
+  } catch (e) {}
+}
+function toonAanUit(d) {
+  $('aanUit').hidden = false; const k = $('aanUitKnop'); k.disabled = false;
+  if (d.actief) { $('aanUitTxt').innerHTML = '✅ <b>Actief in WISE</b> – techniekers kunnen het zoeken en bestellen.'; k.textContent = '🚫 Uitschakelen in WISE'; k.dataset.uit = '1'; }
+  else if (d.reden === 'wise') { $('aanUitTxt').innerHTML = '🚫 <b>Uitgeschakeld in WISE</b>' + (d.door ? ' door ' + esc(d.door) : '') + (d.op ? ' op ' + new Date(d.op).toLocaleDateString('nl-BE') : '') + '. Niet zichtbaar bij zoeken en bestellen.'; k.textContent = '✅ Terug inschakelen'; k.dataset.uit = '0'; }
+  else { $('aanUitTxt').innerHTML = '🚫 <b>Niet actief</b>: ' + esc(REDEN[d.reden] || '') + '. Dat pas je aan in Exact; WISE volgt bij de nachtelijke sync.'; k.textContent = '🚫 Ook in WISE uitschakelen'; k.dataset.uit = '1'; if (d.reden === 'niet_g') k.hidden = true; }
+  if (d.actief || d.reden !== 'niet_g') k.hidden = false;
+}
+$('aanUitKnop').addEventListener('click', async () => {
+  const uit = $('aanUitKnop').dataset.uit === '1';
+  if (uit && !confirm('"' + gekozen.omschrijving + '" uitschakelen in WISE?\n\nTechniekers vinden en bestellen het dan niet meer. In Exact verandert er niets. Je kunt het altijd terug inschakelen.')) return;
+  $('aanUitKnop').disabled = true;
+  try {
+    const d = await WISE.rpc('swift_artikel_uit', { p_exact_id: gekozen.exact_id, p_uit: uit });
+    if (!d || !d.ok) { toast((d && d.fout) || 'Lukte niet.'); $('aanUitKnop').disabled = false; return; }
+    toonAanUit(d); toast(uit ? 'Uitgeschakeld in WISE.' : (d.actief ? 'Terug ingeschakeld.' : 'In WISE terug aan, maar ' + (REDEN[d.reden] || 'niet actief') + '.')); laadUit();
+  } catch (e) { toast('Lukte niet: ' + e.message); $('aanUitKnop').disabled = false; }
+});
+laadUit();
+
+}
+
 </script>
-<script src="nav.js?v=20261208d"></script>
+<script src="nav.js?v=20261208e"></script>
 </body>
 </html>
