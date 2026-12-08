@@ -219,7 +219,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261208x';
+  const VERSIE = '20261208y';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
@@ -351,6 +351,21 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
   // 7/12: testbelletje op afstand (Beheer → Toestellen → 🔔 Test op tv); de tv meldt terug of het lukte
   let testVorig;
   function testMeld(u) { if (DEMO) return; fetch(SB_URL + '/rest/v1/rpc/wise_tv_testbel_meld', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code, p_uitkomst: u }) }).catch(() => {}); }
+  // 8/12: eenmalig een film afspelen. De films staan op het kastje zelf (http://127.0.0.1:8099, enkel lokaal bereikbaar);
+  // de tv meldt eerst 'gestart' (dat wist het commando, dus nooit 2 keer) en gaat dan naar de filmpagina, die achteraf terugkeert naar dit bord.
+  let filmBezig = false;
+  async function filmStart(f) {
+    if (DEMO || filmBezig || !f || !f.id || !Array.isArray(f.films)) return;
+    if (f.tot && Date.now() / 1000 > f.tot) return;
+    const films = f.films.filter(x => /^[\w.-]+\.mp4$/.test(x)); if (!films.length) return;
+    filmBezig = true;
+    try {
+      const r = await fetch(SB_URL + '/rest/v1/rpc/wise_tv_film_meld', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code, p_id: String(f.id) }) });
+      if (await r.json() !== true) { filmBezig = false; return; }
+      try { ra.pause(); } catch (e) {}
+      location.href = 'http://127.0.0.1:8099/film.html#f=' + encodeURIComponent(films.join(',')) + '&t=' + encodeURIComponent(location.origin + location.pathname + '?r=1film');
+    } catch (e) { filmBezig = false; }
+  }
   function testBel(t) {
     if (testVorig === undefined) { testVorig = t || null; return; }   // bij het opstarten niet afspelen
     if (!t || t === testVorig) return; testVorig = t;
@@ -494,6 +509,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
       $('melding').style.display = 'none'; fouten = 0;
       $('verb').className = 'verbinding'; $('verb').textContent = esc(d.naam) + ' · bijgewerkt ' + new Date().toLocaleTimeString('nl-BE');
       if (d.geluid) { testBel(d.geluid.test); geluidConf = d.geluid; }
+      if (d.geluid && d.geluid.film) filmStart(d.geluid.film);
       radio(d.radio);
       ster(d.ster); bakUit(d.bak, d.bakleeg);
       sysUptime = d.uptime; sysStatus(d.systeem, true);
