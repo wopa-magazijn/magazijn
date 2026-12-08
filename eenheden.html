@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261208f"></script>
+<script src="auth.js?v=20261208g"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--
@@ -272,7 +272,9 @@ $('lijst').addEventListener('click', async e => {
   if ((k.soort === 'pak' || k.soort === 'heel') && !(Number(k.per) > 0)) { toast('Vul in hoeveel er in één ' + (k.verpakking || 'rol') + ' zit.'); const f = c.querySelector('[data-f=per]'); if (f) f.focus(); return; }
   b.disabled = true;
   try {
-    const d = await WISE.rpc('swift_eenheid_zet', k.soort ? { p_exact_id: x.exact_id, p_soort: k.soort, p_per: k.soort === 'knip' ? null : (Number(k.per) > 0 ? Number(k.per) : null), p_verpakking: k.soort === 'knip' ? null : k.verpakking || null, p_eenheid: k.eenheid || 'm', p_weg: false } : { p_exact_id: x.exact_id, p_soort: 'knip', p_weg: true });
+    // 8/12: '— Niets speciaals' is ook een beslissing (gewoon per stuk) → bewaren als 'stuk' zonder doos, anders kwam het artikel na vernieuwen terug
+    if (!k.soort) { k.soort = 'stuk'; k.per = null; k.eenheid = 'st'; k.verpakking = null; }
+    const d = await WISE.rpc('swift_eenheid_zet', { p_exact_id: x.exact_id, p_soort: k.soort, p_per: k.soort === 'knip' ? null : (Number(k.per) > 0 ? Number(k.per) : null), p_verpakking: k.soort === 'knip' ? null : k.verpakking || null, p_eenheid: k.eenheid || 'm', p_weg: false });
     if (d && d.ok === false) throw new Error(d.fout || 'niet gelukt');
     x.ingesteld = k.soort ? { soort: k.soort, per: k.per, eenheid: k.eenheid, verpakking: k.verpakking, door: (WISE.ik() || {}).naam } : null;
     x.let = waarschuw(x, x.k, tweelingen[x.exact_id]);
@@ -303,6 +305,6 @@ WISE.klaar().then(async ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261208f"></script>
+<script src="nav.js?v=20261208g"></script>
 </body>
 </html>
