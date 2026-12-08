@@ -127,11 +127,11 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
 #fx .sl svg{position:absolute;left:0;top:0;width:100%;height:4vh;overflow:visible}
 #fx .sl i{position:absolute;width:.42vw;height:.42vw;margin-left:-.21vw;border-radius:50%;background:#fff8e7;box-shadow:0 0 .5vw .15vw rgba(255,244,214,.85),0 0 1.4vw .3vw rgba(255,236,190,.35);animation:twinkel ease-in-out infinite}
 @keyframes twinkel{0%,100%{opacity:1;transform:scale(1)}45%{opacity:.35;transform:scale(.7)}55%{opacity:.4;transform:scale(.75)}}
-#fx .boom{position:absolute;bottom:2vh;font-size:5vw;filter:drop-shadow(0 0 1vw rgba(255,220,120,.5));animation:wieg 6s ease-in-out infinite}
+#fx .boom{position:absolute;bottom:3.6vh;font-size:3.6vw;filter:drop-shadow(0 0 1vw rgba(255,220,120,.5));animation:wieg 6s ease-in-out infinite}
 @keyframes wieg{50%{transform:rotate(2deg)}}
 #fx .vw{position:absolute;width:.4vw;height:.4vw;border-radius:50%;animation:vuur 2.6s ease-out infinite;opacity:0}
 @keyframes vuur{0%{opacity:1;transform:scale(.2)}70%{opacity:.9}100%{opacity:0;transform:scale(1);box-shadow:var(--vk)}}
-#feestband{position:fixed;left:50%;bottom:1.4vh;transform:translateX(-50%);z-index:3;font-weight:900;font-size:1.6vw;color:#ffe08a;background:rgba(74,10,20,.75);border:2px solid rgba(255,215,120,.6);border-radius:99px;padding:.5vw 2vw;text-shadow:0 0 .5em rgba(255,200,80,.6);white-space:nowrap;animation:gloei 3s ease-in-out infinite}
+#feestband{position:fixed;left:1.6em;bottom:.3em;z-index:3;font-weight:900;font-size:1.05vw;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffe08a;background:rgba(74,10,20,.75);border:2px solid rgba(255,215,120,.6);border-radius:99px;padding:.25vw 1.2vw;text-shadow:0 0 .5em rgba(255,200,80,.6);white-space:nowrap;animation:gloei 3s ease-in-out infinite}
 @keyframes gloei{50%{box-shadow:0 0 2vw rgba(255,215,120,.45)}}
 
 </style>
@@ -193,7 +193,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
     for (let i = 0; i < 48; i++) { const x = (i + .5) * 100 / 48, f = (x % 25) / 25, y = 1 + 6 * 4 * f * (1 - f) * .5; h += '<i style="left:' + x.toFixed(2) + 'vw;top:' + (y * .4).toFixed(2) + 'vh;animation-duration:' + (1.8 + Math.random() * 2.6).toFixed(2) + 's;animation-delay:-' + (Math.random() * 4).toFixed(2) + 's"></i>'; }
     h += '</div>';
     for (let i = 0; i < 46; i++) { const sz = .6 + Math.random() * 1.2; h += '<span class="sn" style="left:' + (Math.random() * 100).toFixed(1) + 'vw;font-size:' + sz.toFixed(2) + 'vw;animation-duration:' + (9 + Math.random() * 12).toFixed(1) + 's;animation-delay:-' + (Math.random() * 20).toFixed(1) + 's;--dx:' + ((Math.random() - .5) * 8).toFixed(1) + 'vw">' + (Math.random() < .5 ? '❄' : '•') + '</span>'; }
-    if (sleutel === 'kerst') h += '<div class="boom" style="left:1vw">🎄</div><div class="boom" style="right:1vw;animation-delay:-3s">🎄</div>';
+    if (sleutel === 'kerst') h += '<div class="boom" style="left:.2vw">🎄</div><div class="boom" style="right:.2vw;animation-delay:-3s">🎄</div>';
     else { h += '<div class="boom" style="left:1vw">🥂</div><div class="boom" style="right:1vw;animation-delay:-3s">🎆</div>';
       const vk = ['#ffd23f', '#ff4d4d', '#3fd2ff', '#7ee06a', '#ff8af0'];
       for (let i = 0; i < 6; i++) { const c = vk[i % 5], st = []; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; st.push((Math.cos(a) * 7).toFixed(1) + 'vw ' + (Math.sin(a) * 7).toFixed(1) + 'vw 0 .15vw ' + c); }
@@ -214,7 +214,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261208c';
+  const VERSIE = '20261208d';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
