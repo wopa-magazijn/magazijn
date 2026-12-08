@@ -216,7 +216,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261208q';
+  const VERSIE = '20261208r';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
@@ -508,7 +508,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
     const nu = () => Date.now() / 1000, hm = t => new Date(t * 1000).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
     let nr = 140; const items = [];
     const maak = (st, minGeleden, x) => { nr++; const t = nu() - minGeleden * 60; items.push(Object.assign({ nr, wie: namen[nr % namen.length], status: st, regels: 2 + (nr * 7) % 9, binnen: hm(t), binnen_ts: t, vroegst: '08:00', vroegst_later: false, door: '', klaar_om: '' }, x || {})); };
-    maak('klaar', 70, { klaar_om: hm(nu() - 1800), vak: 'B3' }); maak('klaar', 50, { klaar_om: hm(nu() - 900), levering: true, vak: 'A1' });
+    maak('klaar', 70, { klaar_om: hm(nu() - 1800), vak: 'KLZ-2-B' }); maak('klaar', 50, { klaar_om: hm(nu() - 900), levering: true, vak: 'KLZ-1-A' });
     maak('bezig', 35, { door: 'Kris' }); maak('nieuw', 47); maak('nieuw', 33); maak('nieuw', 6); maak('nieuw', 2, { vroegst_later: true, vroegst: '10:30' });
     maak('bezig', 18, { door: 'Luc' });
     let stap = 0;
