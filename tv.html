@@ -214,7 +214,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261208i';
+  const VERSIE = '20261208j';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
@@ -391,7 +391,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
       if (it.levering) info.push('<span class="tag">deel wacht op levering</span>');
     }
     info.unshift('<span><b>' + it.regels + '</b> ' + (it.regels === 1 ? 'artikel' : 'artikels') + '</span>');
-    if (it.status === 'klaar' && it.vak) info.unshift('<span class="vakgroot">🧺 ophaalvak <b>' + esc(it.vak) + '</b></span>');
+    if (it.status === 'klaar' && it.vak) info.unshift('<span class="vakgroot">📮 ophaalvak <b>' + esc(it.vak) + '</b></span>');
     const oud = it.status === 'nieuw' && !it.wacht_tot && !it.vroegst_later ? (m >= 60 ? ' heel-oud' : m >= 30 ? ' oud' : '') : '';
     return (it.status === 'mee' ? '<div class="wie">✅ ' + esc(it.wie || '?') + '</div><div class="nr">#' + esc(it.nr) + '</div>' : '<div class="wie">' + esc(it.wie || '?') + '</div><div class="nr">#' + esc(it.nr) + '</div>') +
       (it.status === 'mee' ? '' : '<div class="info">' + info.join('') + '</div>') + '<!--' + oud + '-->';

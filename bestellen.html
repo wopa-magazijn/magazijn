@@ -101,7 +101,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261208i"></script>
+<script src="auth.js?v=20261208j"></script>
 </head>
 <body>
 <main>
@@ -813,7 +813,7 @@ function tekenMijn() {
     else if (a.status === 'nieuw' && a.ter_goedkeuring) wie = '🛑 Het magazijn kijkt deze bestelling eerst na (' + esc(a.goedkeuring_reden || 'buiten de gewone limieten') + '). Je krijgt bericht zodra ze goedgekeurd is.';
     else if (a.status === 'nieuw') wie = (a.wacht ? 'Komt binnen op ' + esc(wanneer(a.vrij_vanaf)) : 'Nog niemand eraan begonnen') + (a.vroegst_klaar && new Date(a.vroegst_klaar) > new Date() ? ' · ⏰ ten vroegste klaar om ' + esc(UUR.format(new Date(a.vroegst_klaar))) : '');
     else if (a.status === 'in_behandeling') wie = esc(a.behandelaar || 'Het magazijn') + ' zet ze klaar';
-    else if (a.status === 'klaar') wie = (a.ophaalvak ? '🧺 <b>Ligt in ophaalvak ' + esc(a.ophaalvak) + '</b><br>' : '') + 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' + esc(wanneer(a.klaargezet_op)) + (a.vroeger_klaar ? '<br>👍 Vroeger klaar dan voorzien – met dank aan ' + esc(a.klaargezet_door) + '!' : '');
+    else if (a.status === 'klaar') wie = (a.ophaalvak ? '📮 <b>Ligt in ophaalvak ' + esc(a.ophaalvak) + '</b><br>' : '') + 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' + esc(wanneer(a.klaargezet_op)) + (a.vroeger_klaar ? '<br>👍 Vroeger klaar dan voorzien – met dank aan ' + esc(a.klaargezet_door) + '!' : '');
     else if (a.status === 'opgehaald') wie = (a.klaargezet_door ? 'Klaargezet door ' + esc(a.klaargezet_door) + ' · ' : '') + 'meegegeven door <b>' + esc(a.uitgegeven_door) + '</b> · ' + esc(wanneer(a.uitgegeven_op)) +
       (a.opgehaald_door && a.opgehaald_door !== a.technieker ? '<br>⚠️ Opgehaald door <b>' + esc(a.opgehaald_door) + '</b>' : '') + (a.ontvangen_op ? '<br>✓ Ontvangen bevestigd ' + esc(wanneer(a.ontvangen_op)) : '');
     else if (a.status === 'geannuleerd') wie = 'Geannuleerd door ' + esc(a.geannuleerd_door || '');
@@ -893,6 +893,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261208i"></script>
+<script src="nav.js?v=20261208j"></script>
 </body>
 </html>

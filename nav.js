@@ -252,7 +252,7 @@ window.wiseSpreek = function (o) {
   try { if (window.WISE && WISE.ik) zetUit(WISE.ik()); } catch (e) {}
   // elke geslaagde actie (melding met ✅, bewaard, verstuurd, toegevoegd, klaar) geeft een korte tril, op alle schermen
   const kijk = () => { const t = document.getElementById('toast'); if (!t || t._tril) return; t._tril = true;
-    new MutationObserver(() => { if (t.style.display !== 'none' && /^(✅|🧺)|bewaard|verstuurd|toegevoegd|staat klaar|ligt klaar|meegegeven|opgehaald/i.test(t.textContent || '')) window.wiseTril(25); }).observe(t, { attributes: true, attributeFilter: ['style'], childList: true, characterData: true, subtree: true }); };
+    new MutationObserver(() => { if (t.style.display !== 'none' && /^(✅|🧺|📮)|bewaard|verstuurd|toegevoegd|staat klaar|ligt klaar|meegegeven|opgehaald/i.test(t.textContent || '')) window.wiseTril(25); }).observe(t, { attributes: true, attributeFilter: ['style'], childList: true, characterData: true, subtree: true }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kijk); else kijk();
 })();
 // 6/12: zoekwoorden zonder (volledig) resultaat onthouden, zodat de Werklijst ze kan leren. Alleen als je 3 s niets meer typt.

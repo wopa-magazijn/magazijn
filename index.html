@@ -121,7 +121,7 @@ form{grid-template-columns:56px 56px 56px minmax(0,1fr)!important}#q{grid-column
 .gkblok{border:2px solid light-dark(#f2b8b5,#7a2e2a);border-radius:16px;padding:10px 12px;background:light-dark(#fef3f2,#2e1a19)}.gkr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e3e6ea);font-size:14px}.gkr span{font-size:13.5px}
 .gkk{display:flex;gap:6px}.gkk button{width:48px;height:48px;border:0;border-radius:12px;font-size:20px;font-weight:800;cursor:pointer;background:#079455;color:#fff}.gkk button[data-gk=nee]{background:#b42318}
 </style>
-<script src="auth.js?v=20261208i"></script>
+<script src="auth.js?v=20261208j"></script>
 </head>
 <body>
 <main>
@@ -391,7 +391,7 @@ $('foto').addEventListener('change', async () => {
     l = (l || []).filter(a => ['nieuw', 'in_behandeling', 'klaar'].includes(a.status));
     const uur = t => t ? new Date(t).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }) : '';
     const kaartje = a => { const n = (a.regels || []).length; const w = [...new Set((a.regels || []).map(r => r.werf).filter(Boolean))];
-      return '<a class="bo" href="aanvragen.html"><b>#' + a.nr + ' · ' + e(a.technieker || '') + '</b><small>' + n + (n === 1 ? ' artikel' : ' artikels') + ' · ' + (w.length ? '📍 ' + e(w.join(', ')) : '🚐 bus') + ' · ' + uur(a.gemaakt) + (a.status === 'in_behandeling' && a.behandelaar ? ' · 👷 ' + e(a.behandelaar.split(' ')[0]) : '') + (a.status === 'klaar' && a.ophaalvak ? ' · 🧺 ' + e(a.ophaalvak) : '') + '</small></a>'; };
+      return '<a class="bo" href="aanvragen.html"><b>#' + a.nr + ' · ' + e(a.technieker || '') + '</b><small>' + n + (n === 1 ? ' artikel' : ' artikels') + ' · ' + (w.length ? '📍 ' + e(w.join(', ')) : '🚐 bus') + ' · ' + uur(a.gemaakt) + (a.status === 'in_behandeling' && a.behandelaar ? ' · 👷 ' + e(a.behandelaar.split(' ')[0]) : '') + (a.status === 'klaar' && a.ophaalvak ? ' · 📮 ' + e(a.ophaalvak) : '') + '</small></a>'; };
     const kol = (cls, titel, arr) => '<div class="kl ' + cls + '"><h3>' + titel + '<span>' + arr.length + '</span></h3>' + (arr.length ? arr.slice(0, 8).map(kaartje).join('') + (arr.length > 8 ? '<div class="leegk">+ ' + (arr.length - 8) + ' meer</div>' : '') : '<div class="leegk">Niets</div>') + '</div>';
     el.innerHTML = '<div class="bk"><h2>📋 Bestellingen nu</h2><small>vernieuwt vanzelf · bijgewerkt ' + uur(new Date()) + '</small></div><div class="kol3">' +
       kol('n', '📥 Binnen', l.filter(a => a.status === 'nieuw')) + kol('b', '👷 Wordt klaargezet', l.filter(a => a.status === 'in_behandeling')) + kol('k', '✅ Ligt klaar', l.filter(a => a.status === 'klaar')) + '</div>';
@@ -438,6 +438,6 @@ $('foto').addEventListener('change', async () => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
 })();
 </script>
-<script src="nav.js?v=20261208i"></script>
+<script src="nav.js?v=20261208j"></script>
 </body>
 </html>

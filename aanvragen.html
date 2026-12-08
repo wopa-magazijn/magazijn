@@ -118,8 +118,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261208i"></script>
-<script src="bon.js?v=20261208i"></script>
+<script src="auth.js?v=20261208j"></script>
+<script src="bon.js?v=20261208j"></script>
 </head>
 <body>
 <main>
@@ -133,7 +133,7 @@ details.a>summary::-webkit-details-marker{display:none}
   <button type="button" id="scanqr" title="Scan de ophaal-QR op de gsm van de technieker of op de bon">📷 Scan ophaal-QR</button>
   <span class="st" id="st"></span>
 </div>
-<details id="vakbeheer" class="vakb"><summary>🧺 Ophaalvakken en 📏 eenheden instellen</summary><div id="vakin"><p class="leeg">Laden…</p></div></details>
+<details id="vakbeheer" class="vakb"><summary>📮 Ophaalvakken en 📏 eenheden instellen</summary><div id="vakin"><p class="leeg">Laden…</p></div></details>
 <div id="lijst"><p class="leeg">Laden…</p></div>
 </main>
 <div id="vraag"><div role="dialog"><h3></h3><p></p><div class="kz"></div><input><div class="r2"><button type="button" class="nee">Annuleer</button><button type="button" class="ja">OK</button></div></div></div>
@@ -238,7 +238,7 @@ function kaart(a) {
   } else {
     h += '<div class="wie">' + (a.klaargezet_door ? 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' : '') + (a.uitgegeven_door ? 'meegegeven door <b>' + esc(a.uitgegeven_door) + '</b> ' + esc(wanneer(a.uitgegeven_op)) + (a.uitgifte_nr ? ' · bon #' + a.uitgifte_nr + ' staat op Te boeken' : '') + (a.opgehaald_door && a.opgehaald_door !== a.technieker ? '<br>⚠️ opgehaald door <b>' + esc(a.opgehaald_door) + '</b>' : '') + '<br>' + (a.ontvangen_op ? '✓ ' + esc(a.technieker) + ' bevestigde ontvangst ' + esc(wanneer(a.ontvangen_op)) : '⏳ ' + esc(a.technieker) + ' bevestigde nog niet') : '') + (a.geannuleerd_door ? 'Geannuleerd door ' + esc(a.geannuleerd_door) : '') + '</div>';
   }
-  if (a.ophaalvak && (a.status === 'klaar' || a.status === 'opgehaald')) h += '<div class="wie">🧺 Ligt in ophaalvak <span class="vak">' + esc(a.ophaalvak) + '</span></div>';
+  if (a.ophaalvak && (a.status === 'klaar' || a.status === 'opgehaald')) h += '<div class="wie">📮 Ligt in ophaalvak <span class="vak">' + esc(a.ophaalvak) + '</span></div>';
   if (a.naleveringen && a.naleveringen.length) h += '<div class="wie">📦 Nalevering: ' + a.naleveringen.map(n => '#' + esc(n)).join(', ') + '</div>';
   if (a.opmerking) h += '<div class="opm">💬 ' + esc(a.opmerking) + '</div>';
   const knoppenAan = !af && !a.wacht_levering && !eigen;
@@ -266,7 +266,7 @@ function kaart(a) {
       else if (!nMee) h += '<button type="button" class="b-klaar" disabled>Er gaat niets mee – annuleer met een reden</button>';
       else h += '<button type="button" class="b-klaar" data-act="klaar">✅ Ligt klaar – technieker verwittigen</button>';
     }
-    h += '</div><div class="klein"><button type="button" class="knop" data-act="print">🖨️ Bon afdrukken</button>' + (a.status === 'klaar' ? '<button type="button" class="knop" data-act="vak">🧺 ' + (a.ophaalvak ? 'Ander ophaalvak' : 'Ophaalvak kiezen') + '</button>' : '') + '<button type="button" class="knop" data-act="annuleer">✕ Annuleren</button></div>';
+    h += '</div><div class="klein"><button type="button" class="knop" data-act="print">🖨️ Bon afdrukken</button>' + (a.status === 'klaar' ? '<button type="button" class="knop" data-act="vak">📮 ' + (a.ophaalvak ? 'Ander ophaalvak' : 'Ophaalvak kiezen') + '</button>' : '') + '<button type="button" class="knop" data-act="annuleer">✕ Annuleren</button></div>';
     if (a.exact_klant_ok === false) h += '<div class="opm">⚠️ ' + esc(a.technieker) + ' heeft nog geen klant in Exact. Meegeven kan, maar afboeken wordt moeilijk – vraag een beheerder om de Exact-klant in te vullen bij Beheer.</div>';
   } else {
     h += '<div class="klein"><button type="button" class="knop" data-act="print">🖨️ Bon afdrukken</button></div>';
@@ -317,7 +317,7 @@ async function tekenVakbeheer() {
   const el = $('vakin'); el.innerHTML = '<p class="leeg">Laden…</p>';
   try {
     const [v, e] = await Promise.all([laadVakken(), WISE.rpc('swift_eenheid_lijst')]);
-    el.innerHTML = '<h4>🧺 Ophaalvakken</h4><small>Waar je klaargezette bestellingen neerlegt. Een zone is optioneel (bv. "Toonbank" of "Rek A"). De technieker ziet het vak in zijn melding.</small>' +
+    el.innerHTML = '<h4>📮 Ophaalvakken</h4><small>Waar je klaargezette bestellingen neerlegt. Een zone is optioneel (bv. "Toonbank" of "Rek A"). De technieker ziet het vak in zijn melding.</small>' +
       v.map(x => '<div class="vr2' + (x.actief ? '' : ' uit') + '" data-vak="' + x.id + '"><input value="' + esc(x.zone) + '" placeholder="Zone" data-f="zone"><input value="' + esc(x.naam) + '" placeholder="Vak" data-f="naam"><button type="button" class="knop" data-v="aan">' + (x.actief ? '✓' : '⏸') + '</button><button type="button" class="knop" data-v="weg">✕</button></div>').join('') +
       '<div class="vr2" data-vak=""><input placeholder="Zone (optioneel)" data-f="zone"><input placeholder="Nieuw vak, bv. K3" data-f="naam"><button type="button" class="knop" data-v="nieuw" style="grid-column:span 2">➕ Toevoegen</button></div>' +
       '<h4>📏 Wat is 1 stuk in Exact?</h4><small>Meestal is 1 stuk in Exact een hele rol of doos (bv. "koelleiding rol 20 meter"). Zeg dat hier, dan rekent WISE meters om naar rollen en vraagt het na bij ongewoon grote aantallen. Niets ingesteld? Dan leest WISE het voorzichtig uit de omschrijving (alleen om te tonen en te waarschuwen).</small>' +
@@ -503,8 +503,8 @@ $('lijst').addEventListener('click', async e => {
     }
     if (act === 'vak') {
       const v = await kiesVak(a); if (v == null) return;
-      if (VAKKEN && !VAKKEN.length) { toast('Er zijn nog geen ophaalvakken. Stel ze in bovenaan (🧺 Ophaalvakken).'); return; }
-      const d = await WISE.rpc('swift_aanvraag_vak', { p_nr: nr, p_vak: v || null }); if (d && !d.ok) fout(d); else toast(v ? '🧺 #' + nr + ' ligt in ophaalvak ' + v + '. ' + a.technieker + ' krijgt een melding.' : 'Geen vak meer.'); VAKKEN = null; return laad(true);
+      if (VAKKEN && !VAKKEN.length) { toast('Er zijn nog geen ophaalvakken. Stel ze in bovenaan (📮 Ophaalvakken).'); return; }
+      const d = await WISE.rpc('swift_aanvraag_vak', { p_nr: nr, p_vak: v || null }); if (d && !d.ok) fout(d); else toast(v ? '📮 #' + nr + ' ligt in ophaalvak ' + v + '. ' + a.technieker + ' krijgt een melding.' : 'Geen vak meer.'); VAKKEN = null; return laad(true);
     }
     if (act === 'scan') return scanKlaar(a);
     if (act === 'klaar') {
@@ -670,6 +670,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261208i"></script>
+<script src="nav.js?v=20261208j"></script>
 </body>
 </html>
