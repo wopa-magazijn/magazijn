@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261208h"></script>
+<script src="auth.js?v=20261208i"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--
@@ -220,6 +220,14 @@ function kaart(x, i) {
     uitleg(x, k) +
     '<div class="kn"><button type="button" class="knop" data-b="bewaar"' + (x.netBewaard ? ' disabled' : '') + '>' + (x.netBewaard ? '✅ Bewaard' : x.ingesteld ? '✓ Wijziging bewaren' : '✓ Klopt – bewaren') + '</button><button type="button" class="knop wit" data-b="later">Later</button></div></div>';
 }
+// 8/12: kaart opnieuw tekenen zonder dat ze onder je vinger verspringt (waarschuwingen boven de keuzes veranderen van hoogte)
+function herteken(c, x, i, sel) {
+  const voor = sel ? (c.querySelector(sel) || c).getBoundingClientRect().top : c.getBoundingClientRect().top;
+  c.outerHTML = kaart(x, i);
+  const nc = $('lijst').querySelector('.kaart[data-i="' + i + '"]'); if (!nc) return;
+  const na = sel ? (nc.querySelector(sel) || nc).getBoundingClientRect().top : nc.getBoundingClientRect().top;
+  if (Math.abs(na - voor) > 1) scrollBy(0, na - voor);
+}
 function teken() {
   const q = $('q').value.trim().toLowerCase();
   const n = { doen: 0, kijk: 0, klaar: 0, geen: 0 }; A.forEach(x => n[staat(x)]++);
@@ -231,9 +239,9 @@ function teken() {
   if (filt === 'fout') { $('lev').hidden = $('q').hidden = $('spiekb').hidden = true; tekenFout(); return; }
   $('lev').hidden = $('q').hidden = $('spiekb').hidden = false;
   const lv = $('lev').value;
-  const zicht = A.map((x, i) => [x, i]).filter(([x]) => (filt === 'alles' ? !netBewaard.has(x.exact_id) : staat(x) === filt) && (!lv || (x.lev || []).some(l => l.lev === lv)) && (!q || (x.code + ' ' + x.omschrijving + ' ' + (x.groep || '')).toLowerCase().includes(q)));
-  if (!zicht.length) { $('lijst').innerHTML = '<p class="leeg">' + (filt === 'doen' ? 'Geen voorstellen meer. Kijk bij ⚠️ Nakijken.' : 'Niets hier.') + '</p>'; return; }
-  let h = '', grp = '';
+  const zicht = A.map((x, i) => [x, i]).filter(([x]) => (q ? true : filt === 'alles' ? !netBewaard.has(x.exact_id) : staat(x) === filt) && (!lv || (x.lev || []).some(l => l.lev === lv)) && (!q || (x.code + ' ' + x.omschrijving + ' ' + (x.groep || '')).toLowerCase().includes(q)));
+  if (!zicht.length) { $('lijst').innerHTML = '<p class="leeg">' + (q ? 'Niets gevonden voor "' + esc($('q').value.trim()) + '". Het artikel is geen kabel, rol of doos, of staat niet (meer) actief in Exact.' : filt === 'doen' ? 'Geen voorstellen meer. Kijk bij ⚠️ Nakijken.' : 'Niets hier.') + '</p>'; return; }
+  let h = q ? '<p class="sub">🔎 Zoeken gebeurt in álle tabbladen.</p>' : '', grp = '';
   zicht.sort((a, b) => a[0].groepNaam.localeCompare(b[0].groepNaam) || a[0].omschrijving.localeCompare(b[0].omschrijving)).slice(0, 150).forEach(([x, i]) => { if (x.groepNaam !== grp) { grp = x.groepNaam; h += '<div class="groep">' + esc(grp) + '</div>'; } h += kaart(x, i); });
   if (zicht.length > 150) h += '<p class="leeg">+ ' + (zicht.length - 150) + ' meer – gebruik het zoekveld.</p>';
   $('lijst').innerHTML = h;
@@ -252,7 +260,7 @@ $('q').addEventListener('input', () => { clearTimeout(teken.t); teken.t = setTim
 $('lijst').addEventListener('change', e => {
   const c = e.target.closest('.kaart'); if (!c || !e.target.dataset.f) return; const x = A[+c.dataset.i];
   x.netBewaard = false; x.k[e.target.dataset.f] = e.target.dataset.f === 'per' ? (e.target.value.trim() === '' ? null : num(e.target.value)) : e.target.value;
-  x.let = waarschuw(x, x.k, tweelingen[x.exact_id]); c.outerHTML = kaart(x, +c.dataset.i);
+  x.let = waarschuw(x, x.k, tweelingen[x.exact_id]); herteken(c, x, +c.dataset.i, '[data-f="' + e.target.dataset.f + '"]');
 });
 $('lijst').addEventListener('click', async e => {
   const fb = e.target.closest('[data-fzet],[data-fok]');
@@ -266,7 +274,7 @@ $('lijst').addEventListener('click', async e => {
   }
   const c = e.target.closest('.kaart'); if (!c) return; const i = +c.dataset.i, x = A[i];
   const s = e.target.closest('[data-s]');
-  if (s) { x.netBewaard = false; const v = s.dataset.s; x.k = { soort: v, per: v === 'knip' ? null : (x.k.per != null ? x.k.per : x.vs && x.vs.per), eenheid: v === 'stuk' ? 'st' : (x.k.eenheid && v !== 'knip' ? x.k.eenheid : 'm'), verpakking: v === 'stuk' ? 'doos' : (x.k.verpakking || 'rol') }; x.let = waarschuw(x, x.k, tweelingen[x.exact_id]); c.outerHTML = kaart(x, i); return; }
+  if (s) { x.netBewaard = false; const v = s.dataset.s; x.k = { soort: v, per: v === 'knip' ? null : (x.k.per != null ? x.k.per : x.vs && x.vs.per), eenheid: v === 'stuk' ? 'st' : (x.k.eenheid && v !== 'knip' ? x.k.eenheid : 'm'), verpakking: v === 'stuk' ? 'doos' : (x.k.verpakking || 'rol') }; x.let = waarschuw(x, x.k, tweelingen[x.exact_id]); herteken(c, x, i, '[data-s="' + v + '"]'); return; }
   const b = e.target.closest('[data-b]'); if (!b) return;
   if (b.dataset.b === 'later') { c.style.opacity = .45; return; }
   const k = x.k;
@@ -306,6 +314,6 @@ WISE.klaar().then(async ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261208h"></script>
+<script src="nav.js?v=20261208i"></script>
 </body>
 </html>
