@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WISE tv – bestellingen</title>
+<title>WISE tv – magazijn live</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -140,7 +140,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
 <div id="intro" aria-hidden="true"><img class="uil" src="icon-512.png" alt=""><div class="w">WISE</div><div class="b">BY WOPA</div><div class="s">Minder zoeken. Meer installeren.</div><div class="d"><i></i><i></i><i></i></div></div>
 <header class="kop">
   <img src="icon-192.png" alt="WISE" style="border-radius:22%">
-  <div><div class="t">WISE <span>· bestellingen</span></div><div class="sysst" id="sysst" hidden></div></div>
+  <div><div class="t">WISE <span>· magazijn live</span></div><div class="sysst" id="sysst" hidden></div></div>
   <div class="sp"></div>
   <div class="radio stil" id="radio" hidden aria-live="polite"><div class="lg" id="r-logo">📻</div><div class="tx"><small id="r-sub">📻 Radio</small><b id="r-naam">–</b></div><div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
   <div class="cijfer"><b id="v-klaar">–</b><small>klaargezet vandaag</small></div>
@@ -214,7 +214,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261208j';
+  const VERSIE = '20261208k';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}

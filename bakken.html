@@ -8,11 +8,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261208j"></script>
+<script src="auth.js?v=20261208k"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--
-  5/12: 🧺 Vrije bakken. Het magazijn boekt materiaal uit op een bak (gewone uitgiftebon, komt op Te boeken → in Exact uit de voorraad).
+  5/12: 🗃️ Vrije bakken. Het magazijn boekt materiaal uit op een bak (gewone uitgiftebon, komt op Te boeken → in Exact uit de voorraad).
   Techniekers nemen vrij uit de bak, zonder registreren. Iedereen kan "bijna leeg" melden → melding naar de uitgevers. 0 n8n.
 -->
 <style>
@@ -47,7 +47,7 @@ input,button{font:inherit;font-size:16px}
 </head>
 <body>
 <main>
-<h1>🧺 Vrije bakken</h1>
+<h1>🗃️ Vrije bakken</h1>
 <p class="sub" id="uitleg">Wat in een vrije bak ligt, mag je zo nemen. Knip af wat je nodig hebt; je hoeft niets in te geven. Bijna leeg? Tik <b>🙋 Bijna leeg</b>, dan vult het magazijn bij.</p>
 <div id="team" hidden><button type="button" class="knop wit" id="nieuwb" style="margin:0 0 12px">➕ Nieuwe bak</button><div id="nieuw"></div></div>
 <div id="lijst"><p class="leeg">Laden…</p></div>
@@ -74,7 +74,7 @@ function teken() {
   $('uitleg').innerHTML = D.team ? 'Boek materiaal uit op een bak met <b>➕ Uitboeken</b>: het komt als gewone bon op <b>Te boeken</b> en gaat zo in Exact uit de voorraad. Uit de bak nemen de techniekers vrij. Bijna leeg? Dan krijg jij een melding.'
     : 'Wat in een vrije bak ligt, mag je zo nemen. Knip af wat je nodig hebt; je hoeft niets in te geven. Bijna leeg? Tik <b>🙋 Bijna leeg</b>, dan vult het magazijn bij.';
   if (!D.bakken.length) { $('lijst').innerHTML = '<p class="leeg">' + (D.team ? 'Nog geen bakken. Tik ➕ Nieuwe bak.' : 'Er zijn nog geen vrije bakken.') + '</p>'; return; }
-  $('lijst').innerHTML = D.bakken.map(b => bewerk === b.id ? form(b) : '<div class="bak' + (b.bijna_leeg ? ' leeg' : '') + (b.actief ? '' : ' uit') + '" data-id="' + b.id + '"><h2>🧺 ' + esc(b.naam) + (b.bijna_leeg ? ' <span class="badge">🙋 bijna leeg</span>' : '') + (b.actief ? '' : ' <span class="badge">niet in gebruik</span>') + '</h2>' +
+  $('lijst').innerHTML = D.bakken.map(b => bewerk === b.id ? form(b) : '<div class="bak' + (b.bijna_leeg ? ' leeg' : '') + (b.actief ? '' : ' uit') + '" data-id="' + b.id + '"><h2>🗃️ ' + esc(b.naam) + (b.bijna_leeg ? ' <span class="badge">🙋 bijna leeg</span>' : '') + (b.actief ? '' : ' <span class="badge">niet in gebruik</span>') + '</h2>' +
     '<div class="pl">' + [b.plaats ? '📍 ' + esc(b.plaats) : '', b.laatst_gevuld ? 'laatst gevuld ' + esc(dag(b.laatst_gevuld)) : 'nog niet gevuld', D.team && b.exact_klant ? 'Exact: ' + esc(b.exact_klant) : ''].filter(Boolean).join(' · ') + '</div>' +
     (b.bijna_leeg ? '<div class="pl">🙋 ' + esc(b.bijna_leeg_door || '') + ' · ' + esc(dag(b.bijna_leeg_sinds)) + (b.bijna_leeg_tekst ? ' – "' + esc(b.bijna_leeg_tekst) + '"' : '') + '</div>' : '') +
     '<div class="inh">' + (b.inhoud.length ? b.inhoud.map(x => '<div><span>' + esc(x.omschrijving) + '<br><small>' + esc(x.code) + '</small></span><small>' + (D.team ? esc(g(x.aantal)) + '× in 90 dagen' : '') + '<br>laatst ' + esc(dag(x.laatst)) + '</small></div>').join('') : '<div class="leeg">Nog niets in geboekt.</div>') + '</div>' +
@@ -115,6 +115,6 @@ document.addEventListener('click', async e => {
 WISE.klaar().then(laad).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261208j"></script>
+<script src="nav.js?v=20261208k"></script>
 </body>
 </html>
