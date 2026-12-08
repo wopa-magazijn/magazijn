@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261208o"></script>
+<script src="auth.js?v=20261208p"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--
@@ -141,9 +141,9 @@ document.addEventListener('click', async e => {
   }
   if (a === 'qr') {
     if (typeof qrcode !== 'function') { toast('QR-code laden lukte niet.'); return; }
-    const url = location.origin + location.pathname + '?bak=' + bak.id, q = qrcode(0, 'M'); q.addData(url); q.make();
+    const url = location.origin + location.pathname + '?bak=' + bak.id, q = qrcode(0, 'H'); q.addData(url); q.make();
     const w = window.open('', '_blank'); if (!w) { toast('Sta pop-ups toe om af te drukken.'); return; }
-    w.document.write('<!doctype html><meta charset="utf-8"><title>QR ' + esc(bak.naam) + '</title><style>body{font-family:system-ui,sans-serif;text-align:center;margin:30px}h1{font-size:34px;margin:10px 0}p{font-size:20px}img{width:70mm;height:70mm;image-rendering:pixelated}</style><h1>🗃️ ' + esc(bak.naam) + '</h1>' + q.createImgTag(8, 8) + '<p><b>Iets genomen? Scan mij.</b><br>Tik aan wat je neemt – 5 seconden.</p><p style="font-size:14px;color:#666">WISE by WOPA</p><script>setTimeout(()=>print(),400)<\/script>');
+    w.document.write('<!doctype html><meta charset="utf-8"><title>QR ' + esc(bak.naam) + '</title><style>body{font-family:system-ui,sans-serif;text-align:center;margin:30px}h1{font-size:34px;margin:10px 0}p{font-size:20px}.q{width:80mm;height:80mm;margin:0 auto}.q svg{width:100%;height:100%}</style><h1>🗃️ ' + esc(bak.naam) + '</h1><div class="q">' + (window.wiseQrLogo || (y => y))(q.createSvgTag({ cellSize: 8, margin: 2, scalable: true })) + '</div><p><b>Iets genomen? Scan mij.</b><br>Tik aan wat je neemt – 5 seconden.</p><p style="font-size:14px;color:#666">WISE by WOPA</p><script>setTimeout(()=>print(),400)<\/script>');
     w.document.close(); return;
   }
   if (a === 'bewerk') { bewerk = bak.id; teken(); return; }
@@ -163,6 +163,6 @@ WISE.klaar().then(laad).catch(e => toast(e.message));
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="nav.js?v=20261208o"></script>
+<script src="nav.js?v=20261208p"></script>
 </body>
 </html>

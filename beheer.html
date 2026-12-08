@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261208o"></script>
+<script src="auth.js?v=20261208p"></script>
 </head>
 <body>
 <main>
@@ -997,7 +997,7 @@ window.addEventListener('load', springTop); window.addEventListener('resize', sp
 // ===== 3/12: overlay (venster) =====
 function venster(html) { const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = '<div class="vk" role="dialog">' + html + '</div>'; document.body.appendChild(o); o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-sluit]')) o.remove(); }); return o; }
 function laadQrLib() { if (window.qrcode) return Promise.resolve(); return new Promise((ok, nok) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; s.onload = ok; s.onerror = () => nok(new Error('QR-code kon niet laden')); document.head.appendChild(s); }); }
-function qrSvg(tekst) { const q = qrcode(0, 'M'); q.addData(tekst); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
+function qrSvg(tekst) { const q = qrcode(0, 'H'); q.addData(tekst); q.make(); return (window.wiseQrLogo || (y => y))(q.createSvgTag({ cellSize: 6, margin: 2, scalable: true })); }
 
 // ===== 3/12: 🚀 Uitrol en uitnodigen =====
 const ROL = { beheer: '👑 Beheer', magazijn: '📦 Magazijn', technieker: '🔧 Technieker', bureau: '🏢 Bureau' };
@@ -1134,7 +1134,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261208o"></script>
+<script src="nav.js?v=20261208p"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {

@@ -35,7 +35,7 @@
   const pan = document.createElement('div'); pan.id = 'swpan'; pan.innerHTML = '<div role="dialog" aria-label="App installeren"></div>'; document.body.appendChild(pan);
   const box = pan.firstChild;
   function qr() {
-    const doe = () => { try { const c = qrcode(0, 'M'); c.addData(link); c.make(); document.getElementById('swqr').innerHTML = c.createSvgTag({ cellSize: 6, margin: 2 }); } catch (e) { document.getElementById('swqr').textContent = 'QR-code maken lukte niet.'; } };
+    const doe = () => { try { const c = qrcode(0, 'H'); c.addData(link); c.make(); document.getElementById('swqr').innerHTML = (window.wiseQrLogo || (x => x))(c.createSvgTag({ cellSize: 6, margin: 2 })); } catch (e) { document.getElementById('swqr').textContent = 'QR-code maken lukte niet.'; } };
     if (window.qrcode) return doe();
     const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; sc.onload = doe; document.head.appendChild(sc);
   }
@@ -921,9 +921,19 @@ window.wiseLocatie = function (art) {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', doe); else doe();
 })();
+// 8/12: WISE-logo in het midden van elke QR-code (foutcorrectie H, logo ±22 % → blijft scanbaar)
+window.wiseQrLogo = (function () {
+  const url = new URL('icon-192.png', location.href).href; let data = null;
+  try { fetch(url).then(r => r.blob()).then(b => { const f = new FileReader(); f.onload = () => { data = f.result; }; f.readAsDataURL(b); }).catch(() => {}); } catch (e) {}
+  return function (svg) {
+    const m = String(svg).match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/); if (!m) return svg;
+    const n = +m[1], z = n * 0.22, x = (n - z) / 2, p = z * 0.12;
+    return svg.replace('</svg>', '<rect x="' + (x - p) + '" y="' + (x - p) + '" width="' + (z + 2 * p) + '" height="' + (z + 2 * p) + '" rx="' + (z * 0.25) + '" fill="#fff"/><image href="' + (data || url) + '" x="' + x + '" y="' + x + '" width="' + z + '" height="' + z + '"/></svg>');
+  };
+})();
 // 3/12: QR-code als SVG (ophaal-QR op bestellen, bonnen, ...). Laadt de kleine QR-bibliotheek pas als het nodig is.
 window.wiseQrSvg = function (tekst, cel) {
-  const maak = () => { const q = qrcode(0, 'M'); q.addData(String(tekst)); q.make(); return q.createSvgTag({ cellSize: cel || 6, margin: 2, scalable: true }); };
+  const maak = () => { const q = qrcode(0, 'H'); q.addData(String(tekst)); q.make(); return window.wiseQrLogo(q.createSvgTag({ cellSize: cel || 6, margin: 2, scalable: true })); };
   if (window.qrcode) return Promise.resolve(maak());
   return new Promise((ok, nok) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; s.onload = () => ok(maak()); s.onerror = () => nok(new Error('QR-code kon niet laden (internet?)')); document.head.appendChild(s); });
 };
