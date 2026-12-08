@@ -22,7 +22,7 @@
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden}html{background:#0b1033}body{transform-origin:50% 50%}
 body{background:radial-gradient(1200px 700px at 15% -10%,#2a347c 0%,transparent 60%),linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--ink);font-family:"Hanken Grotesk",system-ui,sans-serif;font-size:1.25vw;cursor:none}
-.kop{display:flex;align-items:center;gap:1.2em;padding:1em 2.6em .6em 1.6em}.kop>div{min-width:0}.kop .klok,.kop .cijfer{flex:none}
+.kop{display:flex;align-items:center;gap:1.2em;padding:1em 2.6em .6em 1.6em}.kop>div{min-width:0}.kop>div:nth-child(2){flex:1 1 auto;overflow:hidden}.kop .sp{flex:0 0 0}.kop .klok,.kop .cijfer{flex:none}
 .kop img{height:2.6em}
 .kop .t{font-weight:900;font-size:1.9em;letter-spacing:.02em}.kop .t span{color:var(--groen)}
 .kop .sp{flex:1}
@@ -74,7 +74,7 @@ html[data-tvthema=licht] .kol{background:rgba(255,255,255,.55)}
 .verbinding.demo{display:none}
 .verbinding.fout{color:var(--rood);opacity:1;font-weight:800;display:block}
 /* 7/12: systeemstatus (zelfde controles als Beheer → Systeem) */
-.sysst{display:flex;gap:1em;font-size:.72em;color:var(--mute);white-space:nowrap;margin-top:.35em}.sysst[hidden]{display:none}
+.sysst{display:flex;flex-wrap:wrap;gap:.2em 1em;font-size:.72em;color:var(--mute);white-space:nowrap;margin-top:.35em}.sysst[hidden]{display:none}
 .sysst span{display:inline-flex;align-items:center;gap:.35em}.sysst i{width:.7em;height:.7em;border-radius:50%;background:#22c55e;box-shadow:0 0 .5em rgba(34,197,94,.7)}
 .sysst span.slecht{color:#ff8a8a;font-weight:800}.sysst span.slecht i{background:#ef4444;box-shadow:0 0 .6em rgba(239,68,68,.9);animation:sysknip 1.2s ease-in-out infinite}
 @keyframes sysknip{50%{opacity:.3}}
@@ -219,7 +219,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261208v';
+  const VERSIE = '20261208w';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
