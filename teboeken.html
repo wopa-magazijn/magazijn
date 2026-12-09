@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261209b"></script>
+<script src="auth.js?v=20261209c"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -208,9 +208,9 @@ $('lijst').addEventListener('click', async e => {
     catch (err) { b.disabled = false; toast('Lukte niet: ' + err.message); }
   }
 });
-teken(); $('lijst').innerHTML = '<p class="leeg">Tik op <b>Lijst laden</b>.</p>';
+teken(); $('lijst').innerHTML = '<p class="leeg">Laden…</p>'; laad(); // 9/12: meteen laden, niet eerst op een knop tikken
 }
 </script>
-<script src="nav.js?v=20261209b"></script>
+<script src="nav.js?v=20261209c"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261209b"></script>
+<script src="auth.js?v=20261209c"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--
@@ -55,7 +55,7 @@ details.wie{margin-top:8px;font-size:14.5px}details.wie summary{cursor:pointer;f
 <body>
 <main>
 <h1>🗃️ Vrije bakken</h1>
-<p class="sub" id="uitleg">Wat in een vrije bak ligt, mag je zo nemen. Knip af wat je nodig hebt; je hoeft niets in te geven. Bijna leeg? Tik <b>🙋 Bijna leeg</b>, dan vult het magazijn bij.</p>
+<p class="sub" id="uitleg">Wat in een vrije bak ligt, mag je zo nemen. Staat er <b>✋ Ik neem…</b> bij de bak (of scan je de QR-code op de bak), tik dan kort aan wat je nam. Bijna leeg? Tik <b>🙋 Bijna leeg</b>, dan vult het magazijn bij.</p>
 <div id="team" hidden><button type="button" class="knop wit" id="nieuwb" style="margin:0 0 12px">➕ Nieuwe bak</button><div id="nieuw"></div></div>
 <div id="lijst"><p class="leeg">Laden…</p></div>
 </main>
@@ -84,7 +84,7 @@ function form(b) {
 function teken() {
   $('team').hidden = !D.team;
   $('uitleg').innerHTML = D.team ? 'Boek materiaal uit op een bak met <b>➕ Uitboeken</b>: het komt als gewone bon op <b>Te boeken</b> en gaat zo in Exact uit de voorraad. Uit de bak nemen de techniekers vrij. Bijna leeg? Dan krijg jij een melding.'
-    : 'Wat in een vrije bak ligt, mag je zo nemen. Knip af wat je nodig hebt; je hoeft niets in te geven. Bijna leeg? Tik <b>🙋 Bijna leeg</b>, dan vult het magazijn bij.';
+    : 'Wat in een vrije bak ligt, mag je zo nemen. Staat er <b>✋ Ik neem…</b> bij de bak (of scan je de QR-code op de bak), tik dan kort aan wat je nam. Bijna leeg? Tik <b>🙋 Bijna leeg</b>, dan vult het magazijn bij.';
   if (!D.bakken.length) { $('lijst').innerHTML = '<p class="leeg">' + (D.team ? 'Nog geen bakken. Tik ➕ Nieuwe bak.' : 'Er zijn nog geen vrije bakken.') + '</p>'; return; }
   $('lijst').innerHTML = D.bakken.map(b => bewerk === b.id ? form(b) : '<div class="bak' + (b.bijna_leeg ? ' leeg' : '') + (b.actief ? '' : ' uit') + '" data-id="' + b.id + '"><h2>🗃️ ' + esc(b.naam) + (b.bijna_leeg ? ' <span class="badge">🙋 bijna leeg</span>' : '') + (b.actief ? '' : ' <span class="badge">niet in gebruik</span>') + '</h2>' +
     '<div class="pl">' + [b.plaats ? '📍 ' + esc(b.plaats) : '', b.laatst_gevuld ? 'laatst gevuld ' + esc(dag(b.laatst_gevuld)) : 'nog niet gevuld', D.team && b.exact_klant ? 'Exact: ' + esc(b.exact_klant) : ''].filter(Boolean).join(' · ') + '</div>' +
@@ -163,6 +163,6 @@ WISE.klaar().then(laad).catch(e => toast(e.message));
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="nav.js?v=20261209b"></script>
+<script src="nav.js?v=20261209c"></script>
 </body>
 </html>

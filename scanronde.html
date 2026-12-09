@@ -55,7 +55,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 #scanbox p{color:#fff;margin:0;text-align:center;font-size:16px}
 #scanbox button{min-height:52px;border:0;border-radius:12px;padding:0 24px;font-weight:700;font-size:17px}
 </style>
-<script src="auth.js?v=20261209b"></script>
+<script src="auth.js?v=20261209c"></script>
 </head>
 <body>
 <main>
@@ -80,7 +80,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <h2>Gescand, nog door te sturen <small id="tel"></small></h2>
 <div id="lijst"></div>
 <div class="acties"><button class="btn" id="stuur">Nu doorsturen</button></div>
-<p class="note">De koppelingen blijven op deze gsm tot ze doorgestuurd zijn: vanzelf bij 50, of met de knop. Eén doorsturing = één n8n-uitvoering, hoeveel barcodes het ook zijn. Bij beheerders en wie mag inleren worden ze meteen onthouden, bij anderen als voorstel om goed te keuren.</p>
+<p class="note">De koppelingen blijven op deze gsm tot ze doorgestuurd zijn: vanzelf bij 50, of met de knop. Bij beheerders en wie mag inleren worden ze meteen onthouden, bij anderen als voorstel om goed te keuren.</p>
 </main>
 <div id="scanbox" role="dialog" aria-label="Barcode scannen"><div class="kader"><video id="scanvid" playsinline muted></video></div><p id="scanmsg">Richt op de barcode (EAN)</p><button type="button" id="scanstop">Annuleren</button></div>
 <div class="toast" id="toast"></div>
@@ -223,6 +223,6 @@ $('scan').addEventListener('click', async () => {
 tekenRij();
 }
 </script>
-<script src="nav.js?v=20261209b"></script>
+<script src="nav.js?v=20261209c"></script>
 </body>
 </html>

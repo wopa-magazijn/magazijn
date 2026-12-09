@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261209b"></script>
+<script src="auth.js?v=20261209c"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -73,7 +73,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <div id="lijst"><p class="leeg">Nog niets gekozen.</p></div>
 <div class="klaar" id="klaar"></div>
 <div class="acties"><button id="stuur" disabled>⬆️ Opladen</button></div>
-<p class="note">PDF, foto's, Excel of CSV, max. 6 MB per bestand. Alles wat je samen oplaadt kost één n8n-uitvoering (per 6 MB). Foto's worden eerst verkleind. Meerdere bladzijden? Trek gewoon meerdere foto's. Excel-lijsten worden bewaard; ze inlezen gebeurt op vraag.</p>
+<p class="note">PDF, foto's, Excel of CSV, max. 6 MB per bestand. Foto's worden eerst verkleind. Meerdere bladzijden? Trek gewoon meerdere foto's. Excel-lijsten worden bewaard; ze inlezen gebeurt op vraag.</p>
 </main>
 <div class="toast" id="toast"></div>
 <script>
@@ -186,6 +186,6 @@ teken();
 document.getElementById('nieuwart').addEventListener('click', () => window.wiseNieuwArtikel());
 if (window.WISE && WISE.klaar) WISE.klaar().then(ik => { if (window.wiseMagNieuw ? window.wiseMagNieuw(ik) : (ik.mag_uitgeven || ik.is_beheerder)) document.getElementById('nieuwrij').hidden = false; }).catch(() => {});
 </script>
-<script src="nav.js?v=20261209b"></script>
+<script src="nav.js?v=20261209c"></script>
 </body>
 </html>
