@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261209i"></script>
+<script src="auth.js?v=20261209j"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -54,7 +54,7 @@ td .v{color:var(--mute);font-size:12px}
 <body>
 <main>
 <div class="kop"><b>Te boeken in Exact</b><span>VERZAMELLIJST</span></div>
-<p class="sub">Alle uitgiftes die nog niet in Exact staan, <b>per technieker per dag opgeteld</b>, en de telbonnen met verschillen. Retours (teruggebracht materiaal) staan in een eigen blok. Maak per blok één verkooporder in Exact op de klant die erbij staat. Daarna tik je <b>✓ Alles geboekt</b> en staan die bonnen op slot. Onderaan: telcorrecties en locaties die in Exact gezet moeten worden.</p>
+<p class="sub">Alle uitgiftes die nog niet in Exact staan, <b>per technieker per dag opgeteld</b> (of alles samen op 1 klant, in te stellen in Beheer), en de telbonnen met verschillen. Retours (teruggebracht materiaal) staan in een eigen blok. Maak per blok één verkooporder in Exact op de klant die erbij staat. Daarna tik je <b>✓ Alles geboekt</b> en staan die bonnen op slot. Onderaan: telcorrecties en locaties die in Exact gezet moeten worden.</p>
 <div class="veld noprint" style="display:none"><label for="who">Wie boekt?</label>
 <input id="who" type="hidden"><b data-swift-naam style="color:var(--ink);user-select:none;-webkit-user-select:none;cursor:default">aanmelden…</b></div>
 <button class="btn noprint" id="laad">↻ Lijst laden</button>
@@ -84,7 +84,7 @@ function teken() {
   const nb = groepen.reduce((s, g) => s + (g.bonnen || []).length, 0), laat = groepen.filter(g => g.te_laat).length + tellingen.filter(t => t.te_laat).length;
   $('samen').innerHTML = (groepen.length ? '<b>' + groepen.length + '</b> verkooporder(s) voor <b>' + nb + '</b> bon(nen)' : '') + (groepen.length && tellingen.length ? ' · ' : '') + (tellingen.length ? '<b>' + tellingen.length + '</b> telbon(nen)' : '') + (laat ? ' · <b style="color:var(--rood)">' + laat + ' te laat</b>' : '');
   $('lijst').innerHTML = groepen.length ? groepen.map((g, i) => {
-    const bon = (g.bonnen || []).map(b => '#' + b.nr + (b.project ? ' (' + esc(b.project) + ')' : '')).join(' · ');
+    const bon = (g.bonnen || []).map(b => '#' + b.nr + (g.samen && b.wie ? ' ' + esc(b.wie) : '') + (b.project ? ' (' + esc(b.project) + ')' : '')).join(' · ');
     const rij = (g.artikels || []).map(a => '<tr><td class="n">' + esc(getal(a.aantal)) + '</td><td><div class="c">' + esc(a.code) + '</div><div class="o">' + esc(a.omschrijving) + '</div>' + ((g.bonnen || []).length > 1 ? '<div class="v">bon ' + (a.bonnen || []).map(n => '#' + n).join(', ') + '</div>' : '') + '</td></tr>').join('');
     return '<div class="groep' + (g.te_laat ? ' laat' : '') + '"><div class="gk"><b>' + esc(g.technieker) + '</b><span>' + esc(g.dag_tekst) + (g.te_laat ? ' <span class="tag">te laat</span>' : '') + '</span></div>' +
       '<div class="klant">Klant in Exact: <b>' + esc(g.klant) + '</b></div><div class="bonnen">Bonnen: ' + bon + '</div>' +
@@ -211,6 +211,6 @@ $('lijst').addEventListener('click', async e => {
 teken(); $('lijst').innerHTML = '<p class="leeg">Laden…</p>'; laad(); // 9/12: meteen laden, niet eerst op een knop tikken
 }
 </script>
-<script src="nav.js?v=20261209i"></script>
+<script src="nav.js?v=20261209j"></script>
 </body>
 </html>

@@ -1960,3 +1960,106 @@ window.wiseAankoop = (function () {
   const start = () => new MutationObserver(() => { if (!wacht) wacht = setTimeout(vul, 300); }).observe(document.body, { childList: true, subtree: true });
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();
+// 9/12: 📍 projecten (klant + adres) – zoekveld voor de werf. Adres/gsm alleen voor wie uitgeeft of beheert.
+(function () {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const css = '.wpj{position:relative;min-width:0;width:100%}.wpj>input{width:100%;box-sizing:border-box}.wpj-l{position:absolute;left:0;right:0;top:100%;z-index:60;background:#fff;border:1px solid #d0d5dd;border-radius:12px;box-shadow:0 8px 24px rgba(16,24,40,.15);max-height:320px;overflow:auto;margin-top:4px}' +
+    '.wpj-l button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef0f3;background:#fff;padding:10px 12px;font:inherit;color:#101828;cursor:pointer;min-height:0;margin:0}.wpj-l button:hover,.wpj-l button:focus{background:#f2f4f7}' +
+    '.wpj-l small{display:block;color:#5b6472;font-size:13px;margin-top:2px}.wpj-l .nw{color:#2a347c;font-weight:700}' +
+    '.wpj-k{min-width:0;margin-top:2px;padding:8px 10px;border-radius:10px;background:#eef2ff;color:#1d2a6b;font-size:14px;line-height:1.4;display:flex;gap:8px;align-items:flex-start}.wpj-k div{flex:1;min-width:0}.wpj-k a{color:#1d2a6b}' +
+    '.wpj-k button{flex:none;width:auto;min-height:34px;padding:0 10px;margin:0;border:1px solid #2a347c;border-radius:10px;background:#fff;color:#2a347c;font:inherit;font-size:13px;font-weight:700;cursor:pointer}' +
+    '#wpjf{position:fixed;inset:0;z-index:9999;background:rgba(16,24,40,.45);display:flex;align-items:flex-end;justify-content:center}#wpjf form{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px;display:grid !important;grid-template-columns:minmax(0,1fr) !important;gap:8px;max-height:92vh;overflow:auto;margin:0;box-sizing:border-box}' +
+    '#wpjf h3{margin:0 0 4px;font-size:19px}#wpjf label{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;margin:0;font-size:13px;font-weight:700;color:#5b6472}#wpjf input,#wpjf textarea{width:100%;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px;border:1px solid #d0d5dd;border-radius:10px;color:#101828}' +
+    '#wpjf .rij{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px}#wpjf .kn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}#wpjf .kn button{min-height:48px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;border:1px solid #2a347c;background:#fff;color:#2a347c}#wpjf .kn .ok{background:#2a347c;color:#fff}' +
+    '#wpjf .mat{font-size:14px;border-top:1px solid #eef0f3;padding-top:8px}#wpjf .mat table{width:100%;border-collapse:collapse}#wpjf .mat td{padding:3px 4px;border-bottom:1px solid #f2f4f7;vertical-align:top}';
+  let stijl = false;
+  const adres = p => [p.straat, [p.postcode, p.gemeente].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const kaart = p => '<div>📍 <b>' + esc(p.label) + '</b>' + (p.actief === false ? ' <i>(afgesloten)</i>' : '') + (adres(p) ? '<br>' + esc(adres(p)) : '') +
+    (p.gsm ? '<br>📞 <a href="tel:' + esc(String(p.gsm).replace(/[^\d+]/g, '')) + '">' + esc(p.gsm) + '</a>' : '') + (p.opusflow ? '<br>OpusFlow: ' + esc(p.opusflow) : '') + (p.opmerking ? '<br><i>' + esc(p.opmerking) + '</i>' : '') + '</div>';
+
+  // Formulier: nieuw (p = {naam}) of wijzigen (p met id). Geeft het bewaarde label terug, of null.
+  window.wiseProjectForm = function (p) {
+    return new Promise(klaar => {
+      document.getElementById('wpjf')?.remove();
+      const w = document.createElement('div'); w.id = 'wpjf';
+      const v = k => esc(p[k] || '');
+      w.innerHTML = '<form autocomplete="off"><h3>' + (p.id ? '✎ Project wijzigen' : '＋ Nieuw project') + '</h3>' +
+        '<label>Klant (naam)<input name="naam" required maxlength="80" value="' + v('naam') + '" placeholder="bv. Peeters Jan"></label>' +
+        '<label>Straat en nummer<input name="straat" maxlength="120" value="' + v('straat') + '"></label>' +
+        '<div class="rij"><label>Postcode<input name="postcode" maxlength="10" inputmode="numeric" value="' + v('postcode') + '"></label><label>Gemeente<input name="gemeente" maxlength="60" value="' + v('gemeente') + '"></label></div>' +
+        '<label>Gsm van de klant<input name="gsm" maxlength="30" inputmode="tel" value="' + v('gsm') + '"></label>' +
+        '<label>OpusFlow-nummer (mag leeg)<input name="opusflow" maxlength="40" value="' + v('opusflow') + '"></label>' +
+        '<label>Opmerking (mag leeg)<textarea name="opmerking" rows="2" maxlength="300">' + v('opmerking') + '</textarea></label>' +
+        (p.id ? '<label style="display:flex;gap:8px;align-items:center;font-size:15px;color:#101828"><input type="checkbox" name="af"' + (p.actief === false ? ' checked' : '') + ' style="width:22px;height:22px"> Project afgesloten (verdwijnt uit de lijst, gegevens blijven)</label><div class="mat" id="wpjm">Materiaal laden…</div>' : '') +
+        '<div class="kn"><button type="button" data-x="1">Annuleren</button><button class="ok">Bewaren</button></div></form>';
+      document.body.appendChild(w);
+      const f = w.querySelector('form'), dicht = r => { w.remove(); klaar(r); };
+      w.addEventListener('click', e => { if (e.target === w || e.target.dataset.x) dicht(null); });
+      if (p.id) WISE.rpc('swift_project_materiaal', { p_id: p.id }).then(m => {
+        const el = document.getElementById('wpjm'); if (!el) return;
+        const a = (m && m.artikels || []).filter(x => Number(x.aantal) !== 0);
+        el.innerHTML = '<b>📦 Materiaal naar dit project</b> (' + (m.bonnen || []).length + ' bon' + ((m.bonnen || []).length === 1 ? '' : 'nen') + ')' +
+          (a.length ? '<table>' + a.map(x => '<tr><td style="text-align:right;font-weight:700">' + esc(String(x.aantal).replace('.', ',')) + '</td><td>' + esc(x.code) + '<br><small>' + esc(x.omschrijving) + '</small></td></tr>').join('') + '</table>' : '<br>Nog niets uitgegeven.');
+      }).catch(() => { const el = document.getElementById('wpjm'); if (el) el.textContent = ''; });
+      setTimeout(() => f.naam.focus(), 50);
+      f.addEventListener('submit', async e => {
+        e.preventDefault(); const b = f.querySelector('.ok'); b.disabled = true;
+        try {
+          const r = await WISE.rpc('swift_project_zet', { p_id: p.id || null, p_naam: f.naam.value, p_straat: f.straat.value, p_postcode: f.postcode.value, p_gemeente: f.gemeente.value,
+            p_gsm: f.gsm.value, p_opusflow: f.opusflow.value, p_opmerking: f.opmerking.value, p_actief: !(f.af && f.af.checked) });
+          if (!r.ok) throw new Error(r.reden || 'niet gelukt');
+          dicht(r.label);
+        } catch (er) { b.disabled = false; alert('Bewaren lukte niet: ' + er.message); }
+      });
+    });
+  };
+
+  // Maakt van een gewoon tekstveld een projectzoeker. Vrije tekst blijft altijd mogelijk.
+  window.wiseProjectVeld = function (inp) {
+    if (!inp || inp.dataset.wpj || !window.WISE || !WISE.rpc) return;
+    inp.dataset.wpj = '1';
+    if (!stijl) { const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); stijl = true; }
+    inp.removeAttribute('list');
+    const doos = document.createElement('div'); doos.className = 'wpj'; inp.parentNode.insertBefore(doos, inp); doos.appendChild(inp);
+    const lijst = document.createElement('div'); lijst.className = 'wpj-l'; lijst.hidden = true; doos.appendChild(lijst);
+    const k = document.createElement('div'); k.className = 'wpj-k'; k.hidden = true; doos.after(k);
+    let res = [], mag = false, t = null, nr = 0, gekozen = null;
+    let stil = false;
+    const zet = label => { inp.value = label; stil = true; ['input', 'change'].forEach(ev => inp.dispatchEvent(new Event(ev, { bubbles: true }))); stil = false; lijst.hidden = true; inp.blur(); };
+    const toonKaart = () => {
+      const p = gekozen && gekozen.label.toLowerCase() === inp.value.trim().toLowerCase() ? gekozen : null;
+      k.hidden = !p; if (!p) return;
+      k.innerHTML = kaart(p) + (mag ? '<button type="button" data-w="1">✎</button>' : '');
+    };
+    const zoek = async (q, toon) => {
+      const mijn = ++nr; let d;
+      try { d = await WISE.rpc('swift_project_zoek', { p_q: q }); } catch (e) { return; }
+      if (mijn !== nr || !d || !d.ok) return;
+      res = d.projecten || []; mag = !!d.mag;
+      const exact = res.find(p => p.label.toLowerCase() === inp.value.trim().toLowerCase());
+      if (exact) gekozen = exact; toonKaart();
+      if (!toon) return;
+      const nieuw = mag && q.trim() && !exact;
+      lijst.innerHTML = res.map((p, i) => '<button type="button" data-i="' + i + '">' + esc(p.label) + (p.actief === false ? ' <i>(afgesloten)</i>' : '') + (adres(p) ? '<small>' + esc(adres(p)) + '</small>' : '') + '</button>').join('') +
+        (nieuw ? '<button type="button" class="nw" data-n="1">＋ Nieuw project „' + esc(q.trim()) + '”' + '<small>Klant, adres en gsm ingeven</small></button>' : '') +
+        (!res.length && !nieuw ? '<button type="button" disabled><small>' + (q.trim() ? 'Geen project gevonden. Je mag gewoon vrije tekst laten staan.' : 'Nog geen projecten.') + '</small></button>' : '');
+      lijst.hidden = document.activeElement !== inp && !lijst.matches(':hover');
+    };
+    inp.addEventListener('input', () => { if (stil) { toonKaart(); return; } clearTimeout(t); t = setTimeout(() => zoek(inp.value, true), 250); toonKaart(); });
+    inp.addEventListener('focus', () => zoek(inp.value, true));
+    inp.addEventListener('blur', () => setTimeout(() => { lijst.hidden = true; }, 200));
+    inp.addEventListener('keydown', e => { if (e.key === 'Escape') lijst.hidden = true; });
+    lijst.addEventListener('mousedown', e => e.preventDefault());
+    lijst.addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      lijst.hidden = true;
+      if (b.dataset.i != null) { gekozen = res[+b.dataset.i]; zet(gekozen.label); toonKaart(); return; }
+      if (b.dataset.n) { const l = await window.wiseProjectForm({ naam: inp.value.trim() }); if (l) { zet(l); zoek(l, false); } }
+    });
+    k.addEventListener('click', async e => {
+      if (!e.target.closest('button[data-w]') || !gekozen) return;
+      const l = await window.wiseProjectForm(gekozen); if (l) { zet(l); zoek(l, false); }
+    });
+    if (inp.value.trim()) zoek(inp.value, false);
+  };
+})();
