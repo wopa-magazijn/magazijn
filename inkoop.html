@@ -95,8 +95,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261209l"></script>
-<script src="bon.js?v=20261209l"></script>
+<script src="auth.js?v=20261209m"></script>
+<script src="bon.js?v=20261209m"></script>
 </head>
 <body>
 <main>
@@ -341,7 +341,7 @@ function teken() {
   setTimeout(laadEhi, 0);
   $("bonknop").style.display = bon.regels.length ? "" : "none";
   $('tel').textContent = bon.regels.length ? bon.regels.length + ' regel(s)' : '';
-  if (!bon.regels.length) { $('bon').innerHTML = '<p class="leeg">Nog niets op de bon.</p>'; return; }
+  if (!bon.regels.length) { $('bon').innerHTML = '<p class="leeg">Nog niets op de bon.</p>'; if (/ op (de bon|het lijstje)/.test($('st').textContent)) $('st').textContent = ''; return; }
   if (zicht === 'lev') { $('bon').innerHTML = groepen().map(g => '<div class="groep' + (g.niet ? ' niet' : '') + '"><div><span>' + esc(g.naam) + '</span><span>' + g.regels.length + '</span></div><table>' +
       g.regels.map(r => { const x = (lev[r.exact_id] || []).find(y => y.leverancier === r.leverancier) || {};
         return '<tr><td class="a">' + esc(getal(r.aantal)) + '</td><td>' + (r.gevonden ? '<b>' + esc(r.code) + '</b> ' + esc(r.omschrijving) + (x.code && x.code !== r.code ? '<div class="cd">lev.code ' + esc(x.code) + '</div>' : '') + (ehInk(r) ? '<div class="cd">' + ehInk(r) + '</div>' : '') + (nieuweLev(r) ? '<div class="warn">⚠️ nog nooit bij deze leverancier gekocht</div>' : '') : '<span class="warn">⚠️ niet gevonden in Exact:</span> "' + esc(r.invoer) + '"') + (r.eenheid ? '<div class="cd">' + esc(r.eenheid) + '</div>' : '') + '</td><td class="p">' + (x.laatste_prijs != null ? euro(x.laatste_prijs) : x.exact_prijs != null ? euro(x.exact_prijs) : '') + '</td></tr>'; }).join('') + '</table></div>').join(''); return; }
@@ -669,6 +669,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261209l"></script>
+<script src="nav.js?v=20261209m"></script>
 </body>
 </html>
