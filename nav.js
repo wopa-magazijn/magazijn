@@ -534,7 +534,7 @@ window.wiseMeldingen = async function (pId, naam) {
   const RECHT = { 'bestellen.html': ik => ik.mag_aanvragen, 'aanvragen.html': ik => ik.mag_uitgeven, 'beheer.html': ik => ik.is_beheerder,
     'uitgifte.html': ik => ik.mag_uitgeven, 'telling.html': ik => ik.mag_tellen, 'teboeken.html': ik => ik.mag_uitgeven || ik.mag_afboeken,
     'ronde.html': ik => ik.mag_inleren || ik.is_beheerder, 'scanronde.html': ik => ik.mag_inleren || ik.is_beheerder, 'koppelen.html': ik => ik.mag_inleren || ik.is_beheerder,
-    'documenten.html': ik => ik.is_beheerder || ik.mag_afboeken || ik.mag_uitgeven, 'werklijst.html': ik => ik.is_beheerder || ik.mag_inleren, 'inkoop.html': ik => ik.mag_inkoop || ik.mag_verzoek, 'ontvangen.html': ik => ik.mag_ontvangen, 'exact.html': ik => ik.mag_afboeken || ik.is_beheerder, 'etiketten.html': ik => ik.mag_uitgeven || ik.mag_tellen || ik.mag_inleren || ik.is_beheerder, 'eenheden.html': ik => ik.mag_uitgeven || ik.is_beheerder, 'bakken.html': ik => !!(ik.mag_uitgeven || ik.is_beheerder) };
+    'documenten.html': ik => ik.is_beheerder || ik.mag_afboeken || ik.mag_uitgeven, 'werklijst.html': ik => ik.is_beheerder || ik.mag_inleren, 'inkoop.html': ik => ik.mag_inkoop || ik.mag_verzoek, 'ontvangen.html': ik => ik.mag_ontvangen, 'exact.html': ik => ik.mag_afboeken || ik.is_beheerder, 'etiketten.html': ik => ik.mag_uitgeven || ik.mag_tellen || ik.mag_inleren || ik.is_beheerder, 'eenheden.html': ik => ik.mag_uitgeven || ik.is_beheerder, 'bakken.html': ik => !!(ik.mag_uitgeven || ik.is_beheerder), 'fotos.html': ik => !!(ik.is_beheerder || ik.mag_inleren) };
   // Knoppen waarvoor je geen recht hebt: verbergen (niet grijs laten staan). Uitgeschakelde knoppen zijn grijs, nooit gekleurd.
   const rst = document.createElement('style');
   rst.textContent = 'html[data-afboeken=nee] #rlijst button[data-g],html[data-afboeken=nee] #codeknop,html[data-afboeken=nee] .alleen-afboeken{display:none!important}' +
@@ -633,6 +633,11 @@ window.wiseMeldingen = async function (pId, naam) {
     const ap = e.target.closest('[data-app]'); if (ap) { e.preventDefault(); meerPan.style.display = 'none'; const app = document.getElementById('swapp'); if (app) app.click(); }
   });
   const menu = ik => { if (!ik) return;
+    // 9/12: een scherm waar je geen recht op hebt (bv. via een oude link of bladwijzer) → rustig terug naar Start, met uitleg
+    { const pf = (location.pathname.split('/').pop() || 'index.html'); const rf = RECHT[pf];
+      if (rf && !rf(ik)) { try { sessionStorage.setItem('wise_geenrecht', (document.getElementById('kopnaam') || {}).textContent || document.title.split(' – ')[0] || pf); } catch (e) {} location.replace('index.html'); return; }
+      if (pf === 'index.html' || pf === '') { let g = null; try { g = sessionStorage.getItem('wise_geenrecht'); sessionStorage.removeItem('wise_geenrecht'); } catch (e) {}
+        if (g) setTimeout(() => { const t = document.getElementById('toast'); const msg = 'Het scherm "' + g.replace(/^[^\p{L}]+/u, '').trim() + '" is niet voor jou. Je bent terug op Start.'; if (window.toast) window.toast(msg); else if (t) { t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 4500); } }, 600); } }
     const h = document.documentElement; h.dataset.afboeken = ik.mag_afboeken ? 'ja' : 'nee'; h.dataset.beheer = ik.is_beheerder ? 'ja' : 'nee'; h.dataset.team = ik.mag_uitgeven ? 'ja' : 'nee'; document.querySelectorAll('#swnav a[data-f]').forEach(a => { const f = RECHT[a.dataset.f]; a.style.display = !f || f(ik) ? '' : 'none'; if (a.dataset.f === 'inkoop.html' && !ik.mag_inkoop && ik.mag_verzoek) a.innerHTML = '<i>📝</i>Inkoopvraag'; }); compact(ik); };
   let ctx = null, timer = null;
   const ontgrendel = () => { try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) {} };
