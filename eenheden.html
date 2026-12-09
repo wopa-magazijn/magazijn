@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261210f"></script>
+<script src="auth.js?v=20261210g"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--
@@ -274,7 +274,7 @@ $('lijst').addEventListener('click', async e => {
   }
   const c = e.target.closest('.kaart'); if (!c) return; const i = +c.dataset.i, x = A[i];
   const s = e.target.closest('[data-s]');
-  if (s) { x.netBewaard = false; const v = s.dataset.s; x.k = { soort: v, per: v === 'knip' ? null : (x.k.per != null ? x.k.per : x.vs && x.vs.per), eenheid: v === 'stuk' ? 'st' : (x.k.eenheid && v !== 'knip' ? x.k.eenheid : 'm'), verpakking: v === 'stuk' ? 'doos' : (x.k.verpakking || 'rol') }; x.let = waarschuw(x, x.k, tweelingen[x.exact_id]); herteken(c, x, i, '[data-s="' + v + '"]'); return; }
+  if (s) { x.netBewaard = false; const v = s.dataset.s; x.k = { soort: v, per: v === 'knip' ? null : (x.k.per != null ? x.k.per : x.vs && x.vs.per), eenheid: v === 'stuk' ? 'st' : v === 'heel' || v === 'knip' ? 'm' : (x.k.soort !== 'stuk' && x.k.eenheid ? x.k.eenheid : KABEL.test(x.code + ' ' + x.omschrijving) ? 'm' : 'st'), verpakking: v === 'stuk' ? 'doos' : (x.k.soort !== 'stuk' && x.k.verpakking ? x.k.verpakking : KABEL.test(x.code + ' ' + x.omschrijving) ? 'rol' : 'doos') }; x.let = waarschuw(x, x.k, tweelingen[x.exact_id]); herteken(c, x, i, '[data-s="' + v + '"]'); return; }
   const b = e.target.closest('[data-b]'); if (!b) return;
   if (b.dataset.b === 'later') { c.style.opacity = .45; return; }
   const k = x.k;
@@ -314,6 +314,6 @@ WISE.klaar().then(async ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261210f"></script>
+<script src="nav.js?v=20261210g"></script>
 </body>
 </html>
