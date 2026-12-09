@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261210m"></script>
+<script src="auth.js?v=20261210n"></script>
 </head>
 <body>
 <main>
@@ -144,6 +144,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <details class="groep" id="instgroep"><summary>⚙️ Instellingen magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="inst"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="pjgroep"><summary>📍 Projecten (klanten en werven)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="pj"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="etgroep"><summary>🏷️ WISE-etiketten printen<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst"><p class="sub" style="margin:0">Etiketten met een QR-code voor de rekken: code, naam en locatie. Scannen met 📷 in WISE vindt het artikel meteen, ook als er geen barcode van de fabrikant op zit.</p><a class="knop2" href="etiketten.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none">🏷️ Etiketten kiezen en printen</a></div></details>
+<details class="groep" id="spgroep"><summary>🔍 Steekproeftelling<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sp"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="vzgroep"><summary>👀 Voorraadkleur voor techniekers<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="vz"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="sgroep"><summary>🛡️ Anti-speelvogel<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sv"><p class="sub">Laden…</p></div></details>
 <h2 class="vak" id="v-toestellen">📺 Toestellen en geluid</h2>
@@ -729,6 +730,25 @@ async function laadMp() {
   catch (e) { $('mp').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 $('mpgroep').addEventListener('toggle', () => { if ($('mpgroep').open) laadMp(); });
+// 9/12: 🔍 steekproeftelling – standaard uit; 2 vaste tellers; telt de eerste fout, dan telt de tweede blind na
+async function laadSp() {
+  let d; try { d = await WISE.rpc('swift_steekproef_instellingen'); } catch (e) { $('sp').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; return; }
+  if (!d.ok) { $('sp').innerHTML = '<p class="sub">Alleen voor beheerders.</p>'; return; }
+  const t = d.tellers || [], opt = sel => '<option value="">– kies –</option>' + (d.kandidaten || []).map(k => '<option value="' + esc(k.id) + '"' + (sel === k.id ? ' selected' : '') + '>' + esc(k.naam) + '</option>').join('');
+  $('sp').innerHTML = '<p class="sub" style="margin:0 0 8px">Elke werkdag om ± 06:45 kiest WISE een paar artikels om te tellen (dure en vaak gebruikte vaker, elk artikel hoogstens 1× per maand). <b>Teller 1</b> telt blind. Klopt het niet, dan telt <b>teller 2</b> blind na. Pas als ook die telling niet klopt, krijgen de beheerders een melding, met wie het artikel de laatste keren meenam.</p>' +
+    '<label class="sw"><input type="checkbox" id="sp-aan"' + (d.aan ? ' checked' : '') + '> Steekproef <b>aan</b></label>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"><label>Teller 1<select id="sp-t1">' + opt(t[0]) + '</select></label><label>Teller 2<select id="sp-t2">' + opt(t[1]) + '</select></label></div>' +
+    '<label>Artikels per dag <select id="sp-n">' + [3, 4, 5, 6, 8, 10].map(n => '<option' + (n === d.aantal ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="knop2" id="sp-bewaar" style="width:auto;padding:0 14px">💾 Bewaren</button><a class="knop2" href="steekproef.html" style="width:auto;padding:0 14px;display:inline-flex;align-items:center;text-decoration:none">📋 Resultaten</a></div>';
+  $('sp-bewaar').onclick = async () => {
+    const t1 = $('sp-t1').value, t2 = $('sp-t2').value, aan = $('sp-aan').checked;
+    if (aan && (!t1 || !t2)) { toast('Kies eerst 2 tellers.'); return; }
+    if (t1 && t1 === t2) { toast('Kies 2 verschillende personen.'); return; }
+    try { const r = await WISE.rpc('swift_steekproef_instel', { p_aan: aan, p_tellers: [t1, t2].filter(Boolean), p_aantal: Number($('sp-n').value) }); if (!r.ok) throw new Error(r.reden);
+      toast(aan ? '🔍 Steekproef staat aan. Morgen om ± 06:45 de eerste artikels.' : 'Bewaard. De steekproef staat uit.'); laadSp(); } catch (e) { toast('Niet gelukt: ' + e.message); }
+  };
+}
+$('spgroep').addEventListener('toggle', () => { if ($('spgroep').open) laadSp(); });
 $('mp').addEventListener('change', e => {
   const t = e.target;
   if (t.classList.contains('mpalles')) { t.closest('.mpin').querySelector('.mpboom').style.display = t.checked ? 'none' : ''; return; }
@@ -1199,7 +1219,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261210m"></script>
+<script src="nav.js?v=20261210n"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {

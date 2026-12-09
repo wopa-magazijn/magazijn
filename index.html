@@ -128,7 +128,7 @@ form{grid-template-columns:56px 56px 56px minmax(0,1fr)!important}#q{grid-column
 .gkblok{border:2px solid light-dark(#f2b8b5,#7a2e2a);border-radius:16px;padding:10px 12px;background:light-dark(#fef3f2,#2e1a19)}.gkr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e3e6ea);font-size:14px}.gkr span{font-size:13.5px}
 .gkk{display:flex;gap:6px}.gkk button{width:48px;height:48px;border:0;border-radius:12px;font-size:20px;font-weight:800;cursor:pointer;background:#079455;color:#fff}.gkk button[data-gk=nee]{background:#b42318}
 </style>
-<script src="auth.js?v=20261210m"></script>
+<script src="auth.js?v=20261210n"></script>
 </head>
 <body>
 <main>
@@ -488,6 +488,9 @@ $('foto').addEventListener('change', async () => {
       // 5/12: 🗃️ vrije bakken – link voor wie niet in het magazijn werkt (daar staat het in het menu), enkel als er bakken zijn
       try { const ik0 = WISE.ik && WISE.ik(); if (ik0 && !ik0.mag_uitgeven && !ik0.is_beheerder) { const bk = await WISE.rpc('swift_bakken', {}); const n = ((bk && bk.bakken) || []).filter(x => x.actief).length;
         if (n && !document.getElementById('bakkaart')) document.getElementById('kaarten').insertAdjacentHTML('beforeend', '<a class="kaart" id="bakkaart" href="bakken.html"><i>🗃️</i><div><b>Vrije bakken</b><span>Neem zelf wat erin ligt. Bijna leeg? Meld het hier.</span></div><em>' + n + '</em></a>'); } } catch (e) {}
+      // 9/12: 🔍 steekproef – kaart voor de tellers als er iets te tellen is (alleen als het aan staat)
+      try { const ik1 = WISE.ik && WISE.ik(); if (ik1 && (ik1.mag_uitgeven || ik1.is_beheerder)) { const sp = await WISE.rpc('swift_steekproef_lijst'); const n = sp && sp.ok && sp.aan ? (sp.te_tellen || []).length : 0;
+        if (n && !document.getElementById('spkaart')) document.getElementById('kaarten').insertAdjacentHTML('afterbegin', '<a class="kaart" id="spkaart" href="steekproef.html"><i>🔍</i><div><b>Steekproef tellen</b><span>Een paar artikels tellen. Je ziet niet hoeveel er hoort te liggen.</span></div><em>' + n + '</em></a>'); } } catch (x) {}
       if (!window.wiseWeg && document.readyState !== 'complete') await new Promise(r => addEventListener('load', r, { once: true }));
       const wb = document.getElementById('wegband'), ik = WISE.ik && WISE.ik();
       if (window.wiseWeg && ik && ik.mag_uitgeven) {
@@ -500,6 +503,6 @@ $('foto').addEventListener('change', async () => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
 })();
 </script>
-<script src="nav.js?v=20261210m"></script>
+<script src="nav.js?v=20261210n"></script>
 </body>
 </html>

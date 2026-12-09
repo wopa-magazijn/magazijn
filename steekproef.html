@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="nl" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steekproef – WISE by WOPA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a347c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="auth.js?v=20261210n"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!--
+  9/12: 🔍 Steekproeftelling. Elke werkdag kiest WISE een paar artikels (dure en drukke vaker). Een vaste teller telt blind;
+  klopt het niet, dan telt de tweede teller blind na. Bevestigd verschil = melding aan de beheerders. Standaard UIT (Beheer → Magazijn). 0 n8n.
+-->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--blauw:#2a347c;--groen:#93c03f;--ok:#079455;--let:light-dark(#fff4e5,#3a2a12);--letr:light-dark(#b54708,#f5b86b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:26px;margin:6px 0 4px;color:var(--blauw)}
+.sub{color:var(--mute);font-size:15px;margin:0 0 12px}
+input,button{font:inherit;font-size:16px}
+.bak{border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px;background:var(--bg)}
+.bak.leeg{border-color:#f79009;box-shadow:0 0 0 2px color-mix(in srgb,#f79009 35%,transparent)}
+.bak.uit{opacity:.55}
+.bak h2{margin:0;font-size:20px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bak .pl{color:var(--mute);font-size:14.5px}
+.badge{display:inline-block;font-size:13px;font-weight:800;border-radius:99px;padding:2px 10px;background:var(--let);color:var(--letr)}
+.inh{margin:10px 0;display:grid;gap:4px}
+.inh div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding:4px 0;font-size:15px}
+.inh small{color:var(--mute)}
+.inh .leeg{color:var(--mute);border:0}
+.kn{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.knop{min-height:48px;border:0;border-radius:12px;background:var(--blauw);color:#fff;font-weight:800;padding:0 16px;cursor:pointer}
+.knop.oranje{background:#f79009;color:#14181f}.knop.groen{background:var(--ok)}
+.knop.wit{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:700}
+.form{border:1px dashed var(--line);border-radius:14px;padding:12px;margin:0 0 12px;display:grid;gap:8px}
+.form label{display:grid;gap:2px;font-size:14px;font-weight:700;color:var(--mute)}
+.form input{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+.form .ck{display:flex;align-items:center;gap:8px;color:var(--ink)}.form .ck input{width:22px;height:22px;min-height:0}
+.leeg{color:var(--mute);text-align:center;padding:20px}
+.bak.doel{box-shadow:0 0 0 3px var(--blauw)}
+.neem{border:2px solid var(--blauw);border-radius:14px;padding:10px;margin:8px 0;display:grid;gap:6px}
+.neem .nr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.neem .st{display:flex;align-items:center;gap:4px}.neem .st button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;font-weight:800}
+.neem .st input{width:64px;height:44px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:18px;font-weight:800}
+.nog{font-weight:800;color:var(--ok)}.nog.weinig{color:#f79009}
+details.wie{margin-top:8px;font-size:14.5px}details.wie summary{cursor:pointer;font-weight:700;color:var(--mute)}details.wie div{padding:3px 0;border-bottom:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14181f;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:90;display:none;max-width:90vw}
+.art{border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px;background:var(--bg)}
+.art.herteld{border-color:#f79009;box-shadow:0 0 0 2px color-mix(in srgb,#f79009 35%,transparent)}
+.art h2{margin:0;font-size:19px}.art .pl{color:var(--mute);font-size:14.5px}.loc{font-size:22px;font-weight:800;color:var(--blauw)}
+.tel{display:flex;gap:8px;align-items:center;margin-top:10px}.tel input{width:110px;height:52px;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:22px;font-weight:800}
+table.res{width:100%;border-collapse:collapse;font-size:14.5px}table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+.vs{font-weight:800;color:#b3261e}.okk{font-weight:800;color:var(--ok)}
+</style>
+</head>
+<body>
+<main>
+<h1>🔍 Steekproef</h1>
+<p class="sub" id="uitleg">Tel wat er echt ligt op de plaats die erbij staat, en vul het aantal in. Je ziet niet hoeveel er zou moeten liggen: zo blijft het eerlijk. Klopt het niet, dan telt een collega het nog eens na, ook zonder te weten wat jij telde.</p>
+<div id="lijst"><p class="leeg">Laden…</p></div>
+<div id="res"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const g = n => { if (n == null) return '–'; const v = Number(n); return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100).replace('.', ','); };
+const dag = t => t ? new Date(t).toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'numeric' }) : '';
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3500); }
+const ST = { ok: '<span class="okk">✔ klopt</span>', verschil: '<span class="vs">⚠️ verschil</span>', nog_eens: '⏳ wacht op 2de teller', vervallen: 'niet geteld' };
+async function laad() {
+  let d; try { d = await WISE.rpc('swift_steekproef_lijst'); } catch (e) { $('lijst').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; return; }
+  if (!d.ok) { $('lijst').innerHTML = '<p class="leeg">De steekproef is niet voor jou. Een beheerder kiest wie telt.</p>'; return; }
+  const t = d.te_tellen || [];
+  $('lijst').innerHTML = (!d.aan ? '<p class="leeg">De steekproeftelling staat uit (Beheer → Magazijn).</p>' : '') +
+    (t.length ? t.map(x => '<div class="art' + (x.nog_eens ? ' herteld' : '') + '" data-id="' + x.id + '">' + (x.nog_eens ? '<b style="color:#b54708">🔁 Nog eens tellen: een collega telde dit al.</b>' : '') +
+      '<div class="loc">📍 ' + esc(x.locatie || 'geen locatie') + '</div><h2>' + esc(x.omschrijving) + '</h2><div class="pl">' + esc(x.code) + ' · gekozen ' + esc(dag(x.dag)) + '</div>' +
+      '<div class="tel"><input type="number" inputmode="decimal" min="0" placeholder="aantal" aria-label="Geteld aantal"><button type="button" class="knop groen" data-b="tel">✔ Bewaren</button></div>' +
+      '<div class="pl" style="margin-top:6px">Tel alleen wat op deze plaats ligt. Ligt het ook ergens anders, tel dat er dan bij.</div></div>').join('')
+      : (d.aan ? '<p class="leeg">✅ Niets te tellen. Bedankt!' + (d.wacht_op_collega ? '<br>' + d.wacht_op_collega + ' artikel(s) wachten op je collega.' : '') + '</p>' : ''));
+  const r = d.resultaten || [];
+  $('res').innerHTML = d.beheerder ? '<h2 style="margin:20px 0 6px">Resultaten (30 dagen)</h2>' + (r.length ? '<table class="res"><tr><th>Dag</th><th>Artikel</th><th>Verwacht</th><th>Geteld</th><th>Uitkomst</th></tr>' +
+    r.map(x => '<tr><td>' + esc(dag(x.dag)) + '</td><td><b>' + esc(x.code) + '</b><br><small>' + esc(x.omschrijving) + ' · ' + esc(x.locatie || '') + '</small></td><td>' + g(x.verwacht) + '<br><small>Exact ' + g(x.exact) + '</small></td><td>' +
+      esc(x.teller1 || '') + ': ' + g(x.aantal1) + (x.teller2 ? '<br>' + esc(x.teller2) + ': ' + g(x.aantal2) : '') + '</td><td>' + (ST[x.status] || esc(x.status)) + (x.verschil != null ? '<br><b>' + (x.verschil > 0 ? '+' : '') + g(x.verschil) + '</b>' : '') +
+      (x.opmerking ? '<br><small>' + esc(x.opmerking) + '</small>' : '') +
+      ((x.laatst_mee || []).length ? '<details><summary>Laatst meegegeven</summary>' + x.laatst_mee.map(m => '<div><small>' + esc(dag(m.wanneer)) + ' · ' + g(m.aantal) + ' × aan ' + esc(m.wie) + ' (door ' + esc(m.door) + ')</small></div>').join('') + '</details>' : '') + '</td></tr>').join('') + '</table>'
+    + '<p class="sub" style="margin-top:8px">"Verwacht" = Exact-voorraad, min wat WISE al meegaf maar nog niet in Exact staat en wat gepickt klaarligt, plus ontvangsten en retours die nog niet in Exact staan. Een verschil is een vraag, geen beschuldiging: kijk eerst of er iets nog niet geboekt is.</p>'
+    : '<p class="sub">Nog geen resultaten.</p>') : '';
+}
+$('lijst').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-b="tel"]'); if (!b) return;
+  const k = b.closest('.art'), v = k.querySelector('input').value.trim().replace(',', '.');
+  if (v === '' || isNaN(Number(v)) || Number(v) < 0) { toast('Vul het aantal in dat je telde.'); return; }
+  b.disabled = true;
+  let r; try { r = await WISE.rpc('swift_steekproef_tel', { p_id: Number(k.dataset.id), p_aantal: Number(v) }); } catch (er) { toast('Lukte niet: ' + er.message); b.disabled = false; return; }
+  if (!r.ok) { toast(r.reden === 'zelfde_teller' ? 'Dit moet een collega natellen, niet jij.' : r.reden === 'al_geteld' ? 'Dit is al geteld.' : 'Niet gelukt.'); laad(); return; }
+  toast(r.uitkomst === 'ok' ? '✔ Bewaard. Bedankt!' : r.uitkomst === 'nog_eens' ? 'Bewaard. Een collega telt dit nog eens na.' : '✔ Bewaard. Bedankt voor het natellen!');
+  laad();
+});
+WISE.klaar().then(laad).catch(e => toast(e.message));
+}
+</script>
+<script src="nav.js?v=20261210n"></script>
+</body>
+</html>
