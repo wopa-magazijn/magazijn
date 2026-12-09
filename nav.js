@@ -2097,3 +2097,27 @@ window.wiseOpberg = function (naNa, items, titel) {
   if (!verhuis()) { const mo = new MutationObserver(() => { if (verhuis()) mo.disconnect(); }); mo.observe(main, { childList: true, subtree: true }); setTimeout(() => mo.disconnect(), 15000); }
   return bin;
 };
+// 9/12: foutmeldingen in gewone taal. Technische teksten uit de databank of het netwerk worden vertaald op het moment dat ze
+// in de melding (#toast) verschijnen: wat er gebeurde + wat je nu doet. De werking zelf verandert niet.
+(function () {
+  const REGELS = [
+    [/(TypeError: )?(Failed to fetch|NetworkError[^.]*|Load failed|Network request failed|ERR_INTERNET[A-Z_]*)\.?/i, 'geen verbinding. Kijk je wifi of mobiele data na en probeer opnieuw'],
+    [/(JWT expired|invalid JWT|not authenticated|Auth session missing!?)/i, 'je bent afgemeld. Meld opnieuw aan en probeer opnieuw'],
+    [/permission denied for [a-z]+ [a-z_.]+/i, 'dit mag je niet met jouw rechten. Vraag het aan een beheerder'],
+    [/(^|: )geen (toegang|rechten|recht)\.?$/i, '$1dit mag je niet met jouw rechten. Vraag het aan een beheerder'],
+    [/(: )alleen voor (beheerders|het magazijn[^.]*)\.?$/i, '$1dit is alleen voor $2. Vraag het aan een beheerder'],
+    [/duplicate key value violates unique constraint "?[a-z_]*"?/i, 'dit bestaat al'],
+    [/(violates (check|not-null|foreign key) constraint "?[a-z_]*"?|invalid input syntax for type [a-z ]+: "?[^"]*"?)/i, 'er klopt iets niet in wat je ingaf. Kijk het na en probeer opnieuw'],
+    [/(canceling statement due to statement timeout|statement timeout)/i, 'het duurde te lang. Probeer het zo opnieuw'],
+    [/^(Lukte niet|Niet bewaard|Bewaren lukte niet|Versturen lukte niet): niet gelukt\.?$/i, 'Dat lukte niet. Probeer opnieuw; lukt het weer niet, meld het via ❓ Uitleg → Iets melden.'],
+    [/\bniet bewaard op de server\b/i, 'niet bewaard. Probeer opnieuw'],
+    [/^Niet bewaard\.$/, 'Niet bewaard. Probeer opnieuw; lukt het weer niet, meld het via ❓ Uitleg → Iets melden.']
+  ];
+  const vertaal = t => { let u = String(t || ''); REGELS.forEach(([re, n]) => { u = u.replace(re, n); }); return u.replace(/: (geen verbinding|je bent afgemeld|dit mag je niet|dit bestaat al|er klopt iets niet|het duurde te lang|niet bewaard)/, (m, a) => ': ' + a); };
+  window.wiseVertaalFout = vertaal;
+  let bezig = false;
+  const kijk = el => { if (!el || el.dataset.swvert) return; el.dataset.swvert = '1';
+    new MutationObserver(() => { if (bezig) return; const t = el.textContent, u = vertaal(t); if (u !== t) { bezig = true; el.textContent = u; bezig = false; } }).observe(el, { childList: true, characterData: true, subtree: true }); };
+  const zoek = () => kijk(document.getElementById('toast'));
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', zoek); else zoek();
+})();
