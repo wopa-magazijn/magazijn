@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261210n"></script>
+<script src="auth.js?v=20261210o"></script>
 </head>
 <body>
 <main>
@@ -149,6 +149,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <details class="groep" id="sgroep"><summary>🛡️ Anti-speelvogel<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sv"><p class="sub">Laden…</p></div></details>
 <h2 class="vak" id="v-toestellen">📺 Toestellen en geluid</h2>
 <details class="groep" id="tgroep"><summary>📺 Toestellen (tv-schermen)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="tst"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="vkgroep"><summary>🚨 Verklikker (gekopieerd toestel)<span class="n" id="vkn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="vk"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="geluidgroep"><summary>🔔 Belletjes op de tv<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="gel"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="pgroep"><summary>🖨️ Bonprinter<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="prt"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="lampgroep"><summary>🚨 Signaallamp in het magazijn<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="lamp"><p class="sub">Laden…</p></div></details>
@@ -749,6 +750,24 @@ async function laadSp() {
   };
 }
 $('spgroep').addEventListener('toggle', () => { if ($('spgroep').open) laadSp(); });
+// 9/12: 🚨 verklikker – zelfde tv-code of printersleutel op 2 plaatsen tegelijk = tweede geblokkeerd
+async function laadVk() {
+  let d; try { d = await WISE.rpc('swift_verklikker_lijst'); } catch (e) { $('vk').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; return; }
+  if (!d.ok) { $('vk').innerHTML = '<p class="sub">Alleen voor beheerders.</p>'; return; }
+  const t = x => x ? new Date(x).toLocaleString('nl-BE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const open = (d.meldingen || []).filter(m => !m.vrij);
+  $('vkn').textContent = open.length; $('vkn').style.visibility = open.length ? 'visible' : 'hidden';
+  $('vk').innerHTML = '<p class="sub" style="margin:0 0 8px">Elk tv-scherm en de bonprinter zijn gekoppeld aan het netwerkadres waar ze werken. Duikt dezelfde code tegelijk op een ander adres op (bv. een gekopieerde SD-kaart), dan blokkeert WISE die tweede en krijg je een melding. Wisselt het internetadres gewoon (modem herstart), dan volgt WISE vanzelf.</p>' +
+    (open.length ? '<p class="sub" style="margin:0 0 6px"><b>Gekopieerd?</b> Maak een nieuwe code (📺 Toestellen of 🖨️ Bonprinter). <b>Was jij het</b> (bv. dezelfde schermlink thuis open)? Tik Vrijgeven.</p>' : '') +
+    ((d.meldingen || []).length ? (d.meldingen || []).map(m => '<div style="padding:6px 0;border-bottom:1px solid var(--lijn,#e4e7ec)">' + (m.vrij ? '✔' : '🚨') + ' <b>' + esc(m.naam) + '</b> · ' + esc(t(m.tijd)) + '<br><small>bekend ' + esc(m.bekend) + ' · geblokkeerd ' + esc(m.nieuw) + (m.vrij ? ' · vrijgegeven door ' + esc(m.vrij) : '') + '</small>' +
+      (m.vrij ? '' : ' <button type="button" class="knop2" data-vkvrij="' + esc(m.wat) + '" style="width:auto;padding:0 10px">Vrijgeven</button>') + '</div>').join('') : '<p class="sub">✅ Geen meldingen.</p>') +
+    '<details style="margin-top:8px"><summary class="sub" style="cursor:pointer">Toestellen en hun adres</summary>' + (d.toestellen || []).map(x => '<div><small>' + esc(x.naam) + ' · ' + esc(x.ip) + ' · laatst ' + esc(t(x.laatst)) + '</small></div>').join('') + '</details>';
+}
+$('vkgroep').addEventListener('toggle', () => { if ($('vkgroep').open) laadVk(); });
+$('vk').addEventListener('click', async e => { const b = e.target.closest('[data-vkvrij]'); if (!b) return;
+  if (!confirm('Vrijgeven? Het eerstvolgende toestel dat zich meldt, wordt dan het "echte".')) return;
+  try { const r = await WISE.rpc('swift_verklikker_vrij', { p_wat: b.dataset.vkvrij }); if (!r.ok) throw new Error(r.reden); toast('Vrijgegeven.'); laadVk(); } catch (er) { toast('Niet gelukt: ' + er.message); } });
+
 $('mp').addEventListener('change', e => {
   const t = e.target;
   if (t.classList.contains('mpalles')) { t.closest('.mpin').querySelector('.mpboom').style.display = t.checked ? 'none' : ''; return; }
@@ -1219,7 +1238,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261210n"></script>
+<script src="nav.js?v=20261210o"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
