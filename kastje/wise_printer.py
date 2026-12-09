@@ -211,7 +211,7 @@ def bon_bestelling(o, w, logo):
                     b += tekst(' ' * 11 + t) + b'\n'
         b += tekst('-' * w) + b'\n' + tekst(str(len(regels)) + ' regel(s) - afgedrukt ' + datetime.now().strftime('%d/%m %H:%M')) + b'\n'
         if lab != 'MAGAZIJN' and ophaal_tekst(a):
-            b += b'\n' + qr_bytes(ophaal_tekst(a)) + MIDDEN + tekst('Ophaal-QR - scan bij het meegeven') + b'\n' + LINKS
+            b += b'\n' + qr_bytes(ophaal_tekst(a)) + MIDDEN + tekst('Pickbon - scan bij het meenemen') + b'\n' + LINKS
         b += MIDDEN + tekst('WOPA - Biesenakkers 15 - 3770 Riemst') + b'\n' + LINKS + b'\n\n' + snij()
         uit += b
     return uit
@@ -250,7 +250,7 @@ def bon_los(o, w, logo):
     for v in j.get('handtekening') or []:
         b += b'\n\n' + tekst(v + ' ' + '_' * max(4, w - len(v) - 1)) + b'\n'
     if j.get('qr'):
-        b += b'\n' + qr_bytes(j['qr']) + MIDDEN + tekst('Ophaal-QR - scan bij het meegeven') + b'\n' + LINKS
+        b += b'\n' + qr_bytes(j['qr']) + MIDDEN + tekst('Pickbon - scan bij het meenemen') + b'\n' + LINKS
     b += b'\n' + MIDDEN
     for t in knip(j.get('voet') or 'WOPA - Biesenakkers 15 - 3770 Riemst', w):
         b += tekst(t) + b'\n'

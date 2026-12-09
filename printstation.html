@@ -175,10 +175,10 @@ function bonTekst(o, test) {
 // ---------- 3/12: ophaal-QR ----------
 const qrTekst = o => o.soort === 'bon' ? ((o.inhoud || {}).qr || '') : ((o.bestelling || {}).ophaalcode ? 'WISE-OPHAAL:' + o.bestelling.nr + ':' + o.bestelling.ophaalcode : '');
 function qrLib() { if (window.qrcode) return Promise.resolve(); return new Promise((ok, nok) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; s.onload = ok; s.onerror = nok; document.head.appendChild(s); }); }
-async function qrSvg(t) { if (!t) return ''; try { await qrLib(); const q = qrcode(0, 'H'); q.addData(t); q.make(); return '<div class="qr">' + (window.wiseQrLogo || (y => y))(q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })) + '<small>Ophaal-QR · scan bij het meegeven</small></div>'; } catch (e) { return ''; } }
+async function qrSvg(t) { if (!t) return ''; try { await qrLib(); const q = qrcode(0, 'H'); q.addData(t); q.make(); return '<div class="qr">' + (window.wiseQrLogo || (y => y))(q.createSvgTag({ cellSize: 4, margin: 2, scalable: true })) + '<small>Scan bij het meenemen</small></div>'; } catch (e) { return ''; } }
 // ESC/POS: GS ( k (model 2, foutcorrectie M), alle bytes < 0x80 zodat het ongeschonden door RawBT gaat
 function qrEscpos(t) { if (!t) return ''; t = String(t).replace(/[^\x20-\x7e]/g, '').slice(0, 120); const G = '\x1d(k', n = t.length + 3;
-  return '\x1ba\x01' + G + '\x04\x001A2\x00' + G + '\x03\x001C\x06' + G + '\x03\x001E1' + G + String.fromCharCode(n & 255, n >> 8) + '1P0' + t + G + '\x03\x001Q0\nOphaal-QR - scan bij het meegeven\n\x1ba\x00\n\n'; }
+  return '\x1ba\x01' + G + '\x04\x001A2\x00' + G + '\x03\x001C\x06' + G + '\x03\x001E1' + G + String.fromCharCode(n & 255, n >> 8) + '1P0' + t + G + '\x03\x001Q0\nScan bij het meenemen\n\x1ba\x00\n\n'; }
 
 // ---------- afdrukken ----------
 function drukBrowser(o, test) {
