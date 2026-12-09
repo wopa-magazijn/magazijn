@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261209o"></script>
+<script src="auth.js?v=20261209p"></script>
 </head>
 <body>
 <main>
@@ -334,7 +334,7 @@ async function laadInst() {
       '<p class="sub" style="margin:6px 0 0">Bestellen kan altijd. Bestellingen en bonnetjes komen binnen op werkdagen ' + esc(i.magazijn_venster) + '. Wat vóór ' + esc(i.vroegst_klaar || '08:00') + ' binnenkomt, is ten vroegste klaar om ' + esc(i.vroegst_klaar || '08:00') + '. Overdag: binnenkomst + de klaarzettijd, zonder de middagpauze mee te tellen. Lukt dat niet meer vóór de laatste uitgifte, dan is het de volgende werkdag bij de start. Zet het magazijn het vroeger klaar, dan krijgt de technieker de melding "vroeger klaar dan voorzien". Het uur staat ook op de bestelbon.</p>' +
       '<label class="tg"><span>📉 Lage voorraad maakt zelf een inkoopvraag (pas aanzetten als de minimums in Exact ingesteld zijn)</span><input type="checkbox" id="i-lv"' + (i.lage_voorraad ? ' checked' : '') + '></label>' +
       '<label class="tg"><span>🏅 Beloningen: badges per persoon en ⭐ WISE-ster van de week op de tv (iedereen kan zelf uitzetten via ⚙️ Ik)</span><input type="checkbox" id="i-bel"' + (i.beloningen ? ' checked' : '') + '></label>' +
-      '<div class="kop2">📤 Uitboeken in Exact (scherm Te boeken)</div>' +
+      '<div class="kop2">📋 Afboeken in Exact (scherm Te boeken)</div>' +
       '<label class="tg"><span>Alles van één dag samen op 1 Exact-klant, in plaats van per technieker</span><input type="checkbox" id="i-us"' + (i.uitboek_samen ? ' checked' : '') + '></label>' +
       '<label class="keuze"><span>Klant in Exact</span><input id="i-uk" maxlength="80" placeholder="naam zoals in Exact" value="' + esc(i.uitboek_klant || '') + '" style="min-width:0;width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d0d5dd;border-radius:12px;min-height:46px;font:inherit;font-size:16px"></label>' +
       '<label class="tg"><span>Onderaannemers toch apart (klant in Exact met „onderaannemer” in de naam)</span><input type="checkbox" id="i-uoa"' + (i.uitboek_oa_apart !== false ? ' checked' : '') + '></label>' +
@@ -342,7 +342,7 @@ async function laadInst() {
       '<p class="leeg" style="margin:10px 0 4px"><b>🧩 Onderdelen stap voor stap invoeren.</b> Zet uit wat je bij de start nog niet wil tonen en zet het later aan (met een bericht in 🆕 Wat is nieuw). Uit = verdwijnt van alle schermen; er gaat niets verloren.</p>' +
       '<label class="tg"><span>📻 Radio op de tv</span><input type="checkbox" class="i-ond" data-k="onderdeel_radio"' + (i.onderdeel_radio !== false ? ' checked' : '') + '></label>' +
       '<label class="tg"><span>🗃️ Vrije bakken</span><input type="checkbox" class="i-ond" data-k="onderdeel_bakken"' + (i.onderdeel_bakken !== false ? ' checked' : '') + '></label>' +
-      '<label class="tg"><span>📄 Bestelbon inlezen (Inkoop)</span><input type="checkbox" class="i-ond" data-k="onderdeel_bestelbon"' + (i.onderdeel_bestelbon !== false ? ' checked' : '') + '></label>' +
+      '<label class="tg"><span>📄 Orderbevestiging inlezen (Inkoop)</span><input type="checkbox" class="i-ond" data-k="onderdeel_bestelbon"' + (i.onderdeel_bestelbon !== false ? ' checked' : '') + '></label>' +
       '<div id="i-kdx"></div>' +
       '<div class="kop2">Sluitingsdagen (geen werkdag)</div>' +
       (i.sluitingsdagen.length ? periodes(i.sluitingsdagen).map(p => '<div class="sl"><span><b>' + dagT(p.van) + (p.tot !== p.van ? ' t.e.m. ' + dagT(p.tot) : '') + '</b>' + (p.omschrijving ? ' · ' + esc(p.omschrijving) : '') + '</span><button type="button" data-weg="' + p.van + '" data-tot="' + p.tot + '">Weg</button></div>').join('') : '<p class="sub" style="margin:0">Nog geen sluitingsdagen.</p>') +
@@ -1183,7 +1183,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261209o"></script>
+<script src="nav.js?v=20261209p"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
