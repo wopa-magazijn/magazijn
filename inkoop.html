@@ -95,8 +95,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261209u"></script>
-<script src="bon.js?v=20261209u"></script>
+<script src="auth.js?v=20261209v"></script>
+<script src="bon.js?v=20261209v"></script>
 </head>
 <body>
 <main>
@@ -111,7 +111,7 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 <h2><span id="bonnaam">Inkoopbon</span> <small id="tel"></small><span class="tabs" id="bontabs"><button type="button" id="t-art" class="aan">Per artikel</button><button type="button" id="t-lev">Per leverancier</button></span></h2>
 <div class="rij"><textarea id="in" placeholder="bv. 3 omvormer 10k"></textarea><button type="button" class="btn" id="mic" aria-label="Inspreken">🎤</button><button type="button" class="btn" id="scan" aria-label="Barcode scannen">▥</button></div>
 <div id="sug" aria-live="polite"></div>
-<div class="knoppen"><button type="button" class="btn blauw" id="zet">➕ Zet op de bon</button><button type="button" class="btn licht" id="nieuw">Nieuwe bon</button><button type="button" class="btn licht" id="bbon">📄 Orderbevestiging inlezen</button><input type="file" id="bbonf" accept=".pdf,image/*,.xlsx,.xls,.xlsm,.csv,.docx,.txt" hidden></div>
+<div class="knoppen"><button type="button" class="btn blauw" id="zet">➕ Zet op de inkoopbon</button><button type="button" class="btn licht" id="nieuw">Nieuwe bon</button><button type="button" class="btn licht" id="bbon">📄 Orderbevestiging inlezen</button><input type="file" id="bbonf" accept=".pdf,image/*,.xlsx,.xls,.xlsm,.csv,.docx,.txt" hidden></div>
 <div class="status" id="st"></div>
 
 <input type="text" id="titel" placeholder="Titel (mag leeg), bv. Bestelling week 49" maxlength="120">
@@ -340,6 +340,7 @@ function levTekst(r) { const a = akAdvies(r), k = akKeuze(r); if (!a || !a.facto
 function teken() {
   setTimeout(laadEhi, 0);
   $("bonknop").style.display = bon.regels.length ? "" : "none";
+  if (modus === 'bon') { const leeg = !bon.regels.length; $('titel').style.display = leeg ? 'none' : ''; $('bontabs').style.display = leeg ? 'none' : ''; $('nieuw').style.display = leeg ? 'none' : ''; }
   $('tel').textContent = bon.regels.length ? bon.regels.length + ' regel(s)' : '';
   if (!bon.regels.length) { $('bon').innerHTML = '<p class="leeg">' + (modus === 'verzoek' ? 'Nog niets op de inkoopvraag.' : 'Nog niets op de inkoopbon.') + '</p>'; if (/ op (de bon|de inkoopbon|de inkoopvraag|het lijstje)/.test($('st').textContent)) $('st').textContent = ''; return; }
   if (zicht === 'lev') { $('bon').innerHTML = groepen().map(g => '<div class="groep' + (g.niet ? ' niet' : '') + '"><div><span>' + esc(g.naam) + '</span><span>' + g.regels.length + '</span></div><table>' +
@@ -660,8 +661,14 @@ window.addEventListener('hashchange', naarHash);
 WISE.klaar().then(ik => {
   const wilLijst = new URLSearchParams(location.search).has('lijstje');
   if ((!ik.mag_inkoop && ik.mag_verzoek) || (ik.mag_inkoop && wilLijst)) zetModusVerzoek();
-  if (ik.mag_inkoop) { $('wissel').style.display = 'flex'; const a = modus === 'verzoek' ? 'w-lijst' : 'w-bon', b = a === 'w-bon' ? 'w-lijst' : 'w-bon';
-    $(a).style.background = 'var(--blauw)'; $(a).style.color = '#fff'; $(b).style.background = 'var(--card)'; $(b).style.color = 'var(--ink)'; }
+  // 9/12: strak voor de inkoper – geen tabbladen bovenaan, de 3 stappen genummerd; zelf een inkoopvraag maken is een klein linkje onderaan
+  if (ik.mag_inkoop && modus === 'verzoek') { $('wissel').style.display = 'flex'; $('w-lijst').style.background = 'var(--blauw)'; $('w-lijst').style.color = '#fff'; $('w-bon').style.background = 'var(--card)'; $('w-bon').style.color = 'var(--ink)'; }
+  if (ik.mag_inkoop && modus === 'bon') {
+    const h1 = document.querySelector('#verzoeken h2'); if (h1) h1.firstChild.textContent = '1 · Inkoopvragen van het magazijn ';
+    $('bonnaam').textContent = '2 · Inkoopbon'; $('lkop').firstChild.textContent = '3 · Bewaarde inkoopbonnen ';
+    document.querySelector('.sub').innerHTML = 'Wat het magazijn vraagt, zet je met één tik op je inkoopbon. Of typ, spreek 🎤 of scan ▥ zelf. Dubbels worden samengeteld. <b>Er wordt niets in Exact geschreven.</b>';
+    if (ik.mag_verzoek) $('lijst').insertAdjacentHTML('afterend', '<p style="margin:18px 0 0"><a href="inkoop.html?lijstje=1" style="color:var(--mute)">📝 Zelf een inkoopvraag maken voor iemand anders</a></p>');
+  }
   if (bon.van && ik && bon.van !== ik.id) { bon = { titel: '', regels: [] }; $('titel').value = ''; try { localStorage.removeItem(SLEUTEL()); } catch (e) {} } // concept van iemand anders op dit toestel: niet tonen
   if (!ik.mag_inkoop && !ik.mag_verzoek) { $('recht').style.display = 'block'; $('werk').style.display = 'none'; $('lijst').innerHTML = ''; $('lkop').style.display = 'none'; return; }
   laadMijn();
@@ -671,6 +678,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261209u"></script>
+<script src="nav.js?v=20261209v"></script>
 </body>
 </html>
