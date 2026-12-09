@@ -84,6 +84,12 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px}
 .kaart.dringend{border-color:#c92a2a;box-shadow:inset 4px 0 0 #c92a2a}.kaart.dringend em{color:#c92a2a}
 .kaart.goed{border-color:#93c03f;box-shadow:inset 4px 0 0 #93c03f}
 .kaart.rustig{opacity:.85}
+/* 9/12: 🎯 rustig opruimen – de grote lijsten samen in één blok i.p.v. drie kaarten */
+.opruim{border:1px solid var(--line);border-radius:16px;background:var(--card,#f6f7f9);padding:12px 16px 6px}
+.opruim>b{display:block;font-size:17px;margin-bottom:2px}.opruim>small{display:block;font-size:13px;color:var(--mute,#5b6472);margin-bottom:4px}
+.opruim a{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.opruim a i{font-style:normal;font-size:22px;grid-column:1;grid-row:1/span 2}.opruim a span{grid-column:2;grid-row:1;font-size:15px;font-weight:600;text-align:left}.opruim a small{grid-column:2;grid-row:2;font-size:12px;color:var(--mute,#5b6472);margin-top:-2px;text-align:left}
+.opruim a em{grid-column:3;grid-row:1/span 2;font-style:normal;font-size:20px;font-weight:800;color:var(--blauw,#2a347c)}
 .alrust{padding:18px;border-radius:16px;background:#eaf5dc;color:#2f6b12;font-weight:700;font-size:17px}
 @media (prefers-color-scheme: dark){.alrust{background:#1f2c14;color:#9ad46a}}
 .zkop{font-size:18px;margin:4px 0 8px;color:var(--mute,#5b6472)}
@@ -121,7 +127,7 @@ form{grid-template-columns:56px 56px 56px minmax(0,1fr)!important}#q{grid-column
 .gkblok{border:2px solid light-dark(#f2b8b5,#7a2e2a);border-radius:16px;padding:10px 12px;background:light-dark(#fef3f2,#2e1a19)}.gkr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e3e6ea);font-size:14px}.gkr span{font-size:13.5px}
 .gkk{display:flex;gap:6px}.gkk button{width:48px;height:48px;border:0;border-radius:12px;font-size:20px;font-weight:800;cursor:pointer;background:#079455;color:#fff}.gkk button[data-gk=nee]{background:#b42318}
 </style>
-<script src="auth.js?v=20261209p"></script>
+<script src="auth.js?v=20261209q"></script>
 </head>
 <body>
 <main>
@@ -446,8 +452,12 @@ $('foto').addEventListener('change', async () => {
       const kaart = c => { const berg = c.aantal != null && Number(c.aantal) > 10 && BERG.test(String(c.link || '')) && c.soort !== 'hoofd';
         const tekst = berg ? '🎯 Vandaag 5 doen · nog ' + c.aantal + ' in totaal' : c.tekst;
         return '<a class="kaart ' + e(c.soort || '') + '" href="' + e(c.link) + '"><i>' + e(c.icoon) + '</i><div><b>' + e(c.titel) + '</b><span>' + e(tekst) + '</span></div>' + (c.aantal != null ? '<em' + (berg ? ' title="nog ' + e(c.aantal) + ' in totaal"' : '') + '>' + (berg ? '5' : e(c.aantal)) + '</em>' : '') + '</a>'; };
-      document.getElementById('kaarten').innerHTML = k.length ? k.map(kaart).join('')
-        : '<div class="alrust">✓ Alles in orde – er wacht niets op jou.</div>';
+      // 9/12: wat dringend is blijft een eigen kaart; de grote opruimlijsten (Werklijst, Exact verbeteren) komen samen in één blok
+      const dr = k.filter(c => !(BERG.test(String(c.link || '')) && c.soort !== 'hoofd' && c.soort !== 'dringend')), op = k.filter(c => !dr.includes(c));
+      const rij = c => '<a href="' + e(c.link) + '" data-op="' + e(String(c.link || '').split('#')[0]) + '"><i>' + e(c.icoon) + '</i><span>' + e(c.titel) + '</span><em>' + (c.aantal != null ? (Number(c.aantal) > 5 ? '5' : e(c.aantal)) : '') + '</em><small>' + (c.aantal != null && Number(c.aantal) > 5 ? 'vandaag 5 · nog ' + e(c.aantal) + ' in totaal' : e(c.tekst || '')) + '</small></a>';
+      document.getElementById('kaarten').innerHTML = (dr.length ? dr.map(kaart).join('') : '') +
+        (op.length ? '<div class="opruim" id="opruim"><b>🎯 Rustig opruimen</b><small>Geen haast. Elke dag 5 is genoeg.</small>' + op.map(rij).join('') + '</div>' : '') +
+        (!k.length ? '<div class="alrust">✓ Alles in orde – er wacht niets op jou.</div>' : '');
       document.getElementById('vandaag').hidden = false;
       // 6/12: 📢 mededeling van de beheerder (tot de einddatum)
       try { const m = await WISE.rpc('swift_mededelingen'); const l = (m && m.voor_mij) || [], el = document.getElementById('mededeling');
@@ -466,7 +476,12 @@ $('foto').addEventListener('change', async () => {
             kg.replaceWith(d); } } } catch (er) {}
       // 5/12: 🧠 Exact beter maken – de 5 belangrijkste voor vandaag (beheerder)
       try { const ik1 = WISE.ik && WISE.ik(); if (ik1 && ik1.is_beheerder && !document.getElementById('beterkaart')) { const bv = await WISE.rpc('swift_beter_vandaag', {});
-        if (bv && bv.ok && bv.open > 0) document.getElementById('kaarten').insertAdjacentHTML('beforeend', '<a class="kaart" id="beterkaart" href="exact.html"><i>🧠</i><div><b>Exact beter maken</b><span>' + (bv.top || []).slice(0, 3).map(t => e(t.code || t.omschrijving || '')).join(' · ') + (bv.open > 3 ? ' …' : '') + '</span></div><em>' + Math.min(5, bv.open) + '</em></a>'); } } catch (x) {}
+        if (bv && bv.ok && bv.open > 0) { const top = (bv.top || []).slice(0, 3).map(t => e(t.code || t.omschrijving || '')).join(' · ') + (bv.open > 3 ? ' …' : '');
+          // 9/12: hoort bij Exact verbeteren (zelfde scherm) – geen aparte kaart meer, alleen de 3 belangrijkste erbij
+          const ex = document.querySelector('#opruim a[data-op="exact.html"] small');
+          if (ex) ex.textContent = 'eerst: ' + top.replace(/&amp;/g, '&');
+          else { let o = document.getElementById('opruim'); if (!o) { document.getElementById('kaarten').insertAdjacentHTML('beforeend', '<div class="opruim" id="opruim"><b>🎯 Rustig opruimen</b><small>Geen haast. Elke dag 5 is genoeg.</small></div>'); o = document.getElementById('opruim'); const ar = document.querySelector('#kaarten .alrust'); if (ar) ar.remove(); }
+            o.insertAdjacentHTML('beforeend', '<a href="exact.html" id="beterkaart" data-op="exact.html"><i>🛠️</i><span>Exact verbeteren</span><em>' + Math.min(5, bv.open) + '</em><small>eerst: ' + top + '</small></a>'); } } } } catch (x) {}
       // 5/12: 🗃️ vrije bakken – link voor wie niet in het magazijn werkt (daar staat het in het menu), enkel als er bakken zijn
       try { const ik0 = WISE.ik && WISE.ik(); if (ik0 && !ik0.mag_uitgeven && !ik0.is_beheerder) { const bk = await WISE.rpc('swift_bakken', {}); const n = ((bk && bk.bakken) || []).filter(x => x.actief).length;
         if (n && !document.getElementById('bakkaart')) document.getElementById('kaarten').insertAdjacentHTML('beforeend', '<a class="kaart" id="bakkaart" href="bakken.html"><i>🗃️</i><div><b>Vrije bakken</b><span>Neem zelf wat erin ligt. Bijna leeg? Meld het hier.</span></div><em>' + n + '</em></a>'); } } catch (e) {}
@@ -482,6 +497,6 @@ $('foto').addEventListener('change', async () => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
 })();
 </script>
-<script src="nav.js?v=20261209p"></script>
+<script src="nav.js?v=20261209q"></script>
 </body>
 </html>
