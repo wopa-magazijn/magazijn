@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261209f"></script>
+<script src="auth.js?v=20261209h"></script>
 </head>
 <body>
 <main>
@@ -926,8 +926,8 @@ async function laadTf() {
   try {
     const r = await WISE.rpc('swift_2fa_overzicht'); if (!r.ok) throw new Error('geen recht');
     const rol = r.mensen.filter(m => m.rol), rest = r.mensen.filter(m => !m.rol && m.aan);
-    const rij = m => '<div class="tfr" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--lijn,#e4e7ec)"><span style="flex:1">' + esc(m.naam) + (m.ik ? ' <i>(jij)</i>' : '') + '</span>' +
-      '<span>' + (!m.login ? '⚪ nog geen login' : m.aan ? '🔐 aan' : '— nog niet') + '</span>' +
+    const rij = m => '<div class="tfr" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--lijn,#e4e7ec)"><span style="flex:1;min-width:0"><b style="font-weight:500">' + esc(m.naam) + '</b>' + (m.ik ? ' <i>(jij)</i>' : '') + '<br><small class="sub">' + (m.uitz ? '🟡 uitzondering' + (m.login ? '' : ' · nog geen login') : !m.login ? '⚪ nog geen login' : m.aan ? '🔐 aan' : '— nog niet') + '</small></span>' +
+      (m.rol && !m.ik && !m.aan ? '<button type="button" class="knop2" data-tfuitz="' + m.id + '" data-aan="' + (m.uitz ? '0' : '1') + '" data-n="' + esc(m.naam) + '" style="width:auto;padding:0 10px;flex:none;white-space:nowrap">' + (m.uitz ? 'Uitzondering weg' : 'Uitzondering') + '</button>' : '') +
       (m.aan && !m.ik ? '<button type="button" class="knop2" data-tfreset="' + m.id + '" data-n="' + esc(m.naam) + '" style="width:auto;padding:0 10px">↩︎ Terugzetten</button>' : '') + '</div>';
     const nAan = rol.filter(m => m.aan).length;
     $('tf').innerHTML = '<p class="sub" style="margin:0 0 6px">Met 2FA geeft iemand na het wachtwoord ook een code van 6 cijfers uit een authenticator-app in. Techniekers hoeven dit niet; voor wie voorraad, prijzen of rechten ziet is het sterk aangeraden.</p>' +
@@ -936,10 +936,19 @@ async function laadTf() {
       '<p class="sub" style="margin:6px 0">Is het verplicht, dan krijgt wie het nog niet heeft bij de volgende aanmelding het instelscherm (QR-code). Niemand wordt buitengesloten: met het wachtwoord geraak je altijd tot dat scherm.</p>' +
       '<p class="sub" style="margin:8px 0 2px"><b>Met een rol die 2FA nodig heeft</b> (' + nAan + ' van ' + rol.length + ' aan)</p>' + rol.map(rij).join('') +
       (rest.length ? '<p class="sub" style="margin:10px 0 2px"><b>Vrijwillig aangezet</b></p>' + rest.map(rij).join('') : '') +
-      '<p class="sub" style="margin:10px 0 0">Gsm kwijt? <b>↩︎ Terugzetten</b> wist de 2FA van die persoon en meldt hem op alle toestellen af. Bij de volgende aanmelding stelt hij het opnieuw in. Je eigen 2FA kan alleen een andere beheerder terugzetten.</p>';
+      '<p class="sub" style="margin:10px 0 0">Kan iemand echt geen authenticator-app gebruiken? Geef hem een <b>Uitzondering</b>: 2FA blijft dan verplicht voor de rest. Gsm kwijt? <b>↩︎ Terugzetten</b> wist de 2FA van die persoon en meldt hem op alle toestellen af. Bij de volgende aanmelding stelt hij het opnieuw in. Je eigen 2FA kan alleen een andere beheerder terugzetten.</p>';
   } catch (e) { $('tf').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 $('tfgroep').addEventListener('toggle', () => { if ($('tfgroep').open) laadTf(); });
+// 9/12: 2FA-uitzondering per persoon (bv. wie geen authenticator-app kan gebruiken). Blijft zichtbaar en kan altijd weg.
+$('tf').addEventListener('click', async e => {
+  const b = e.target.closest('[data-tfuitz]'); if (!b) return;
+  const aan = b.dataset.aan === '1';
+  if (aan && !confirm(b.dataset.n + ' een uitzondering geven?\n\nHij hoeft dan geen 2FA in te stellen, ook al is het verplicht. Alleen doen voor wie echt geen authenticator-app kan gebruiken.')) return;
+  try { const r = await WISE.rpc('swift_2fa_uitzondering', { p_id: b.dataset.tfuitz, p_aan: aan }); if (!r.ok) throw new Error(r.fout || 'niet gelukt'); toast(aan ? 'Uitzondering gezet voor ' + b.dataset.n + '.' : 'Uitzondering weg: ' + b.dataset.n + ' moet 2FA instellen bij de volgende aanmelding.'); }
+  catch (er) { toast('Lukte niet: ' + er.message); }
+  laadTf();
+});
 $('tf').addEventListener('change', async e => {
   if (e.target.id !== 'tf-v') return;
   const aan = e.target.checked;
@@ -1134,7 +1143,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261209f"></script>
+<script src="nav.js?v=20261209h"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
