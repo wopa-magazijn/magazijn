@@ -668,9 +668,9 @@ window.wiseMeldingen = async function (pId, naam) {
     const gemeld = lees(), nieuw = (m.nrs || []).filter(n => !gemeld.includes(n));
     if (!nieuw.length) return;
     try { localStorage.setItem('wise_gemeld', JSON.stringify(gemeld.concat(nieuw).slice(-80))); } catch (e) {}
-    const t = nieuw.length === 1 ? '📥 Nieuwe bestelling #' + nieuw[0] + ' – tik om klaar te zetten' : '📥 ' + nieuw.length + ' nieuwe bestellingen – tik om klaar te zetten';
+    const t = nieuw.length === 1 ? '📥 Te picken: order #' + nieuw[0] + ' – tik om te picken' : '📥 ' + nieuw.length + ' orders te picken – tik om te beginnen';
     piep(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); if (!/aanvragen\.html/.test(location.pathname)) balk(t);
-    try { if ('Notification' in window && Notification.permission === 'granted') { const n = new Notification('WISE – nieuwe bestelling', { body: t.replace('📥 ', ''), icon: 'icon-192.png', tag: 'wise-bestelling' }); n.onclick = () => { window.focus(); location.href = 'aanvragen.html'; }; } } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') { const n = new Notification('WISE – te picken', { body: t.replace('📥 ', ''), icon: 'icon-192.png', tag: 'wise-bestelling' }); n.onclick = () => { window.focus(); location.href = 'aanvragen.html'; }; } } catch (e) {}
   }
   window.wiseMeldingKijk = m => kijk(m); // Klaarzetten geeft zijn eigen verse stand door (geen extra opvraging)
   // 9/12: rood bolletje bij 🛍️ Inkoop = nieuwe bestelverzoeken die nog niemand behandeld heeft (inkoop en beheerders)
