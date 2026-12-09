@@ -70,7 +70,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px}
 .loc{font-size:14px;font-weight:700;color:var(--blauw,#2a347c);margin:4px 0}.loc small{font-weight:500;color:#5b6472}
 .loc .locw{display:inline-block;margin:0 0 0 6px;min-height:30px;padding:0 9px;border-style:solid;border-color:#c9cfe0;color:#2a347c}
 .fotolink{display:inline-block;margin:2px 0 6px;font-size:14px;font-weight:700;color:var(--blauw,#2a347c)}
-.locin{display:block;margin:6px 0;min-height:40px;border:1px dashed #b3261e;border-radius:10px;background:transparent;color:#b3261e;font:inherit;font-size:14px;font-weight:700;padding:0 12px;cursor:pointer}
+.locin{display:block;margin:6px 0;min-height:40px;border:1px dashed var(--line,#c4c9d2);border-radius:10px;background:transparent;color:var(--mute,#5b6472);font:inherit;font-size:14px;font-weight:600;padding:0 12px;cursor:pointer}
 
 /* 2/12: startscherm "Vandaag" – rustig: alleen wat jij nu moet doen */
 #groet{margin:4px 0 12px}
@@ -201,7 +201,7 @@ function render(d) {
     const v = r.voorraad == null ? 'voorraad ?' : 'voorraad ' + r.voorraad;
     const metZ = r.zekerheid != null, z = Math.max(0, Math.min(100, Number(r.zekerheid) || 0));
     return '<div class="card">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="Foto van ' + esc(r.code) + '" loading="lazy">' : '') + '<div class="top"><div><div class="name">' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + (r.groep ? ' · ' + esc(r.groep) : '') + '</div></div>' + (!toonV && r.vz && window.wiseVz ? wiseVz(r.vz, r.verwacht) : '') + (toonV ? '<span class="stock' + (Number(r.voorraad) < 0 ? ' neg' : '') + '">' + esc(v) + '</span>' : '') + '</div>' +
-      (magLoc && 'locatie' in r && r.exact_id ? (r.locatie ? '<div class="loc">🗄️ ' + esc(r.locatie) + '<span data-xloc="' + esc(r.exact_id) + '"></span> <button type="button" class="locin locw" data-i="' + i + '" aria-label="Locatie wijzigen">✎</button></div>' : '<button type="button" class="locin" data-i="' + i + '">🗄️ Geen locatie – ingeven</button>') : '') +
+      (magLoc && 'locatie' in r && r.exact_id ? (r.locatie ? '<div class="loc">🗄️ ' + esc(r.locatie) + '<span data-xloc="' + esc(r.exact_id) + '"></span> <button type="button" class="locin locw" data-i="' + i + '" aria-label="Locatie wijzigen">✎</button></div>' : '<button type="button" class="locin" data-i="' + i + '">🗄️ Locatie ingeven</button>') : '') +
       (metZ ? '<div class="meter" title="zekerheid ' + z + '%"><i style="width:' + z + '%"></i></div><div class="why">' + z + '% zeker · ' + esc(r.reden) + '</div>' : '<div class="why">' + esc(r.reden) + '</div>') +
       (magFoto && r.code ? '<a class="fotolink" href="fotos.html?q=' + encodeURIComponent(r.code) + '">⚙️ Artikel beheren: eenheden, inkoop, foto\'s, uit/aan</a>' : '') +
       '<button class="pick" data-i="' + i + '">' + (breed ? 'Kies' : 'Dit is het') + '</button></div>';
@@ -289,7 +289,7 @@ $('res').addEventListener('click', async e => {
   const r = (last.resultaten || [])[Number(b.dataset.i)]; if (!r || !window.wiseLocatie) return;
   const v = await window.wiseLocatie(r); if (!v) return;
   r.locatie = v.tekst;
-  const html = v.tekst ? '<div class="loc">🗄️ ' + esc(v.tekst) + (v.terug ? '' : ' <small>(in WISE, nog in Exact te zetten)</small>') + ' <button type="button" class="locin locw" data-i="' + b.dataset.i + '" aria-label="Locatie wijzigen">✎</button></div>' : '<button type="button" class="locin" data-i="' + b.dataset.i + '">🗄️ Geen locatie – ingeven</button>';
+  const html = v.tekst ? '<div class="loc">🗄️ ' + esc(v.tekst) + (v.terug ? '' : ' <small>(in WISE, nog in Exact te zetten)</small>') + ' <button type="button" class="locin locw" data-i="' + b.dataset.i + '" aria-label="Locatie wijzigen">✎</button></div>' : '<button type="button" class="locin" data-i="' + b.dataset.i + '">🗄️ Locatie ingeven</button>';
   (b.closest('.loc') || b).outerHTML = html;
   toast(v.terug ? 'Terug de locatie van Exact.' : 'Locatie bewaard. Ze staat nu op de lijst "Te boeken" om in Exact te zetten.');
 }, true);
