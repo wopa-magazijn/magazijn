@@ -121,7 +121,7 @@ form{grid-template-columns:56px 56px 56px minmax(0,1fr)!important}#q{grid-column
 .gkblok{border:2px solid light-dark(#f2b8b5,#7a2e2a);border-radius:16px;padding:10px 12px;background:light-dark(#fef3f2,#2e1a19)}.gkr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e3e6ea);font-size:14px}.gkr span{font-size:13.5px}
 .gkk{display:flex;gap:6px}.gkk button{width:48px;height:48px;border:0;border-radius:12px;font-size:20px;font-weight:800;cursor:pointer;background:#079455;color:#fff}.gkk button[data-gk=nee]{background:#b42318}
 </style>
-<script src="auth.js?v=20261209j"></script>
+<script src="auth.js?v=20261209k"></script>
 </head>
 <body>
 <main>
@@ -211,12 +211,49 @@ async function zoekAI(q) {
 async function zoek(q) {
   q = (q || '').trim(); if (q.length < 2) return;
   $('st').textContent = 'Zoeken…'; $('res').innerHTML = '';
-  let lijst = [];
-  try { const d = await WISE.rpc('swift_zoek', { p_q: q }); lijst = (d && d.resultaten) || []; } catch (e) { lijst = []; }
+  let lijst = [], locs = [];
+  // 9/12: lijkt het op een locatie (K0302, K03 = hele lade, A403…)? Dan ook tonen wat daar ligt.
+  const ikl = window.WISE && WISE.ik && WISE.ik(), magL = !!(ikl && (ikl.mag_uitgeven || ikl.is_beheerder || ikl.mag_voorraad_zien));
+  const isLoc = magL && /^[A-Za-z]{1,2}[\s-]?\d{1,6}$/.test(q);
+  await Promise.all([
+    WISE.rpc('swift_zoek', { p_q: q }).then(d => { lijst = (d && d.resultaten) || []; }).catch(() => {}),
+    isLoc ? WISE.rpc('swift_locatie_inhoud', { p_q: q }).then(d => { locs = (d && d.ok && d.artikels) || []; }).catch(() => {}) : null]);
+  if (!lijst.length && locs.length) { $('res').innerHTML = ''; $('alle').innerHTML = ''; $('st').textContent = ''; return locBlok(q, locs); }
   if (!lijst.length) return zoekAI(q);
   render({ q, zoek_id: null, alle: lijst.length > 1 ? lijst : [], resultaten: lijst.slice(0, 5).map(r => Object.assign({ reden: r.reden || 'gevonden in Exact' }, r)) });
   $('res').insertAdjacentHTML('beforeend', '<button class="none" id="aiknop" type="button">🧠 Niet gevonden? Slimmer zoeken met AI</button>');
+  if (locs.length) locBlok(q, locs);
 }
+function locBlok(q, locs) {
+  const per = {}; locs.forEach(a => (per[a.loc] = per[a.loc] || []).push(a));
+  const plekken = Object.keys(per);
+  $('res').insertAdjacentHTML('afterbegin', '<div class="card locblok"><div class="name">🗄️ Op locatie ' + esc(q.toUpperCase()) + (plekken.length > 1 ? ' (' + plekken.length + ' plaatsen)' : '') + '</div><div class="code">' + locs.length + ' artikel' + (locs.length === 1 ? '' : 's') + '. Tik op een artikel voor de details.</div>' +
+    plekken.map(p => (plekken.length > 1 ? '<div style="font-weight:800;margin:10px 0 2px">' + esc(p) + '</div>' : '') + per[p].map(a =>
+      '<div style="display:flex;align-items:center;gap:6px;border-top:1px solid var(--line,#e4e7ec)"><input type="checkbox" class="locvink" data-k="' + locs.indexOf(a) + '" aria-label="Kies ' + esc(a.code) + '" style="width:24px;height:24px;flex:none;margin:0"><button type="button" class="locrij" data-ex="' + esc(a.exact_id) + '" style="flex:1;display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:none;padding:8px 2px;font:inherit;color:inherit;cursor:pointer;min-height:0;margin:0"><span style="min-width:0"><b>' + esc(a.code) + '</b><br><small>' + esc(a.omschrijving) + (a.soort === 'extra' ? ' · <i>extra plaats' + (a.opmerking ? ': ' + esc(a.opmerking) : '') + '</i>' : a.soort === 'wise' ? ' · <i>' + esc(a.opmerking) + '</i>' : '') + '</small></span><span style="flex:none;font-weight:700">' + (a.voorraad == null ? '?' : esc(String(a.voorraad).replace('.', ','))) + '</span></button></div>').join('')).join('') +
+    '<div class="code" style="margin-top:6px">Het getal is de totale voorraad van het artikel (alle plaatsen samen).</div>' +
+    '<div class="locverpl" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px"><input id="locnaar" list="loclijst" placeholder="Verplaats aangevinkte naar… bv. A403" autocomplete="off" style="min-height:46px;border:1px solid var(--line,#d0d5dd);border-radius:12px;padding:0 10px;font:inherit;font-size:16px;text-transform:uppercase;min-width:0"><button type="button" id="locgo" style="min-height:46px;border-radius:12px;border:0;background:#2a347c;color:#fff;font:inherit;font-weight:700;padding:0 14px;cursor:pointer;width:auto;margin:0">📦 Verplaats</button></div>' +
+    '<datalist id="loclijst"></datalist><div class="code" style="margin-top:4px">Vink aan wat weg moet en kies de nieuwe plaats. Staat er al een extra plaats op die nieuwe locatie, dan valt die samen. Een nieuwe hoofdlocatie komt ook op 📋 Te boeken → Locaties in Exact zetten.</div></div>');
+  locLaatst = locs;
+  WISE.rpc('swift_locaties', {}).then(d => { const dl = document.getElementById('loclijst'); if (dl && d && d.ok) dl.innerHTML = (d.locaties || []).map(l => '<option value="' + esc(l.code) + '">').join(''); }).catch(() => {});
+}
+let locLaatst = [];
+$('res').addEventListener('click', async e => {
+  if (e.target.id !== 'locgo') return; e.stopPropagation();
+  const naar = ($('locnaar').value || '').trim().toUpperCase(), gekozen = [...document.querySelectorAll('.locvink:checked')].map(c => locLaatst[+c.dataset.k]).filter(Boolean);
+  if (!gekozen.length) { toast('Vink eerst aan wat je wil verplaatsen.'); return; }
+  if (!naar) { toast('Geef de nieuwe locatie.'); $('locnaar').focus(); return; }
+  if (!confirm(gekozen.length + ' artikel' + (gekozen.length === 1 ? '' : 's') + ' verplaatsen naar ' + naar + '?\n\n' + gekozen.slice(0, 8).map(a => a.code + ' (nu ' + a.loc + ')').join('\n') + (gekozen.length > 8 ? '\n…' : ''))) return;
+  e.target.disabled = true;
+  try {
+    const r = await WISE.rpc('swift_locatie_verplaats', { p_items: gekozen.map(a => ({ exact_id: a.exact_id, van: a.loc, soort: a.soort, code: a.code, opmerking: a.soort === 'extra' ? a.opmerking : null })), p_naar: naar });
+    if (!r.ok) throw new Error(r.reden || 'niet gelukt');
+    const f = (r.fouten || []).map(x => x.replace('kardex_slot', 'de Kardex is vergrendeld (enkel beheerders)').replace('geen_recht', 'geen recht'));
+    toast(r.aantal + ' verplaatst naar ' + naar + '.' + (f.length ? ' Niet gelukt: ' + f.join('; ') : ''));
+    gekozen.forEach(a => window.wiseXlocVergeet && window.wiseXlocVergeet(a.exact_id));
+    zoek(($('q').value || '').trim() || last && last.q);
+  } catch (er) { e.target.disabled = false; toast('Verplaatsen lukte niet: ' + er.message); }
+}, true);
+$('res').addEventListener('click', e => { const b = e.target.closest('.locrij'); if (!b) return; e.stopPropagation(); toonAkaart(b.dataset.ex); }, true);
 $('res').addEventListener('click', e => { if (e.target.id === 'aiknop') { e.stopPropagation(); zoekAI(last && last.q); } if (e.target.id === 'nieuwknop') { e.stopPropagation(); window.wiseNieuwArtikel(); } }, true);
 $('f').addEventListener('submit', e => { e.preventDefault(); lastFoto = null; $('gel').textContent = ''; zoek($('q').value); });
 // 6/12: zoeken terwijl je typt (na een korte pauze), zoals in Bestellen
@@ -445,6 +482,6 @@ $('foto').addEventListener('change', async () => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
 })();
 </script>
-<script src="nav.js?v=20261209j"></script>
+<script src="nav.js?v=20261209k"></script>
 </body>
 </html>
