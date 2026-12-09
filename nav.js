@@ -670,16 +670,24 @@ window.wiseMeldingen = async function (pId, naam) {
   window.wiseMeldingKijk = m => kijk(m); // Klaarzetten geeft zijn eigen verse stand door (geen extra opvraging)
   // 9/12: rood bolletje bij 🛍️ Inkoop = nieuwe bestelverzoeken die nog niemand behandeld heeft (inkoop en beheerders)
   let itimer = null;
+  // 9/12: nummertjes ook bij 📋 Te boeken en 📦 Ontvangen (uit dezelfde 'Vandaag'-lijst als het startscherm).
+  // Bewust NIET bij Werklijst en Exact verbeteren: dat zijn grote lijsten zonder haast, een vast getal daar geeft alleen stress.
+  const zetBdg = (f, n) => { const a = document.querySelector('#swnav a[data-f="' + f + '"]'); if (!a) return;
+    let bd = a.querySelector('.bdg'); if (n > 0) { if (!bd) { bd = document.createElement('i'); bd.className = 'bdg'; a.appendChild(bd); } bd.textContent = n > 99 ? '99+' : n; } else if (bd) bd.remove(); };
   async function inkoopKijk() {
     if (document.visibilityState !== 'visible') return;
-    let n = 0; try { n = Number(await window.WISE.rpc('swift_inkoop_teller')) || 0; } catch (e) { return; }
-    const a = document.querySelector('#swnav a[data-f="inkoop.html"]');
-    if (a) { let bd = a.querySelector('.bdg'); if (n > 0) { if (!bd) { bd = document.createElement('i'); bd.className = 'bdg'; a.appendChild(bd); } bd.textContent = n; } else if (bd) bd.remove(); }
+    const ik = window.WISE.ik && window.WISE.ik();
+    const [n, v] = await Promise.all([
+      ik && (ik.mag_inkoop || ik.is_beheerder) ? window.WISE.rpc('swift_inkoop_teller').then(Number).catch(() => null) : null,
+      window.WISE.rpc('swift_vandaag', {}).catch(() => null)]);
+    if (n != null) zetBdg('inkoop.html', n || 0);
+    if (v && v.ok) { const t = {}; (v.kaarten || []).forEach(c => { const f = String(c.link || '').split('#')[0]; if (['teboeken.html', 'ontvangen.html'].includes(f) && c.aantal != null) t[f] = (t[f] || 0) + Number(c.aantal || 0); });
+      ['teboeken.html', 'ontvangen.html'].forEach(f => zetBdg(f, t[f] || 0)); }
     meerBadge();
   }
   window.wiseInkoopKijk = () => inkoopKijk();
   function start(ik) { menu(ik); clearInterval(timer); timer = null; if (ik && ik.mag_uitgeven) { kijk(); timer = setInterval(kijk, 45000); }
-    clearInterval(itimer); itimer = null; if (ik && (ik.mag_inkoop || ik.is_beheerder)) { inkoopKijk(); itimer = setInterval(inkoopKijk, 60000); } }
+    clearInterval(itimer); itimer = null; if (ik && (ik.mag_inkoop || ik.is_beheerder || ik.mag_afboeken || ik.mag_ontvangen)) { inkoopKijk(); itimer = setInterval(inkoopKijk, 60000); } }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && itimer) inkoopKijk(); });
   document.addEventListener('swift-ik', e => start(e.detail));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && timer) kijk(); });
