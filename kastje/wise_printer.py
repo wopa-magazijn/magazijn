@@ -180,7 +180,7 @@ def bon_bestelling(o, w, logo):
     uit = b''
     for lab in labels:
         b = init() + (logo if logo else b'')
-        b += MIDDEN + VET + tekst('BESTELBON') + b'\n' + GROOT + tekst('#' + str(a.get('nr') or (o.get('inhoud') or {}).get('nr') or '?')) + b'\n' + KLEIN + NIETVET
+        b += MIDDEN + VET + tekst('PICKBON') + b'\n' + GROOT + tekst('#' + str(a.get('nr') or (o.get('inhoud') or {}).get('nr') or '?')) + b'\n' + KLEIN + NIETVET
         if lab:
             b += tekst('[ ' + lab + ' ]') + b'\n'
         b += LINKS

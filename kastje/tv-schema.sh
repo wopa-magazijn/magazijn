@@ -18,4 +18,11 @@ if cec-ctl -d /dev/cec0 --playback >/dev/null 2>&1 && cec-ctl -d /dev/cec0 --to 
 else
   echo "LET OP: de tv antwoordt niet via HDMI-CEC. Zet in het menu van de tv HDMI-CEC aan (bij Samsung 'Anynet+', LG 'SimpLink', Philips 'EasyLink', Sony 'Bravia Sync')."
 fi
+# 9/12: meteen ook de nieuwste printercode ophalen (pickbon), als de bonprinter op dit kastje draait
+if [ -f /opt/wise/wise_printer.py ]; then
+  if curl -fsSL https://wopa-magazijn.github.io/magazijn/kastje/wise_printer.py -o /opt/wise/wise_printer.py.nieuw && python3 -m py_compile /opt/wise/wise_printer.py.nieuw; then
+    mv /opt/wise/wise_printer.py.nieuw /opt/wise/wise_printer.py; chmod 755 /opt/wise/wise_printer.py
+    systemctl restart wise-printer 2>/dev/null && echo "OK: bonprinter bijgewerkt (pickbon)."
+  else rm -f /opt/wise/wise_printer.py.nieuw; echo "LET OP: printercode niet bijgewerkt (geen internet?). De oude blijft werken."; fi
+fi
 echo "Klaar: werkdagen 05:45 aan, elke dag 18:00 uit."

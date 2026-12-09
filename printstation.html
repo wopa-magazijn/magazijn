@@ -131,7 +131,7 @@ function bonHtml(o, test) {
   const regels = a.regels || [];
   const tijd = t => t ? new Date(t).toLocaleString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
   const wanneer = tijd(a.gemaakt), vroegst = a.vroegst_klaar ? tijd(a.vroegst_klaar) : '';
-  const een = lab => '<div class="b"><div class="h"><b>WISE · WOPA</b><span>' + (test ? 'TESTBON' : 'bestelbon') + '</span></div>' +
+  const een = lab => '<div class="b"><div class="h"><b>WISE · WOPA</b><span>' + (test ? 'TESTBON' : 'pickbon') + '</span></div>' +
     '<div class="nr">#' + esc(nr) + '</div>' + (lab ? '<div class="kop2">' + lab + '</div>' : '') +
     (a.nalevering_van ? '<div class="kop2">NALEVERING VAN #' + esc(a.nalevering_van) + '</div>' : '') +
     '<div class="w">' + esc(a.technieker || (o.inhoud && o.inhoud.technieker) || '') + '</div>' +
@@ -165,7 +165,7 @@ function bonTekst(o, test) {
   const regels = a.regels || [];
   const tijd = t => t ? new Date(t).toLocaleString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
   const tl = [a.gemaakt ? 'Besteld: ' + tijd(a.gemaakt) : null, a.vroegst_klaar ? 'Ten vroegste klaar: ' + tijd(a.vroegst_klaar) : null].filter(Boolean);
-  const een = lab => ['WISE - WOPA' + (test ? '   TESTBON' : ''), lijn('='), 'BESTELLING #' + (a.nr || '?') + (lab ? '   [' + lab + ']' : ''), a.nalevering_van ? 'NALEVERING VAN #' + a.nalevering_van : null, String(a.technieker || ''), ...knip(a.project, w), ...tl, ...(a.opmerking ? ['', ...knip('Opm: ' + a.opmerking, w)] : []), lijn('-'),
+  const een = lab => ['WISE - WOPA' + (test ? '   TESTBON' : ''), lijn('='), 'PICKBON #' + (a.nr || '?') + (lab ? '   [' + lab + ']' : ''), a.nalevering_van ? 'NALEVERING VAN #' + a.nalevering_van : null, String(a.technieker || ''), ...knip(a.project, w), ...tl, ...(a.opmerking ? ['', ...knip('Opm: ' + a.opmerking, w)] : []), lijn('-'),
     ...regels.flatMap(r => { const q = getal(r.aantal).padStart(4) + ' x '; return [q + (r.vrij ? 'NIET IN EXACT' : r.code), ...knip(r.omschrijving, w - 7).map(t => '       ' + t), ...((r.locatie || r.bus) ? ['       > ' + [r.locatie, r.bus ? 'VOOR DE BUS' : ''].filter(Boolean).join(' - ')] : []), '']; }),
     lijn('-'), regels.length + ' regel(s) - ' + new Date().toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), '', '', ''].filter(x => x !== null).join('\n');
   // bonprinters kennen meestal geen speciale tekens: · – é ... omzetten naar gewone letters
