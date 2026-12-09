@@ -58,6 +58,7 @@ details.a>summary::-webkit-details-marker{display:none}
 .vrijw{margin-top:4px;padding:6px 8px;border-radius:8px;background:var(--roodbg);color:var(--roodink);font-size:13px;font-weight:600}
 .r .kn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}
 .r .kn button{min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;cursor:pointer;font-size:13px;padding:0 2px}
+.r .kn button[data-s=backorder]{font-size:11.5px;letter-spacing:-.2px;white-space:nowrap}
 .r .kn button.aan{color:#fff;border-color:transparent}
 .r .kn button.aan[data-s=klaar]{background:var(--ok)}.r .kn button.aan[data-s=deels],.r .kn button.aan[data-s=backorder],.r .kn button.aan[data-s=alternatief]{background:#b7791f}.r .kn button.aan[data-s=geweigerd]{background:#b3261e}
 .r.klaar .aa{color:var(--ok)}
@@ -124,8 +125,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261210d"></script>
-<script src="bon.js?v=20261210d"></script>
+<script src="auth.js?v=20261210e"></script>
+<script src="bon.js?v=20261210e"></script>
 </head>
 <body>
 <main>
@@ -209,7 +210,7 @@ async function kiesVak(a) {
 // uitgifte-eenheid van een regel (ingesteld, of afgeleid uit de omschrijving) – zie wiseEh in nav.js
 const ehVan = r => r.vrij || !window.wiseEh ? null : (r.eenheid || window.wiseEh.afleiden(r.omschrijving));
 function ehTekst(r, n) { return window.wiseEh.tekst(ehVan(r), n != null ? n : r.aantal); }
-const KNOPPEN = [['klaar', '✓ Klaar'], ['deels', 'Deels'], ['backorder', 'Besteld'], ['alternatief', 'Ander'], ['geweigerd', 'Niet']];
+const KNOPPEN = [['klaar', '✓ Klaar'], ['deels', 'Deels'], ['backorder', 'Backorder'], ['alternatief', 'Ander'], ['geweigerd', 'Niet']];
 const RUITLEG = { deels: 'deels mee', backorder: 'besteld', alternatief: 'ander artikel', geweigerd: 'niet mee' };
 // Vaste redenen: tikken in plaats van telkens typen. n = de rest later naleveren (nalevering)?
 const REDENEN = {
@@ -738,6 +739,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261210d"></script>
+<script src="nav.js?v=20261210e"></script>
 </body>
 </html>
