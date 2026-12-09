@@ -30,7 +30,7 @@ TVCODE="${TVLINK##*#c=}"; [ ${#TVCODE} -ge 24 ] || { echo "Dat lijkt geen geldig
 read -r -p "Printstation-link (WISE → Beheer → ⚙️ Instellingen → 🖨️ Printstation koppelen; leeg = nog geen printer): " PSLINK
 PSLEUTEL="${PSLINK##*#k=}"
 [ -z "$PSLEUTEL" ] || [ ${#PSLEUTEL} -ge 20 ] || { echo "Dat lijkt geen geldige printstation-link."; exit 1; }
-read -r -p "Tv op werkdagen om 06:00 aan en om 19:00 uit via HDMI-CEC? (ja/nee) [ja]: " CEC; CEC="${CEC:-ja}"
+read -r -p "Tv op werkdagen om 05:45 aan en elke dag om 18:00 uit via HDMI-CEC? (ja/nee) [ja]: " CEC; CEC="${CEC:-ja}"
 
 echo; echo "→ Systeem bijwerken en pakketten installeren (kan 10 minuten duren)…"
 apt-get update -qq
@@ -150,11 +150,11 @@ EOF
 chown -R "$GEBRUIKER:$GEBRUIKER" "$THUIS/.config" "$THUIS/.local"
 
 if [ "$CEC" = "ja" ]; then
-  echo "→ Tv aan/uit via HDMI-CEC (werkdagen 06:00 aan, 19:00 uit)…"
+  echo "→ Tv aan/uit via HDMI-CEC (werkdagen 05:45 aan, elke dag 18:00 uit)…"
   cat > /etc/cron.d/wise-tv <<'EOF'
 # WISE: tv aan/uit via HDMI-CEC (werkdagen)
-0 6 * * 1-5 root echo 'on 0' | cec-client -s -d 1 >/dev/null 2>&1
-0 19 * * 1-5 root echo 'standby 0' | cec-client -s -d 1 >/dev/null 2>&1
+45 5 * * 1-5 root echo 'on 0' | cec-client -s -d 1 >/dev/null 2>&1
+0 18 * * * root echo 'standby 0' | cec-client -s -d 1 >/dev/null 2>&1
 EOF
 fi
 

@@ -219,7 +219,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261209q';
+  const VERSIE = '20261209r';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
@@ -513,7 +513,8 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
       radio(d.radio);
       ster(d.ster); bakUit(d.bak, d.bakleeg);
       sysUptime = d.uptime; sysStatus(d.systeem, true);
-      teken(d.items || [], d.vandaag);
+      // 9/12: bestellingen die pas vrijkomen als het magazijn opengaat (Beheer → Magazijn open vanaf), tonen we pas vanaf dat uur – ook geen belletje ervoor
+      teken((d.items || []).filter(it => !it.wacht_tot), d.vandaag);
     } catch (e) {
       fouten++; sysStatus(null, false); $('verb').className = 'verbinding fout'; $('verb').textContent = '📡 Geen verbinding (' + fouten + 'x) – laatste stand blijft staan';
       if (fouten > 60) location.reload();
