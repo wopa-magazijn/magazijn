@@ -46,11 +46,11 @@ button,input{font:inherit;font-size:16px}
 .leeg{color:var(--mute);font-size:15px}
 .recht{background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600}
 </style>
-<script src="auth.js?v=20261209c"></script>
+<script src="auth.js?v=20261209d"></script>
 </head>
 <body>
 <main>
-<div class="kop"><b>WISE</b><span>BY WOPA · EXACT VERBETEREN</span></div>
+<div class="kop"><b id="kopnaam">🛠️ Exact verbeteren</b></div>
 <p class="sub">Alles wat WISE beter weet dan Exact, als takenlijst. <b>WISE past zelf niets aan in Exact</b>: jij past het aan in Exact en tikt ✓ Gedaan. Na de volgende Exact-stand controleert WISE het; klopt het, dan verdwijnt de regel vanzelf. Klopt het nog niet, dan komt hij terug.</p>
 <div id="recht" class="recht" style="display:none">Deze lijst is voor wie in Exact mag werken (recht "Afboeken in Exact" of beheerder).</div>
 <div id="werk" style="display:none">
@@ -172,6 +172,6 @@ WISE.klaar().then(ik => { if (!(ik.mag_afboeken || ik.is_beheerder)) { $('recht'
     $('ehfout').textContent = '⚠️ ' + n + ' artikel' + (n > 1 ? 's' : '') + ' met een vermoedelijke eenheidsfout in de voorraad' + (w ? ' (± € ' + Math.round(w).toLocaleString('nl-BE') + ')' : '') + ' → nakijken'; $('ehfout').style.display = 'block'; }).catch(() => {});
 }).catch(e => toast(e.message));
 </script>
-<script src="nav.js?v=20261209c"></script>
+<script src="nav.js?v=20261209d"></script>
 </body>
 </html>

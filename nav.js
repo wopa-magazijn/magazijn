@@ -1843,7 +1843,7 @@ window.wiseAankoop = (function () {
     if (pag !== 'index.html' && pag !== '') return;
     if (mopBezig) return; mopBezig = true;
     if (lees('wise_mop', 'aan') !== 'aan' || !window.WISE || !WISE.rpc) return;
-    const anker = document.getElementById('kaarten'); if (!anker || document.getElementById('swmop')) return;
+    const anker = document.getElementById('zoekblok') || document.getElementById('kaarten'); /* 9/12: mop onder het zoeken */ if (!anker || document.getElementById('swmop')) return;
     const uid = (WISE.ik && WISE.ik() && (WISE.ik().id || WISE.ik().naam)) || 'x';
     let soorten = null; try { soorten = JSON.parse(lees('wise_mopsoorten_' + uid, 'null')); } catch (e) {}
     if (!Array.isArray(soorten)) { kiesSoorten(anker, uid); return; }

@@ -95,12 +95,12 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261209c"></script>
-<script src="bon.js?v=20261209c"></script>
+<script src="auth.js?v=20261209d"></script>
+<script src="bon.js?v=20261209d"></script>
 </head>
 <body>
 <main>
-<div class="kop"><b>WISE</b><span>BY WOPA · INKOOPBON</span></div>
+<div class="kop"><b id="kopnaam">🛍️ Inkoop</b></div>
 <p class="sub">Typ, spreek 🎤 of scan ▥ wat er besteld moet worden. Dubbels worden samengeteld. <b>Er wordt niets in Exact geschreven.</b></p>
 <div class="tabs" id="wissel" style="display:none;margin:0 0 12px"><a href="inkoop.html" id="w-bon" class="aan" style="text-decoration:none;display:inline-flex;align-items:center;min-height:44px;border-radius:99px;padding:0 16px;font-weight:800;border:1px solid var(--line)">🛍️ Inkoopbon</a><a href="inkoop.html?lijstje=1" id="w-lijst" style="text-decoration:none;display:inline-flex;align-items:center;min-height:44px;border-radius:99px;padding:0 16px;font-weight:800;border:1px solid var(--line)">📝 Bestellijstje</a></div>
 <div id="recht" style="display:none;background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600">Je hebt geen recht "Inkoopbon". Vraag het aan een beheerder (Beheer → Rechten).</div>
@@ -108,12 +108,12 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 <section id="verzoeken" style="display:none"><h2>📥 Inkoopvragen <small id="vtel"></small></h2><div id="vlijst"><p class="leeg">Laden…</p></div>
 <details class="af"><summary>Afgehandeld (laatste 3 weken)</summary><div id="vrecent"></div></details></section>
 <div id="werk">
+<h2><span id="bonnaam">Bon</span> <small id="tel"></small><span class="tabs" id="bontabs"><button type="button" id="t-art" class="aan">Per artikel</button><button type="button" id="t-lev">Per leverancier</button></span></h2>
 <div class="rij"><textarea id="in" placeholder="bv. 3 omvormer 10k"></textarea><button type="button" class="btn" id="mic" aria-label="Inspreken">🎤</button><button type="button" class="btn" id="scan" aria-label="Barcode scannen">▥</button></div>
 <div id="sug" aria-live="polite"></div>
 <div class="knoppen"><button type="button" class="btn blauw" id="zet">➕ Zet op de bon</button><button type="button" class="btn licht" id="nieuw">Nieuwe bon</button><button type="button" class="btn licht" id="bbon">📄 Bestelbon inlezen</button><input type="file" id="bbonf" accept=".pdf,image/*,.xlsx,.xls,.xlsm,.csv,.docx,.txt" hidden></div>
 <div class="status" id="st"></div>
 
-<h2><span id="bonnaam">Bon</span> <small id="tel"></small><span class="tabs" id="bontabs"><button type="button" id="t-art" class="aan">Per artikel</button><button type="button" id="t-lev">Per leverancier</button></span></h2>
 <input type="text" id="titel" placeholder="Titel (mag leeg), bv. Bestelling week 49" maxlength="120">
 <div id="vzk"><input type="text" id="nodig" placeholder="Nodig voor: project, werf of &quot;stock&quot; (mag leeg)" maxlength="120"><label class="drgl"><input type="checkbox" id="dringend"> ⚡ Dringend</label><input type="text" id="vopm" placeholder="Opmerking voor de inkoop (mag leeg)" maxlength="500"></div>
 <div id="bon" style="margin-top:10px"></div>
@@ -640,7 +640,7 @@ function zetModusVerzoek() {
   modus = 'verzoek'; zicht = 'art';
   try { const d = JSON.parse(localStorage.getItem('wise_verzoek') || 'null'); bon = d && Array.isArray(d.regels) ? d : { titel: '', regels: [] }; } catch (e) { bon = { titel: '', regels: [] }; }
   document.title = 'Bestellijstje – WISE by WOPA';
-  document.querySelector('.kop span').textContent = 'BY WOPA · BESTELLIJSTJE VOOR DE INKOOP';
+  document.getElementById('kopnaam').textContent = '📝 Bestellijstje voor de inkoop';
   document.querySelector('.sub').innerHTML = 'Typ, spreek 🎤 of scan ▥ wat er besteld moet worden – zoals vroeger op een geel briefje. Het lijstje gaat naar de inkoop; hieronder zie je wanneer het <b>besteld</b> en <b>binnen</b> is.';
   ['titel', 'bontabs', 'druk', 'lkop', 'lijst', 'bbon'].forEach(id => $(id).style.display = 'none');
   $('vzk').style.display = 'grid'; $('bonnaam').textContent = 'Jouw bestellijstje'; $('bewaar').textContent = '📨 Naar de inkoop sturen'; $('nieuw').textContent = 'Lijstje leegmaken'; $('zet').textContent = '➕ Zet op het lijstje';
@@ -667,6 +667,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261209c"></script>
+<script src="nav.js?v=20261209d"></script>
 </body>
 </html>
