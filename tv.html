@@ -98,7 +98,7 @@ html[data-tvthema=licht] .kol{background:rgba(255,255,255,.55)}
 #intro.weg{opacity:0;pointer-events:none}@keyframes iin{from{opacity:0}}#intro .w,#intro .b,#intro .s,#intro .d{animation:iop 1.4s ease-out both}#intro .w{animation-delay:1s}#intro .b{animation-delay:1.6s}#intro .s{animation-delay:2.4s}#intro .d{animation-delay:3.2s}@keyframes iop{from{opacity:0;transform:translateY(1.2vw)}}
 #intro .uil{width:16vw;height:16vw;border-radius:22%;animation:iop 1.4s ease-out both,ilicht 3.2s ease-in-out 1.4s infinite;box-shadow:0 0 0 rgba(147,192,63,0)}
 @keyframes ilicht{0%,100%{opacity:.4;box-shadow:0 0 0 0 rgba(147,192,63,0)}50%{opacity:1;box-shadow:0 0 6vw 1.5vw rgba(147,192,63,.45)}}
-#intro .w{font-weight:900;font-size:7vw;letter-spacing:.3vw;margin-top:3vw;line-height:1}
+#intro .v{color:#c9d0ff;font-style:italic;font-weight:600;font-size:2.2vw;letter-spacing:.05vw;margin-top:2.6vw;animation:iop 1.4s ease-out .7s both}#intro .w{font-weight:900;font-size:7vw;letter-spacing:.3vw;margin-top:3vw;line-height:1}
 #intro .b{color:#93c03f;font-weight:800;letter-spacing:.6vw;font-size:1.6vw;margin-top:.8vw}
 #intro .s{color:#c9d0ff;font-weight:600;font-size:1.9vw;margin-top:2.4vw}
 #intro .d{display:flex;gap:1.6vw;margin-top:2.6vw}#intro .d i{width:.8vw;height:.8vw;border-radius:50%;background:#5060aa;animation:idot 1.6s ease-in-out infinite}
@@ -141,7 +141,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
 </style>
 </head>
 <body>
-<div id="intro" aria-hidden="true"><img class="uil" src="icon-512.png" alt=""><div class="w">WISE</div><div class="b">BY WOPA</div><div class="s">Minder zoeken. Meer installeren.</div><div class="d"><i></i><i></i><i></i></div></div>
+<div id="intro" aria-hidden="true"><img class="uil" src="icon-512.png" alt=""><div class="v">“make that the cat”</div><div class="w" style="margin-top:1vw">WISE</div><div class="b">BY WOPA</div><div class="s">Minder zoeken. Meer installeren.</div><div class="d"><i></i><i></i><i></i></div></div>
 <header class="kop">
   <img src="icon-192.png" alt="WISE" style="border-radius:22%">
   <div><div class="t">WISE <span>· magazijn live</span></div><div class="sysst" id="sysst" hidden></div></div>
@@ -219,7 +219,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261209e';
+  const VERSIE = '20261209f';
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
