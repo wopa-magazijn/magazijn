@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261209w"></script>
+<script src="auth.js?v=20261209x"></script>
 </head>
 <body>
 <main>
@@ -328,7 +328,7 @@ async function laadInst() {
           '<p class="sub" style="margin:2px 0 8px">Daarbuiten wachten bestellingen (en de bonprinter) tot de volgende werkdag bij "Vanaf". Kies het uur waarop er ten vroegste iemand in het magazijn is. Wachtdienst komt altijd meteen binnen.</p>'; })() +
       '<div class="kop2">⏰ Ten vroegste klaar (wat de technieker te zien krijgt)</div>' +
       '<label class="keuze"><span>Start van de dag</span><select id="i-vroeg">' + ['07:00', '07:30', '08:00', '08:30', '09:00', '09:30', '10:00'].map(u => '<option' + ((i.vroegst_klaar || '08:00') === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></label>' +
-      '<label class="keuze"><span>Klaarzettijd overdag</span><select id="i-door">' + [15, 30, 45, 60, 75, 90, 120, 150, 180].map(m => '<option value="' + m + '"' + ((i.doorloop_min || 60) === m ? ' selected' : '') + '>' + (m < 60 ? m + ' minuten' : m % 60 ? Math.floor(m / 60) + ' u ' + (m % 60) : (m / 60) + ' uur') + '</option>').join('') + '</select></label>' +
+      '<label class="keuze"><span>Klaarzettijd overdag</span><select id="i-door">' + [15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180].map(m => '<option value="' + m + '"' + ((i.doorloop_min || 60) === m ? ' selected' : '') + '>' + (m < 60 ? m + ' minuten' : m % 60 ? Math.floor(m / 60) + ' u ' + (m % 60) : (m / 60) + ' uur') + '</option>').join('') + '</select></label>' +
       '<label class="keuze"><span>Middagpauze</span><select id="i-pauze">' + ['geen', '11:30-12:00', '11:30-12:30', '12:00-12:30', '12:00-13:00', '12:30-13:00', '12:30-13:30', '13:00-14:00'].map(u => '<option value="' + u + '"' + ((i.middagpauze || '12:00-13:00') === u ? ' selected' : '') + '>' + (u === 'geen' ? 'geen pauze' : u.replace('-', ' tot ')) + '</option>').join('') + '</select></label>' +
       '<label class="keuze"><span>Laatste uitgifte</span><select id="i-laatst">' + ['12:00', '13:00', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00'].map(u => '<option' + ((i.laatste_uitgifte || '15:00') === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></label>' +
       '<p class="sub" style="margin:6px 0 0">Bestellen kan altijd. Bestellingen en bonnetjes komen binnen op werkdagen ' + esc(i.magazijn_venster) + '. Wat vóór ' + esc(i.vroegst_klaar || '08:00') + ' binnenkomt, is ten vroegste klaar om ' + esc(i.vroegst_klaar || '08:00') + '. Overdag: binnenkomst + de klaarzettijd, zonder de middagpauze mee te tellen. Lukt dat niet meer vóór de laatste uitgifte, dan is het de volgende werkdag bij de start. Zet het magazijn het vroeger klaar, dan krijgt de technieker de melding "vroeger klaar dan voorzien". Het uur staat ook op de bestelbon.</p>' +
@@ -1199,7 +1199,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261209w"></script>
+<script src="nav.js?v=20261209x"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {

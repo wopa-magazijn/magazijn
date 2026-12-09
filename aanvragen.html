@@ -123,8 +123,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261209w"></script>
-<script src="bon.js?v=20261209w"></script>
+<script src="auth.js?v=20261209x"></script>
+<script src="bon.js?v=20261209x"></script>
 </head>
 <body>
 <main>
@@ -138,7 +138,7 @@ details.a>summary::-webkit-details-marker{display:none}
   <button type="button" id="scanqr" title="Scan de ophaal-QR op de gsm van de technieker of op de bon">📷 Scan ophaal-QR</button>
   <span class="st" id="st"></span>
 </div>
-<div id="vpknop" class="vpknop"></div><div class="optel"><button type="button" id="mijnuren">🔔 Mijn meldingsuren</button></div>
+<div id="tempo" class="vpknop" style="display:none"></div><div id="vpknop" class="vpknop"></div><div class="optel"><button type="button" id="mijnuren">🔔 Mijn meldingsuren</button></div>
 <details id="vakbeheer" class="vakb"><summary>📮 Ophaalvakken en 📏 eenheden instellen</summary><div id="vakin"><p class="leeg">Laden…</p></div></details>
 <div id="vpick"></div>
 <div id="lijst"><p class="leeg">Laden…</p></div>
@@ -641,7 +641,16 @@ $('lijst').addEventListener('submit', async e => {
   catch (err) { res.innerHTML = '<p class="leeg">Zoeken lukte niet.</p>'; }
 });
 // 9/12: bestellingen meteen bovenaan – afdrukken, ophaalvakken, verzamelpick, meldingsuren en 'toon afgewerkt' in ⚙️
-const opb = () => window.wiseOpberg && window.wiseOpberg('.balk', ['#bonkeuze', '#alles', '#vpknop', '.optel', '#vakbeheer'], '⚙️ Afdrukken, ophaalvakken en meer');
+const opb = () => window.wiseOpberg && window.wiseOpberg('.balk', ['#tempo', '#bonkeuze', '#alles', '#vpknop', '.optel', '#vakbeheer'], '⚙️ Tempo, afdrukken, ophaalvakken en meer');
+// 9/12: ⏱️ tempo – vaste uitgevers zeggen zelf hoe lang klaarzetten nu duurt (per kwartier); de technieker ziet daarmee "ten vroegste klaar om …"
+(async () => { try { await WISE.klaar(); const t = await WISE.rpc('swift_klaarzettijd'); if (!t || !t.ok || !t.mag) return;
+  const el = $('tempo'), tk = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' u' + (m % 60 ? ' ' + (m % 60) : '');
+  const opt = Array.from({ length: 12 }, (_, i) => (i + 1) * 15).map(m => '<option value="' + m + '"' + (m === t.min ? ' selected' : '') + '>' + tk(m) + '</option>').join('');
+  el.style.display = ''; el.innerHTML = '⏱️ <b>Hoe druk is het?</b> Klaarzetten duurt nu ± <select id="tempos" style="min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;font-weight:700;background:var(--bg);color:var(--ink)">' + opt + '</select><br><small style="opacity:.75">De technieker ziet daarmee "ten vroegste klaar om …".' + (t.door ? ' Laatst gezet door ' + esc(t.door) + (t.gewijzigd ? ' (' + esc(t.gewijzigd) + ')' : '') + '.' : '') + '</small>';
+  el.addEventListener('change', async e => { if (e.target.id !== 'tempos') return; const m = Number(e.target.value);
+    try { const r = await WISE.rpc('swift_klaarzettijd_zet', { p_min: m }); if (!r.ok) throw new Error(r.reden); toast('⏱️ Klaarzetten duurt nu ± ' + tk(m) + '. Nieuwe bestellingen krijgen dat uur.'); }
+    catch (er) { toast('Lukte niet: ' + er.message); e.target.value = t.min; } });
+} catch (e) {} })();
 if (window.wiseOpberg) opb(); else addEventListener('load', opb);
 document.addEventListener('click', async e => {
   if (e.target.id === 'mijnuren' && ik) window.wiseMeldingen(ik.id, ik.naam);
@@ -711,6 +720,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261209w"></script>
+<script src="nav.js?v=20261209x"></script>
 </body>
 </html>
