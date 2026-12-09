@@ -219,10 +219,16 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
   try { zetMarge(h.has('marge') ? h.get('marge') : localStorage.getItem('wise_tv_marge')); zetThema(h.get('thema') || localStorage.getItem('wise_tv_thema')); } catch (e) {}
   laadMarge(); setInterval(laadMarge, 60000);
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
-  const VERSIE = '20261209r';
+  // 9/12: eigen tv-versie (verandert alleen als tv.html zelf echt verandert, niet bij elke WISE-update) en niet herladen
+  //       terwijl de radio speelt: wachten tot hij stil is, uiterlijk na 60 minuten (dan valt de radio 1 seconde weg).
+  const VERSIE = 'tv-2026-12-09-a';
+  let nieuwSinds = 0;
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
-      const m = t.match(/const VERSIE = '([^']+)'/); if (m && m[1] !== VERSIE) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
+      const m = t.match(/const VERSIE = '([^']+)'/); if (!m || m[1] === VERSIE) { nieuwSinds = 0; return; }
+      if (!nieuwSinds) nieuwSinds = Date.now();
+      const r = window.__radio ? window.__radio() : null;
+      if (!(r && r.speelt) || Date.now() - nieuwSinds > 60 * 60000) location.replace(location.pathname + '?r=' + Date.now()); } catch (e) {}
   }, 5 * 60000);
   // ---------- klok ----------
   const klok = () => { $('klok').textContent = new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }); };
