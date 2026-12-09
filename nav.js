@@ -1991,10 +1991,13 @@ window.wiseAankoop = (function () {
         '<label>OpusFlow-nummer (mag leeg)<input name="opusflow" maxlength="40" value="' + v('opusflow') + '"></label>' +
         '<label>Opmerking (mag leeg)<textarea name="opmerking" rows="2" maxlength="300">' + v('opmerking') + '</textarea></label>' +
         (p.id ? '<label style="display:flex;gap:8px;align-items:center;font-size:15px;color:#101828"><input type="checkbox" name="af"' + (p.actief === false ? ' checked' : '') + ' style="width:22px;height:22px"> Project afgesloten (verdwijnt uit de lijst, gegevens blijven)</label><div class="mat" id="wpjm">Materiaal laden…</div>' : '') +
-        '<div class="kn"><button type="button" data-x="1">Annuleren</button><button class="ok">Bewaren</button></div></form>';
+        '<div id="wpjl"></div><div class="kn"><button type="button" data-x="1">Annuleren</button><button class="ok">Bewaren</button></div></form>';
       document.body.appendChild(w);
       const f = w.querySelector('form'), dicht = r => { w.remove(); klaar(r); };
-      w.addEventListener('click', e => { if (e.target === w || e.target.dataset.x) dicht(null); });
+      let toch = false;
+      w.addEventListener('click', e => { if (e.target === w || e.target.dataset.x) dicht(null);
+        const k = e.target.closest('button[data-neem]'); if (k) dicht(k.dataset.neem);
+        if (e.target.closest('button[data-toch]')) { toch = true; f.requestSubmit(); } });
       if (p.id) WISE.rpc('swift_project_materiaal', { p_id: p.id }).then(m => {
         const el = document.getElementById('wpjm'); if (!el) return;
         const a = (m && m.artikels || []).filter(x => Number(x.aantal) !== 0);
@@ -2006,7 +2009,12 @@ window.wiseAankoop = (function () {
         e.preventDefault(); const b = f.querySelector('.ok'); b.disabled = true;
         try {
           const r = await WISE.rpc('swift_project_zet', { p_id: p.id || null, p_naam: f.naam.value, p_straat: f.straat.value, p_postcode: f.postcode.value, p_gemeente: f.gemeente.value,
-            p_gsm: f.gsm.value, p_opusflow: f.opusflow.value, p_opmerking: f.opmerking.value, p_actief: !(f.af && f.af.checked) });
+            p_gsm: f.gsm.value, p_opusflow: f.opusflow.value, p_opmerking: f.opmerking.value, p_actief: !(f.af && f.af.checked), p_toch: toch });
+          if (!r.ok && r.lijkt) { b.disabled = false; const el = w.querySelector('#wpjl');
+            el.innerHTML = '<div style="background:#fff8e1;border-radius:12px;padding:10px;color:#6b4e00"><b>Bestaat dit project al?</b> Kies het bestaande, dan komen alle bonnen samen.' +
+              r.lijkt.map(x => '<button type="button" data-neem="' + esc(x.label) + '" style="display:block;width:100%;margin-top:6px;min-height:44px;border-radius:10px;border:1px solid #2a347c;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">✓ ' + esc(x.label) + '</button>').join('') +
+              '<button type="button" data-toch="1" style="display:block;width:100%;margin-top:6px;min-height:40px;border:0;background:none;color:#5b6472;text-decoration:underline;font:inherit;cursor:pointer">Nee, het is een ander project: toch nieuw</button></div>';
+            el.scrollIntoView({ block: 'nearest' }); return; }
           if (!r.ok) throw new Error(r.reden || 'niet gelukt');
           dicht(r.label);
         } catch (er) { b.disabled = false; alert('Bewaren lukte niet: ' + er.message); }
