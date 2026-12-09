@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261210c"></script>
+<script src="auth.js?v=20261210d"></script>
 </head>
 <body>
 <main>
@@ -126,7 +126,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <details class="groep" id="tfgroep"><summary>🔐 Tweestapsverificatie (2FA)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="tf"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="rgroep"><summary>👥 Rechten per groep<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
 <p class="sub" style="margin:0 0 8px">Zet één recht in één keer aan of uit voor iedereen van een groep. Daarna kan je per persoon nog uitzonderingen maken.</p>
-<label class="keuze"><span>Groep</span><select id="rg-g"><option value="beheerders">👑 Beheerders</option><option value="magazijn">📦 Magazijn (klaarzetten en uitgeven)</option><option value="techniekers">🔧 Techniekers</option><option value="bureau">🏢 Bureau (geen technieker, geen magazijn)</option><option value="iedereen">Iedereen (actief)</option></select></label>
+<label class="keuze"><span>Groep</span><select id="rg-g"><option value="beheerders">👑 Beheerders</option><option value="magazijn">📦 Magazijn (picken en uitgeven)</option><option value="techniekers">🔧 Techniekers</option><option value="bureau">🏢 Bureau (geen technieker, geen magazijn)</option><option value="iedereen">Iedereen (actief)</option></select></label>
 <label class="keuze"><span>Recht</span><select id="rg-r"></select></label>
 <div class="slnieuw" style="grid-template-columns:1fr 1fr"><button type="button" class="knop2" id="rg-aan">✅ Aan voor de groep</button><button type="button" class="knop2" id="rg-uit">⛔ Uit voor de groep</button></div></div></details>
 <details class="groep" id="medgroep"><summary>📢 Mededeling voor iedereen<span class="n" id="medn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst">
@@ -175,7 +175,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3000); }
 const ROLLEN = [['is_technieker', '🔧 Technieker'], ['actief', '✅ Actief']];
-const RECHTEN = [['mag_aanvragen', '🛒 Bestellen'], ['mag_voorraad_zien', '👀 Voorraad zien'], ['mag_uitgeven', '📥 Klaarzetten en uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['mag_afboeken_exact', '📋 Afboeken in Exact'], ['mag_inkoopbon', '🛍️ Inkoopbon (inkoper)'], ['mag_bestelverzoek', '📝 Inkoopvraag'], ['scan_klaarzetten', '▥ Scannen bij klaarzetten'], ['ai_hulp', '🤖 WISE-hulp (AI)'], ['is_beheerder', '👑 Beheerder']];
+const RECHTEN = [['mag_aanvragen', '🛒 Bestellen'], ['mag_voorraad_zien', '👀 Voorraad zien'], ['mag_uitgeven', '📥 Picking en uitgeven'], ['mag_ontvangen', '🚚 Ontvangen'], ['mag_tellen', '🔢 Tellen'], ['mag_inleren', '🧠 Inleren / goedkeuren'], ['mag_afboeken_exact', '📋 Afboeken in Exact'], ['mag_inkoopbon', '🛍️ Inkoopbon (inkoper)'], ['mag_bestelverzoek', '📝 Inkoopvraag'], ['scan_klaarzetten', '▥ Scannen bij klaarzetten'], ['ai_hulp', '🤖 WISE-hulp (AI)'], ['is_beheerder', '👑 Beheerder']];
 const GROEPEN = [
   // 2/12: groepen volgen uit wat iemand mag (niet apart aanduiden), zo staat niemand "verkeerd"
   ['👑 Beheerders', g => g.actief && g.is_beheerder, true],
@@ -290,7 +290,7 @@ async function tekenTavond(p) {
     const tm = !!r.testmodus;
     el.innerHTML = '<div style="border:2px dashed ' + (r.aan ? '#e8590c' : '#d0d5dd') + ';border-radius:12px;padding:10px 12px;margin:0 0 10px">' +
       '<label class="tg" style="margin:0"><span>🧪 <b>Testmodus</b>' + (tm ? ' – <b style="color:#e8590c">staat aan' + (r.sinds ? ' sinds ' + esc(r.sinds) : '') + '</b>' : '') + '</span><input type="checkbox" id="i-tavond"' + (tm ? ' checked' : '') + '></label>' +
-      '<p class="sub" style="margin:4px 0 0">Blijft aan tot je hem uitzet. Zolang hij aan staat: het magazijn is altijd open, bestellingen komen meteen binnen en meldingen gaan naar <b>iedereen die mag klaarzetten</b> (en de beheerders): iedereen mag meedoen. ' +
+      '<p class="sub" style="margin:4px 0 0">Blijft aan tot je hem uitzet. Zolang hij aan staat: het magazijn is altijd open, bestellingen komen meteen binnen en meldingen gaan naar <b>iedereen die mag picken</b> (en de beheerders): iedereen mag meedoen. ' +
       '<b>Elke nacht om 00:00</b> worden alle bestellingen gewist (eerst bewaard in het archief) en begint de nummering terug bij 1. Ook alle uitgiftebonnen gaan mee; het logboek blijft. Na de livegang kan de testmodus niet meer aan.' +
       (r.laatste_reset ? ' Laatste nachtwis: ' + esc(r.laatste_reset) + '.' : '') + '</p>' +
       ((r.test || []).length ? '<div class="kop2" style="margin-top:10px">🧪 Testaccounts op deze pc (elk in een eigen tabblad)</div><div class="slnieuw" style="grid-template-columns:1fr">' +
@@ -517,7 +517,7 @@ async function laadSv() {
   try {
     const d = await WISE.rpc('swift_speelvogel', { p_dagen: 7 }); if (!d.ok) { $('sv').innerHTML = '<p class="sub">Alleen voor beheerders.</p>'; return; }
     const L = d.limieten || {};
-    $('sv').innerHTML = '<p class="sub" style="margin:0 0 6px">Valt een bestelling buiten deze grenzen, dan komt ze <b>ter goedkeuring</b> bij Klaarzetten: geen bon en geen melding tot iemand van het magazijn goedkeurt. Een dubbele bestelling (zelfde artikels binnen 2 uur) en een ongewoon groot aantal (3× meer dan ooit besteld) gaan ook ter goedkeuring.</p>' +
+    $('sv').innerHTML = '<p class="sub" style="margin:0 0 6px">Valt een bestelling buiten deze grenzen, dan komt ze <b>ter goedkeuring</b> bij Picking: geen bon en geen melding tot iemand van het magazijn goedkeurt. Een dubbele bestelling (zelfde artikels binnen 2 uur) en een ongewoon groot aantal (3× meer dan ooit besteld) gaan ook ter goedkeuring.</p>' +
       SVL.map(([k, t]) => '<label class="keuze"><span>' + t + '</span><input type="number" inputmode="numeric" min="0" data-sv="' + k + '" value="' + esc(L[k] || '') + '" style="max-width:120px"></label>').join('') +
       '<div class="kop2">🚫 Bestellen geblokkeerd</div>' + (d.geblokkeerd.length ? d.geblokkeerd.map(g => '<div class="sl"><span><b>' + esc(g.naam) + '</b> · ' + esc(g.reden) + '</span><button type="button" class="knop2" data-deblok="' + g.id + '">Terug aan</button></div>').join('') : '<p class="sub" style="margin:0">Niemand.</p>') +
       '<div class="slnieuw" style="grid-template-columns:1fr auto"><select id="sv-wie"><option value="">Kies een persoon…</option>' + lijst.filter(g => g.actief && (g.is_technieker || g.mag_aanvragen)).map(g => '<option value="' + g.id + '">' + esc(g.naam) + '</option>').join('') + '</select><button type="button" class="knop2" id="sv-blok">🚫 Blokkeren</button></div>' +
@@ -530,7 +530,7 @@ async function laadTst() {
   try {
     const r = await WISE.rpc('wise_toestel_lijst'); if (!r.ok) throw new Error(r.reden);
     const t = r.toestellen || [];
-    $('tst').innerHTML = '<p class="sub" style="margin:0 0 8px">Een tv toont live de bestellingen (Binnen → Klaarzetten → Klaar → Mee). Geen knoppen, geen prijzen. Elk scherm krijgt een eigen code; trek je die in, dan toont dat scherm niets meer.</p>' +
+    $('tst').innerHTML = '<p class="sub" style="margin:0 0 8px">Een tv toont live de bestellingen (Te picken → In picking → Klaar → Afgehaald). Geen knoppen, geen prijzen. Elk scherm krijgt een eigen code; trek je die in, dan toont dat scherm niets meer.</p>' +
       (t.length ? t.map(x => '<div class="sl"><span><b>' + esc(x.naam) + '</b> · ' + (x.actief ? (x.online ? '🟢 online' : '⚪ ' + (x.laatst ? 'laatst ' + esc(x.laatst) : 'nog nooit verbonden')) : '⛔ ingetrokken') + '<br><small class="sub">gemaakt ' + esc(x.gemaakt) + ' door ' + esc(x.door || '?') + '</small></span>' +
         (x.actief ? '<button type="button" class="knop2" data-tst-uit="' + x.id + '">Intrekken</button>' : '<span></span>') + '</div>').join('') : '<p class="sub">Nog geen schermen.</p>') +
       '<form class="slnieuw" id="tst-nieuw" style="grid-template-columns:1fr auto"><input name="n" placeholder="Naam, bv. Tv magazijn toog" required maxlength="60"><button class="knop2">➕ Scherm toevoegen</button></form>' +
@@ -677,7 +677,7 @@ async function laadLamp() {
     $('lamp').innerHTML = '<p class="sub" style="margin:0 0 8px">Een lamp met rood, geel en groen (bv. Adafruit 5125) aan de USB van het WISE-kastje. Ze werkt alleen als het magazijn open is, net zoals de bonprinter. Niet op het netwerk, geen n8n.</p>' +
       '<div class="lampst"><i style="background:#ef4444"></i><span><b>Rood knippert</b> zolang een nieuwe bestelling niet aangenomen is' + (Number(c.rood_max) > 0 ? ' (max. ' + c.rood_max + ' min, daarna ' + (c.rood_na === 'uit' ? 'uit' : 'vast rood') + '; een nieuwe bestelling start het knipperen opnieuw)' : '') + '</span></div>' +
       '<div class="lampst"><i style="background:#eab308"></i><span><b>Geel</b> even knipperen als iemand ▶ Ik zet deze klaar tikt</span></div>' +
-      '<div class="lampst"><i style="background:#22c55e"></i><span><b>Groen</b> even knipperen als ✅ Ligt klaar getikt wordt</span></div>' +
+      '<div class="lampst"><i style="background:#22c55e"></i><span><b>Groen</b> even knipperen als ✅ Klaar voor afhaling getikt wordt</span></div>' +
       '<form id="lamp-f" class="prtf" style="margin-top:8px"><label class="keuze"><span>Lamp</span><select name="aan"><option value="ja"' + (c.aan === 'ja' ? ' selected' : '') + '>Aan</option><option value="nee"' + (c.aan !== 'ja' ? ' selected' : '') + '>Uit</option></select></label>' +
       '<label class="keuze"><span>Zoemer</span><select name="zoemer"><option value="uit"' + (c.zoemer === 'uit' ? ' selected' : '') + '>Uit</option><option value="kort"' + (c.zoemer === 'kort' ? ' selected' : '') + '>Kort piepje bij een nieuwe bestelling</option><option value="mee"' + (c.zoemer === 'mee' ? ' selected' : '') + '>Piept mee met rood tot ze aangenomen is</option></select></label>' +
       '<label class="keuze"><span>Rood knippert maximaal</span><select name="rood_max">' + [[0, 'onbeperkt (tot aangenomen)'], [1, '1 minuut'], [2, '2 minuten'], [3, '3 minuten'], [5, '5 minuten'], [10, '10 minuten'], [15, '15 minuten'], [30, '30 minuten'], [60, '1 uur']].map(([v, t]) => '<option value="' + v + '"' + (Number(c.rood_max || 0) === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
@@ -1199,7 +1199,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261210c"></script>
+<script src="nav.js?v=20261210d"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
@@ -1211,7 +1211,7 @@ $('schoon').addEventListener('click', e => {
       el.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:15px">' +
         rij('🛒 Bestelling maken (van eerste artikel tot versturen)', tijd(b.mediaan_sec), (b.aantal || 0) + ' bestellingen · 9 op 10 binnen ' + tijd(b.p90_sec) + ' · gemiddeld ' + (b.gem_regels || 0) + ' regels') +
         rij('🗑️ Mandjes leeggemaakt', d.leeggemaakt || 0) + rij('💤 Mandjes niet verstuurd (ouder dan 1 dag)', d.verlaten || 0) +
-        rij('📥 Klaarzetten (van binnenkomen tot klaar)', k.mediaan_min == null ? '–' : k.mediaan_min + ' min', (k.aantal || 0) + ' bestellingen') +
+        rij('📥 Picking (van binnenkomen tot klaar)', k.mediaan_min == null ? '–' : k.mediaan_min + ' min', (k.aantal || 0) + ' bestellingen') +
         rij('🧾 Uitgifte aan de toog (eerste artikel tot bewaren)', tijd(u.mediaan_sec), (u.aantal || 0) + ' bonnen') +
         rij('🔎 Gezocht maar niet gevonden', d.gemist || 0, 'Leer ze in de Werklijst → "Gezocht, maar niet gevonden".') + rij('⚠️ "Niet gevonden"-regels in bestellingen', d.vrij || 0) + '</table>' +
         '<p class="leeg" style="margin-top:6px">Mediaan = de middelste waarde: de helft gaat sneller, de helft trager. Er wordt niets per persoon bijgehouden.</p>';

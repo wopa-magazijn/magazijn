@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261210c"></script>
+<script src="auth.js?v=20261210d"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--
@@ -56,6 +56,7 @@ details.wie{margin-top:8px;font-size:14.5px}details.wie summary{cursor:pointer;f
 <main>
 <h1>🗃️ Vrije bakken</h1>
 <p class="sub" id="uitleg">Wat in een vrije bak ligt, mag je zo nemen. Staat er <b>✋ Ik neem…</b> bij de bak (of scan je de QR-code op de bak), tik dan kort aan wat je nam. Bijna leeg? Tik <b>🙋 Bijna leeg</b>, dan vult het magazijn bij.</p>
+<button type="button" class="knop" id="scanbak" style="margin:0 0 12px">📷 Scan de QR-code op een bak</button>
 <div id="team" hidden><button type="button" class="knop wit" id="nieuwb" style="margin:0 0 12px">➕ Nieuwe bak</button><div id="nieuw"></div></div>
 <div id="lijst"><p class="leeg">Laden…</p></div>
 </main>
@@ -97,6 +98,14 @@ function teken() {
     (D.team ? '<button type="button" class="knop wit" data-a="bewerk">✎</button>' : '') + '</div>' +
     (D.team && b.registreren && (b.genomen || []).length ? '<details class="wie"><summary>📜 Wie nam wat (' + b.genomen.length + ')</summary>' + b.genomen.map(y => '<div>' + esc(dag(y.tijd)) + ' · <b>' + esc(y.naam || '?') + '</b> · ' + (y.soort === 'correctie' ? 'telling aangepast: ' + esc(g(-y.aantal)) : esc(g(y.aantal)) + '×') + ' ' + esc(y.omschrijving || y.code) + '</div>').join('') + '</details>' : '') + '</div>').join('');
 }
+$('scanbak').addEventListener('click', async () => {
+  const c = window.wiseScan ? await window.wiseScan() : null; if (!c) return;
+  const m = String(c).match(/bak=(\d+)/i) || String(c).match(/(\d+)\s*$/);
+  const id = m ? Number(m[1]) : null;
+  const b = D.bakken.find(x => x.id === id) || D.bakken.find(x => (x.naam || '').toLowerCase() === String(c).trim().toLowerCase());
+  if (!b) { toast('Die bak ken ik niet.'); return; }
+  doelBak = b.id; laad();
+});
 async function laad() {
   try { D = await WISE.rpc('swift_bakken') || D;
     if (doelBak) { const db = D.bakken.find(x => x.id === doelBak); if (db && db.registreren && db.inhoud.some(x => Number(x.rest) > 0)) neemOpen = db.id; }
@@ -163,6 +172,6 @@ WISE.klaar().then(laad).catch(e => toast(e.message));
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="nav.js?v=20261210c"></script>
+<script src="nav.js?v=20261210d"></script>
 </body>
 </html>

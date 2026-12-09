@@ -138,6 +138,7 @@ html[data-tvthema=feest] .kop,html[data-tvthema=feest] .bord{position:relative;z
 body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opacity:0}body.metband.toonster #feestband{opacity:0}
 @keyframes gloei{50%{box-shadow:0 0 2vw rgba(255,215,120,.45)}}
 
+.cijfer.bo b{color:#ffb74d}.cijfer[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -147,15 +148,16 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
   <div><div class="t">WISE <span>· magazijn live</span></div><div class="sysst" id="sysst" hidden></div></div>
   <div class="sp"></div>
   <div class="radio stil" id="radio" hidden aria-live="polite"><div class="lg" id="r-logo">📻</div><div class="tx"><small id="r-sub">📻 Radio</small><b id="r-naam">–</b></div><div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
-  <div class="cijfer"><b id="v-klaar">–</b><small>klaargezet vandaag</small></div>
-  <div class="cijfer"><b id="v-gem">–</b><small>gem. klaarzettijd</small></div>
+  <div class="cijfer"><b id="v-klaar">–</b><small>gepickt vandaag</small></div>
+  <div class="cijfer"><b id="v-gem">–</b><small>gem. picktijd</small></div>
+  <div class="cijfer bo" id="v-bo-w" hidden><b id="v-bo">–</b><small>🚚 backorder</small></div>
   <div class="klok" id="klok">--:--</div>
 </header>
 <main class="bord">
-  <section class="kol" data-k="nieuw"><h2>📥 Binnen <span class="n" id="n-nieuw">0</span></h2><div class="lijst" id="l-nieuw"></div></section>
-  <section class="kol" data-k="bezig"><h2>📦 Bezig <span class="n" id="n-bezig">0</span></h2><div class="lijst" id="l-bezig"></div></section>
-  <section class="kol" data-k="klaar"><h2>✅ Ligt klaar <span class="n" id="n-klaar">0</span></h2><div class="lijst" id="l-klaar"></div></section>
-  <section class="kol" data-k="mee"><h2>🚐 Opgehaald <span class="n" id="n-mee">0</span></h2><div class="lijst" id="l-mee"></div><div class="bakuit" id="bakuit" hidden></div></section>
+  <section class="kol" data-k="nieuw"><h2>📥 Te picken <span class="n" id="n-nieuw">0</span></h2><div class="lijst" id="l-nieuw"></div></section>
+  <section class="kol" data-k="bezig"><h2>📦 In picking <span class="n" id="n-bezig">0</span></h2><div class="lijst" id="l-bezig"></div></section>
+  <section class="kol" data-k="klaar"><h2>✅ Klaar <span class="n" id="n-klaar">0</span></h2><div class="lijst" id="l-klaar"></div></section>
+  <section class="kol" data-k="mee"><h2>🚐 Afgehaald <span class="n" id="n-mee">0</span></h2><div class="lijst" id="l-mee"></div><div class="bakuit" id="bakuit" hidden></div></section>
 </main>
 <div class="verbinding" id="verb"></div>
 <div class="ster" id="ster" hidden></div>
@@ -221,7 +223,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
   // 9/12: eigen tv-versie (verandert alleen als tv.html zelf echt verandert, niet bij elke WISE-update) en niet herladen
   //       terwijl de radio speelt: wachten tot hij stil is, uiterlijk na 60 minuten (dan valt de radio 1 seconde weg).
-  const VERSIE = 'tv-2026-12-09-a';
+  const VERSIE = 'tv-2026-12-09-b';
   let nieuwSinds = 0;
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -414,7 +416,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
       info.push('<span class="wacht">' + m + ' min sinds binnen</span>');
     } else if (it.status === 'klaar') {
       info.push('<span>klaar om <b>' + esc(it.klaar_om || '') + '</b></span>');
-      if (it.levering) info.push('<span class="tag">deel wacht op levering</span>');
+      if (it.levering) info.push('<span class="tag">deel in backorder</span>');
     }
     info.unshift('<span><b>' + it.regels + '</b> ' + (it.regels === 1 ? 'artikel' : 'artikels') + '</span>');
     if (it.status === 'klaar' && it.vak) info.unshift('<span class="vakgroot">📮 ophaalvak <b>' + esc(it.vak) + '</b></span>');
@@ -452,7 +454,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
         if (k.parentNode !== lijst || k.previousElementSibling !== na) lijst.insertBefore(k, na ? na.nextSibling : lijst.firstChild);
         na = k;
       });
-      if (!alle.length) lijst.insertAdjacentHTML('beforeend', '<div class="leeg">' + ({ nieuw: 'Geen nieuwe bestellingen', bezig: 'Niemand bezig', klaar: 'Niets klaar', mee: '' })[s] + '</div>');
+      if (!alle.length) lijst.insertAdjacentHTML('beforeend', '<div class="leeg">' + ({ nieuw: 'Niets te picken', bezig: 'Niemand aan het picken', klaar: 'Niets klaar', mee: '' })[s] + '</div>');
       else if (alle.length > toon.length) lijst.insertAdjacentHTML('beforeend', '<div class="meer">+ ' + (alle.length - toon.length) + ' meer</div>');
       // 7/12: past het toch niet (kleiner scherm, marge)? dan onderaan kaarten weglaten tot alles past, met "+ … meer"
       const teVol = () => lijst.scrollHeight > lijst.clientHeight + 2;
@@ -470,7 +472,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
     });
     belletjes(items);
     vorige = nieuweStatus; vorigeTs = nieuweTs;
-    if (vandaag) { $('v-klaar').textContent = vandaag.klaargezet ?? '–'; $('v-gem').textContent = vandaag.gem_min == null ? '–' : vandaag.gem_min + ' min'; }
+    if (vandaag) { $('v-klaar').textContent = vandaag.klaargezet ?? '–'; $('v-gem').textContent = vandaag.gem_min == null ? '–' : vandaag.gem_min + ' min'; const bo = +vandaag.backorder || 0; $('v-bo').textContent = bo; $('v-bo-w').hidden = !bo; }
   }
 
   // ---------- gegevens ophalen ----------
@@ -546,9 +548,9 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
       else if (f === 3) { const k = items.find(i => i.status === 'klaar'); if (k) { k.status = 'mee'; k.mee_t = nu(); } }
       else maak('nieuw', 0);
       for (let i = items.length - 1; i >= 0; i--) if (items[i].status === 'mee' && nu() - items[i].mee_t > 30) items.splice(i, 1);
-      teken(JSON.parse(JSON.stringify(items)), { klaargezet: 9 + Math.floor(stap / 4), gem_min: 14 });
+      teken(JSON.parse(JSON.stringify(items)), { klaargezet: 9 + Math.floor(stap / 4), gem_min: 14, backorder: 2 });
     };
-    teken(JSON.parse(JSON.stringify(items)), { klaargezet: 9, gem_min: 14 });
+    teken(JSON.parse(JSON.stringify(items)), { klaargezet: 9, gem_min: 14, backorder: 2 });
     if (h.has('radio')) radio({ speel: true, naam: h.get('radio') || 'Studio Brussel', url: 'demo', logo: null, volume: 60, zacht: 20 });
     $('verb').textContent = 'DEMO · verzonnen bestellingen'; $('verb').classList.add('demo');
     sysUptime = 99.8; sysStatus([{ naam: 'De app (schermen)', ok: true }, { naam: 'Exact-synchronisatie voorraad', ok: true }, { naam: 'Nachtelijke back-up', ok: true }, { naam: 'Pushmeldingen', ok: true }], true);

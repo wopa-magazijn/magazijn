@@ -101,7 +101,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 </style>
-<script src="auth.js?v=20261210c"></script>
+<script src="auth.js?v=20261210d"></script>
 </head>
 <body>
 <main>
@@ -800,8 +800,8 @@ function zetBij(nr, werf) {
 document.addEventListener('click', e => { if (e.target.id === 'bijweg') zetBij(null); });
 
 // ---- mijn bestellingen ----
-const STATUS = { nieuw: 'Verstuurd', in_behandeling: 'Wordt klaargezet', klaar: 'Ligt klaar', opgehaald: 'Opgehaald', geannuleerd: 'Geannuleerd' };
-const RSTAT = { klaar: '✓', deels: 'deels', backorder: 'besteld', alternatief: 'ander artikel', geweigerd: 'niet', open: '' };
+const STATUS = { nieuw: 'Te picken', in_behandeling: 'In picking', klaar: 'Klaar voor afhaling', opgehaald: 'Afgehaald', geannuleerd: 'Geannuleerd' };
+const RSTAT = { klaar: '✓', deels: 'deels', backorder: 'backorder', alternatief: 'ander artikel', geweigerd: 'niet', open: '' };
 let mijn = [];
 function tekenMijn() {
   const open = mijn.filter(a => a.status !== 'opgehaald' && a.status !== 'geannuleerd').length;
@@ -809,20 +809,20 @@ function tekenMijn() {
   if (!mijn.length) { $('mijn').innerHTML = '<p class="leeg">Nog geen bestellingen.</p>'; return; }
   $('mijn').innerHTML = mijn.map(a => {
     let wie = '';
-    if (a.status === 'nieuw' && a.wacht_levering) wie = '📦 Wacht op de levering van de leverancier' + (a.nalevering_van ? ' (rest van #' + esc(a.nalevering_van) + ')' : '') + '. Zodra het binnen is, zet het magazijn het klaar.';
+    if (a.status === 'nieuw' && a.wacht_levering) wie = '🚚 Backorder: wacht op de leverancier' + (a.nalevering_van ? ' (rest van #' + esc(a.nalevering_van) + ')' : '') + '. Zodra het binnen is, zet het magazijn het klaar.';
     else if (a.status === 'nieuw' && a.ter_goedkeuring) wie = '🛑 Het magazijn kijkt deze bestelling eerst na (' + esc(a.goedkeuring_reden || 'buiten de gewone limieten') + '). <b>Daardoor ligt ze misschien niet op tijd klaar.</b> Je krijgt bericht zodra ze goedgekeurd is.';
     else if (a.status === 'nieuw') wie = (a.wacht ? 'Komt binnen op ' + esc(wanneer(a.vrij_vanaf)) : 'Nog niemand eraan begonnen') + (a.vroegst_klaar && new Date(a.vroegst_klaar) > new Date() ? ' · ⏰ ten vroegste klaar om ' + esc(UUR.format(new Date(a.vroegst_klaar))) : '');
     else if (a.status === 'in_behandeling') wie = esc(a.behandelaar || 'Het magazijn') + ' zet ze klaar';
-    else if (a.status === 'klaar') wie = (a.ophaalvak ? '📮 <b>Ligt in ophaalvak ' + esc(a.ophaalvak) + '</b><br>' : '') + 'Klaargezet door <b>' + esc(a.klaargezet_door) + '</b> · ' + esc(wanneer(a.klaargezet_op)) + (a.vroeger_klaar ? '<br>👍 Vroeger klaar dan voorzien – met dank aan ' + esc(a.klaargezet_door) + '!' : '');
-    else if (a.status === 'opgehaald') wie = (a.klaargezet_door ? 'Klaargezet door ' + esc(a.klaargezet_door) + ' · ' : '') + 'meegegeven door <b>' + esc(a.uitgegeven_door) + '</b> · ' + esc(wanneer(a.uitgegeven_op)) +
-      (a.opgehaald_door && a.opgehaald_door !== a.technieker ? '<br>⚠️ Opgehaald door <b>' + esc(a.opgehaald_door) + '</b>' : '') + (a.ontvangen_op ? '<br>✓ Ontvangen bevestigd ' + esc(wanneer(a.ontvangen_op)) : '');
+    else if (a.status === 'klaar') wie = (a.ophaalvak ? '📮 <b>Ligt in ophaalvak ' + esc(a.ophaalvak) + '</b><br>' : '') + 'Gepickt door <b>' + esc(a.klaargezet_door) + '</b> · ' + esc(wanneer(a.klaargezet_op)) + (a.vroeger_klaar ? '<br>👍 Vroeger klaar dan voorzien – met dank aan ' + esc(a.klaargezet_door) + '!' : '');
+    else if (a.status === 'opgehaald') wie = (a.klaargezet_door ? 'Gepickt door ' + esc(a.klaargezet_door) + ' · ' : '') + 'meegegeven door <b>' + esc(a.uitgegeven_door) + '</b> · ' + esc(wanneer(a.uitgegeven_op)) +
+      (a.opgehaald_door && a.opgehaald_door !== a.technieker ? '<br>⚠️ Afgehaald door <b>' + esc(a.opgehaald_door) + '</b>' : '') + (a.ontvangen_op ? '<br>✓ Ontvangen bevestigd ' + esc(wanneer(a.ontvangen_op)) : '');
     else if (a.status === 'geannuleerd') wie = 'Geannuleerd door ' + esc(a.geannuleerd_door || '');
     const regels = (a.regels || []).map(r => {
       const aantal = r.status === 'deels' ? aantalTekst(r.aantal_klaar) + '/' + aantalTekst(r.aantal) : aantalTekst(r.aantal);
       return '<li><span class="a">' + esc(aantal) + '×</span><span>' + (r.werf ? '📍 ' + esc(r.werf) + ' · ' : r.bus ? '🚐 ' : '') + esc(r.omschrijving || r.code) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (RSTAT[r.status] ? '<span class="rs rs-' + esc(r.status) + '">' + esc(RSTAT[r.status]) + '</span>' : '') +
         (r.door_magazijn ? '<span class="rs rs-alternatief">extra</span>' : '') + (r.opmerking && !r.door_magazijn ? '<span class="o">💬 ' + esc(r.opmerking) + (r.nalevering && !/nalevering/i.test(r.opmerking) ? ' – komt later (nalevering)' : '') + '</span>' : '') + '</span></li>';
     }).join('');
-    return '<div class="best"><div class="k"><div><b>#' + esc(a.nr) + ' · ' + esc(a.project) + '</b><div class="d">' + esc(wanneer(a.gemaakt)) + '</div></div><span class="tag t-' + ((a.wacht_levering || a.ter_goedkeuring) && a.status === 'nieuw' ? 'in_behandeling' : esc(a.status)) + '">' + esc(a.ter_goedkeuring && a.status === 'nieuw' ? 'Wordt nagekeken' : a.wacht_levering && a.status === 'nieuw' ? 'Wacht op levering' : (STATUS[a.status] || a.status)) + '</span></div>' +
+    return '<div class="best"><div class="k"><div><b>#' + esc(a.nr) + ' · ' + esc(a.project) + '</b><div class="d">' + esc(wanneer(a.gemaakt)) + '</div></div><span class="tag t-' + ((a.wacht_levering || a.ter_goedkeuring) && a.status === 'nieuw' ? 'in_behandeling' : esc(a.status)) + '">' + esc(a.ter_goedkeuring && a.status === 'nieuw' ? 'Wordt nagekeken' : a.wacht_levering && a.status === 'nieuw' ? 'Backorder' : (STATUS[a.status] || a.status)) + '</span></div>' +
       '<div class="d">' + wie + '</div>' + (a.naleveringen && a.naleveringen.length ? '<div class="d">📦 Het bestelde komt op nalevering ' + a.naleveringen.map(n => '#' + esc(n)).join(', ') + '</div>' : '') + (a.opmerking ? '<div class="d">💬 ' + esc(a.opmerking) + '</div>' : '') + '<ul>' + regels + '</ul>' +
       (a.status === 'nieuw' ? '<div class="kn">' + (!a.wacht_levering && !a.behandelaar ? '<button data-bij="' + esc(a.nr) + '" data-werf="' + esc(a.project) + '">➕ Bijbestellen</button>' : '') + '<button data-annuleer="' + esc(a.nr) + '">✕ Annuleren</button></div>' : '') +
       (a.status === 'klaar' && a.ophaalcode ? '<div class="kn"><button data-qr="' + esc(a.nr) + '" style="background:var(--blauw,#2a347c);color:#fff;border-color:var(--blauw,#2a347c)">📱 Toon ophaal-QR</button></div>' : '') +
@@ -863,7 +863,7 @@ $('mijn').addEventListener('click', async e => {
     const kijk = setInterval(async () => {
       if (!o.isConnected) { clearInterval(kijk); return; }
       try { const l = (await WISE.rpc('swift_mijn_aanvragen')) || []; const n = l.find(x => String(x.nr) === String(a.nr));
-        if (!n || n.status !== 'klaar') { clearInterval(kijk); mijn = l; tekenMijn(); o.querySelector('.qrb').innerHTML = '<div style="font-size:64px;line-height:1.2">✅</div><b>Opgehaald</b>'; o.querySelector('p').textContent = 'Je bestelling is opgehaald. Veel succes!'; setTimeout(() => o.remove(), 4000); } } catch (er) {}
+        if (!n || n.status !== 'klaar') { clearInterval(kijk); mijn = l; tekenMijn(); o.querySelector('.qrb').innerHTML = '<div style="font-size:64px;line-height:1.2">✅</div><b>Afgehaald</b>'; o.querySelector('p').textContent = 'Je order is afgehaald. Veel succes!'; setTimeout(() => o.remove(), 4000); } } catch (er) {}
     }, 4000);
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (er) {}
     return;
@@ -893,6 +893,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261210c"></script>
+<script src="nav.js?v=20261210d"></script>
 </body>
 </html>
