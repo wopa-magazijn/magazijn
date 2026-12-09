@@ -95,8 +95,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261209m"></script>
-<script src="bon.js?v=20261209m"></script>
+<script src="auth.js?v=20261209n"></script>
+<script src="bon.js?v=20261209n"></script>
 </head>
 <body>
 <main>
@@ -615,7 +615,9 @@ $('verzoeken').addEventListener('click', async e => {
   catch (er) { toast('Lukte niet: ' + er.message); b.disabled = false; }
 });
 async function laadMijn() {
-  try { const l = await WISE.rpc('swift_bestelverzoek_mijn');
+  try { let l = await WISE.rpc('swift_bestelverzoek_mijn');
+    // 9/12: wie zelf inkoper is, ziet het afgehandelde al bovenaan; hier dan alleen wat nog open staat (om te annuleren)
+    if (modus === 'bon') l = (l || []).filter(v => v.status === 'nieuw');
     if (modus === 'bon' && !l.length) { $('mijn').style.display = 'none'; return; }
     $('mijn').style.display = 'block';
     $('mlijst').innerHTML = l.length ? l.map(v => vzKaart(v, v.status === 'nieuw' ? '<div class="k"><button type="button" class="licht" data-ann="' + v.nr + '">Annuleren</button></div>' : '')).join('') : '<p class="leeg">Je hebt nog geen inkoopvragen gemaakt.</p>';
@@ -669,6 +671,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261209m"></script>
+<script src="nav.js?v=20261209n"></script>
 </body>
 </html>
