@@ -25,4 +25,21 @@ if [ -f /opt/wise/wise_printer.py ]; then
     systemctl restart wise-printer 2>/dev/null && echo "OK: bonprinter bijgewerkt (pickbon)."
   else rm -f /opt/wise/wise_printer.py.nieuw; echo "LET OP: printercode niet bijgewerkt (geen internet?). De oude blijft werken."; fi
 fi
+# 9/12: elke nacht om 03:30 zelf de nieuwste printercode ophalen (alleen als ze verschilt en geldig is; anders blijft de oude)
+if [ -f /opt/wise/wise_printer.py ]; then
+cat > /opt/wise/update.sh <<'EOF'
+#!/bin/bash
+# WISE: nachtelijke update van de printercode (veilig: eerst controleren, oude blijft bij een fout)
+U=https://wopa-magazijn.github.io/magazijn/kastje/wise_printer.py
+curl -fsSL "$U?t=$(date +%s)" -o /opt/wise/wise_printer.py.nieuw || { rm -f /opt/wise/wise_printer.py.nieuw; exit 0; }
+python3 -m py_compile /opt/wise/wise_printer.py.nieuw 2>/dev/null || { rm -f /opt/wise/wise_printer.py.nieuw; exit 0; }
+if cmp -s /opt/wise/wise_printer.py.nieuw /opt/wise/wise_printer.py; then rm -f /opt/wise/wise_printer.py.nieuw; exit 0; fi
+mv /opt/wise/wise_printer.py.nieuw /opt/wise/wise_printer.py; chmod 755 /opt/wise/wise_printer.py
+systemctl restart wise-printer 2>/dev/null
+logger -t wise-update "printercode bijgewerkt"
+EOF
+chmod 755 /opt/wise/update.sh
+echo "30 3 * * * root /opt/wise/update.sh >/dev/null 2>&1" > /etc/cron.d/wise-update; chmod 644 /etc/cron.d/wise-update
+echo "OK: het kastje werkt de printercode voortaan elke nacht om 03:30 zelf bij."
+fi
 echo "Klaar: werkdagen 05:45 aan, elke dag 18:00 uit."
