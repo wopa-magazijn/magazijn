@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2a347c">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="auth.js?v=20261210g"></script>
+<script src="auth.js?v=20261210i"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!--
@@ -222,8 +222,9 @@ function kaart(x, i) {
 }
 // 8/12: kaart opnieuw tekenen zonder dat ze onder je vinger verspringt (waarschuwingen boven de keuzes veranderen van hoogte)
 function herteken(c, x, i, sel) {
+  if (!c || !c.isConnected || herteken.bezig) return; // 9/12: dubbele change (typen + wegtikken) mag niets breken
   const voor = sel ? (c.querySelector(sel) || c).getBoundingClientRect().top : c.getBoundingClientRect().top;
-  c.outerHTML = kaart(x, i);
+  herteken.bezig = true; try { c.outerHTML = kaart(x, i); } finally { herteken.bezig = false; }
   const nc = $('lijst').querySelector('.kaart[data-i="' + i + '"]'); if (!nc) return;
   const na = sel ? (nc.querySelector(sel) || nc).getBoundingClientRect().top : nc.getBoundingClientRect().top;
   if (Math.abs(na - voor) > 1) scrollBy(0, na - voor);
@@ -314,6 +315,6 @@ WISE.klaar().then(async ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261210g"></script>
+<script src="nav.js?v=20261210i"></script>
 </body>
 </html>
