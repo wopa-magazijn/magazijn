@@ -1876,6 +1876,7 @@ window.wiseAankoop = (function () {
     iets_geleerd: '💡 Iets geleerd', wise_hielp: '📱 WISE hielp', wise_werkte_tegen: '📵 WISE werkte tegen' };
   const GOED = ['zin_in_de_dag', 'rustige_dag', 'materiaal_lag_klaar', 'planning_klopte', 'vlot_gewerkt', 'klus_gelukt', 'tevreden_klant', 'goed_samengewerkt', 'iets_geleerd', 'wise_hielp'];
   const START = ['zin_in_de_dag', 'drukke_planning', 'rustige_dag', 'planning_klopte', 'planning_wijzigde', 'materiaal_lag_klaar', 'werkdruk_hoog', 'gereedschap_of_bus', 'weer', 'verkeer'];
+  const NIET_EINDE = ['zin_in_de_dag']; // 9/12: 's avonds vraag je niet meer of iemand zin heeft in de dag
   let bezig = false;
   async function gevoel(ik) {
     if (bezig || !ik || !ik.naam || !window.WISE || !WISE.rpc || document.getElementById('swgv')) return;
@@ -1889,7 +1890,7 @@ window.wiseAankoop = (function () {
     if (later && Date.now() - Number(later) < 90 * 60000) { bezig = false; return; }
     // niet tegelijk met de feestgroet of het badge-scherm
     for (let i = 0; i < 40 && (document.getElementById('swgroet') || document.getElementById('badgefeest')); i++) await new Promise(r => setTimeout(r, 500));
-    const sit = (v.situaties || Object.keys(LABEL)).filter(s => LABEL[s] && (m === 'einde' || START.includes(s)));
+    const sit = (v.situaties || Object.keys(LABEL)).filter(s => LABEL[s] && (m === 'einde' ? !NIET_EINDE.includes(s) : START.includes(s)));
     const vn = String(ik.naam).trim().split(/\s+/)[0];
     const w = document.createElement('div'); w.id = 'swgv'; let score = 0, extra = false; const keuze = new Set();
     // 7/12: bij een blij gezicht eerst wat goed ging, bij een triest gezicht eerst wat tegenzat; de andere kant kan nog met één tik
@@ -1904,7 +1905,7 @@ window.wiseAankoop = (function () {
         (extra || !ander.length ? '' : '<button type="button" data-x="1" style="border:0;background:none;color:#2a347c;text-decoration:underline;padding:0 4px">' + t2 + '</button>') + '</div>';
     };
     const teken = () => {
-      w.innerHTML = '<div role="dialog" aria-label="Hoe voel je je?"><h3>' + (m === 'start' ? 'Goeiemorgen ' + esc(vn) + '! Hoe begin je aan de dag?' : 'Hoe was je dag, ' + esc(vn) + '?') + '</h3>' +
+      w.innerHTML = '<div role="dialog" aria-label="Hoe voel je je?"><h3>' + (m === 'start' ? (new Date().getHours() < 12 ? 'Goeiemorgen ' : 'Hallo ') + esc(vn) + '! Hoe begin je aan de dag?' : 'Hoe was je dag, ' + esc(vn) + '?') + '</h3>' +
         '<div class="sc">' + ['😣', '😕', '😐', '🙂', '😄'].map((e, i) => '<button type="button" data-s="' + (i + 1) + '"' + (score === i + 1 ? ' class="aan"' : '') + ' aria-label="' + ['heel slecht', 'niet zo goed', 'gaat wel', 'goed', 'heel goed'][i] + '">' + e + '</button>').join('') + '</div>' +
         (score ? chips() : '') +
         '<div class="r"><button type="button" class="nee" data-a="later">Later</button><button type="button" class="ok" data-a="ok"' + (score ? '' : ' disabled') + '>Bewaren</button></div>' +
