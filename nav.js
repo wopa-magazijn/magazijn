@@ -668,7 +668,19 @@ window.wiseMeldingen = async function (pId, naam) {
     try { if ('Notification' in window && Notification.permission === 'granted') { const n = new Notification('WISE – nieuwe bestelling', { body: t.replace('📥 ', ''), icon: 'icon-192.png', tag: 'wise-bestelling' }); n.onclick = () => { window.focus(); location.href = 'aanvragen.html'; }; } } catch (e) {}
   }
   window.wiseMeldingKijk = m => kijk(m); // Klaarzetten geeft zijn eigen verse stand door (geen extra opvraging)
-  function start(ik) { menu(ik); clearInterval(timer); timer = null; if (ik && ik.mag_uitgeven) { kijk(); timer = setInterval(kijk, 45000); } }
+  // 9/12: rood bolletje bij 🛍️ Inkoop = nieuwe bestelverzoeken die nog niemand behandeld heeft (inkoop en beheerders)
+  let itimer = null;
+  async function inkoopKijk() {
+    if (document.visibilityState !== 'visible') return;
+    let n = 0; try { n = Number(await window.WISE.rpc('swift_inkoop_teller')) || 0; } catch (e) { return; }
+    const a = document.querySelector('#swnav a[data-f="inkoop.html"]');
+    if (a) { let bd = a.querySelector('.bdg'); if (n > 0) { if (!bd) { bd = document.createElement('i'); bd.className = 'bdg'; a.appendChild(bd); } bd.textContent = n; } else if (bd) bd.remove(); }
+    meerBadge();
+  }
+  window.wiseInkoopKijk = () => inkoopKijk();
+  function start(ik) { menu(ik); clearInterval(timer); timer = null; if (ik && ik.mag_uitgeven) { kijk(); timer = setInterval(kijk, 45000); }
+    clearInterval(itimer); itimer = null; if (ik && (ik.mag_inkoop || ik.is_beheerder)) { inkoopKijk(); itimer = setInterval(inkoopKijk, 60000); } }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && itimer) inkoopKijk(); });
   document.addEventListener('swift-ik', e => start(e.detail));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && timer) kijk(); });
   window.WISE.klaar().then(start).catch(() => {});

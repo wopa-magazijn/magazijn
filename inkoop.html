@@ -95,8 +95,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261209a"></script>
-<script src="bon.js?v=20261209a"></script>
+<script src="auth.js?v=20261209b"></script>
+<script src="bon.js?v=20261209b"></script>
 </head>
 <body>
 <main>
@@ -127,6 +127,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 <div id="print"></div>
 <div class="toast" id="toast"></div>
 <script>
+const wiseVz = a => WISE.rpc('swift_bestelverzoek_zet', a).then(r => { if (window.wiseInkoopKijk) setTimeout(window.wiseInkoopKijk, 300); return r; }); // 9/12: bolletje bij Inkoop meteen bijwerken
+
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -600,14 +602,14 @@ $('verzoeken').addEventListener('click', async e => {
     let n = 0; (v.regels || []).filter(r => !r.status).forEach(r => { voegToe({ invoer: (r.invoer || r.code) + ' (verzoek #' + nr + ' ' + v.door + ')', zoek: r.code || r.invoer, aantal: Number(r.aantal), aantal_gok: false, eenheid: '',
       gevonden: !!r.exact_id, exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, twijfel: false, nagekeken: true, keuzes: [] }); n++; });
     await haalLev(); bewaar(); teken();
-    try { await WISE.rpc('swift_bestelverzoek_zet', { p_nr: nr, p_status: 'in_behandeling', p_reden: null, p_regel: null, p_bon: null }); } catch (er) {}
+    try { await wiseVz({ p_nr: nr, p_status: 'in_behandeling', p_reden: null, p_regel: null, p_bon: null }); } catch (er) {}
     toast(n + ' regel(s) van verzoek #' + nr + ' op je inkoopbon gezet.'); laadVerzoeken(); $('werk').scrollIntoView({ behavior: 'smooth' }); return;
   }
   let st = 'besteld', reden = null;
   if (b.dataset.vn) { reden = prompt('Waarom wordt verzoek #' + nr + ' niet besteld? (' + v.door + ' krijgt dit te zien)'); if (reden === null) return; if (!reden.trim()) { toast('Geef een reden.'); return; } st = 'niet'; }
   else if (!confirm('Verzoek #' + nr + ' van ' + v.door + ' op "besteld" zetten?')) return;
   b.disabled = true;
-  try { await WISE.rpc('swift_bestelverzoek_zet', { p_nr: nr, p_status: st, p_reden: reden, p_regel: null, p_bon: null }); toast(st === 'niet' ? 'Op "niet bestellen" gezet. ' + v.door + ' krijgt een melding.' : 'Op "besteld" gezet. ' + v.door + ' krijgt een melding.'); laadVerzoeken(); }
+  try { await wiseVz({ p_nr: nr, p_status: st, p_reden: reden, p_regel: null, p_bon: null }); toast(st === 'niet' ? 'Op "niet bestellen" gezet. ' + v.door + ' krijgt een melding.' : 'Op "besteld" gezet. ' + v.door + ' krijgt een melding.'); laadVerzoeken(); }
   catch (er) { toast('Lukte niet: ' + er.message); b.disabled = false; }
 });
 async function laadMijn() {
@@ -665,6 +667,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261209a"></script>
+<script src="nav.js?v=20261209b"></script>
 </body>
 </html>
