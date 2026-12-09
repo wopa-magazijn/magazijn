@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261209s"></script>
+<script src="auth.js?v=20261209t"></script>
 </head>
 <body>
 <main>
@@ -817,6 +817,7 @@ $('klaar').addEventListener('click', e => {
   if (/\.html/.test(d)) { location.href = d; return; }
   const el = document.getElementById(d); if (!el) return;
   if (el.tagName === 'DETAILS') el.open = true;
+  const mi = el.closest('details.meerinst'); if (mi) mi.open = true;
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 laadKlaar();
@@ -959,8 +960,23 @@ document.getElementById('nws').addEventListener('click', async e => {
   await WISE.rpc('swift_nieuws_beheer', { p_actie: 'weg', p_id: Number(w.dataset.nweg) }); laadNws();
 });
 document.getElementById('nieuwsgroep').addEventListener('toggle', e => { if (e.target.open) laadNws(); });
+// 9/12: Beheer in twee lagen – wat je wekelijks gebruikt blijft zichtbaar, wat je één keer instelt zit per vak achter "⚙️ Meer instellingen"
+(function () {
+  const ZELDEN = { 'v-mensen': ['adoptgroep', 'tfgroep', 'rgroep', 'nieuwsgroep', 'mpgroep'], 'v-magazijn': ['instgroep', 'vzgroep', 'sgroep'], 'v-systeem': ['vlotgroep', 'schoongroep'] };
+  const st = document.createElement('style');
+  st.textContent = 'details.meerinst{margin:6px 0 14px;border:1px dashed var(--lijn,#d0d5dd);border-radius:14px;padding:0 10px}details.meerinst>summary{list-style:none;min-height:46px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:8px 0;font-weight:700;color:var(--mute,#5b6472);cursor:pointer}details.meerinst>summary small{order:3;flex-basis:100%;font-size:12.5px;line-height:1.35}details.meerinst>summary::-webkit-details-marker{display:none}details.meerinst>summary::after{content:"▸";margin-left:auto;transition:transform .2s}details.meerinst[open]>summary::after{transform:rotate(90deg)}details.meerinst[open]{padding-bottom:6px}';
+  document.head.appendChild(st);
+  Object.entries(ZELDEN).forEach(([vak, ids]) => {
+    const els = ids.map(i => document.getElementById(i)).filter(Boolean); if (!els.length) return;
+    const h = document.getElementById(vak); let laatst = h, n = h && h.nextElementSibling;
+    while (n && !(n.tagName === 'H2' && n.classList.contains('vak'))) { laatst = n; n = n.nextElementSibling; }
+    const w = document.createElement('details'); w.className = 'meerinst';
+    w.innerHTML = '<summary>⚙️ Meer instellingen <small style="font-weight:600">(' + els.map(e => (e.querySelector('summary') || {}).childNodes[0].textContent.replace(/\s*\(.*$/, '').trim()).join(' · ') + ')</small></summary>';
+    laatst.after(w); els.forEach(e => w.appendChild(e));
+  });
+})();
 // 4/12: beheer.html#<groep> opent meteen die groep (vanuit 🧭 of de WISE-hulp)
-if (location.hash && /^#[a-z-]+$/.test(location.hash)) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { if (el.tagName === 'DETAILS') { el.open = true; el.dispatchEvent(new Event('toggle')); } el.scrollIntoView({ block: 'start' }); } }, 600);
+if (location.hash && /^#[a-z-]+$/.test(location.hash)) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { const mi = el.closest('details.meerinst'); if (mi) mi.open = true; if (el.tagName === 'DETAILS') { el.open = true; el.dispatchEvent(new Event('toggle')); } el.scrollIntoView({ block: 'start' }); } }, 600);
 // 4/12: tweestapsverificatie – overzicht, verplicht aan/uit, terugzetten bij een verloren gsm
 async function laadTf() {
   try {
@@ -1183,7 +1199,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261209s"></script>
+<script src="nav.js?v=20261209t"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
