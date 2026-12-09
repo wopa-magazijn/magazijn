@@ -19,6 +19,7 @@ main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
 .kop b{font-size:26px;color:var(--blauw)}
 .kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
 button,input{font:inherit;font-size:17px}
+#vraag .kz.vakken{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#vraag .kz.vakken button{margin:0;min-height:52px;text-align:left}#vraag .kz.vakken button:last-child{grid-column:1/-1}
 .band{border-radius:12px;padding:10px 12px;margin:6px 0 8px;font-size:14px;font-weight:600}
 .vpknop button,.optel button{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-weight:700;background:var(--bg);color:var(--ink);cursor:pointer;margin-left:6px}.optel button{margin-left:0}
 .band.rood{background:var(--roodbg);color:var(--roodink)}.band.geel{background:var(--geelbg);color:var(--geelink)}.band.groen{background:var(--groenbg);color:var(--groenink)}.band.blauw{background:var(--blauwbg);color:var(--blauwink)}
@@ -123,8 +124,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261209z"></script>
-<script src="bon.js?v=20261209z"></script>
+<script src="auth.js?v=20261210a"></script>
+<script src="bon.js?v=20261210a"></script>
 </head>
 <body>
 <main>
@@ -546,13 +547,17 @@ $('lijst').addEventListener('click', async e => {
     }
     if (act === 'scan') return scanKlaar(a);
     if (act === 'klaar') {
-      // 9/12: WISE weet niet waar je het legt – het stelt een vak voor en jij bevestigt met één tik (of kiest een ander vak)
-      let vak = await autoVak(a);
-      if (vak) { const v = (VAKKEN || await laadVakken()).filter(x => x.actief);
-        const keuzes = [{ t: '✓ Ja, het ligt in ' + vak, v: vak }].concat(v.filter(x => x.tekst !== vak).map(x => { const bez = (x.bezet || []).filter(q => q.nr !== a.nr); return { t: '🗄️ ' + x.tekst + (bez.length ? '  (al: #' + bez.map(q => q.nr).join(', #') + ')' : ''), v: x.tekst }; })).concat([{ t: '— Geen vak', v: '' }]);
-        const alIets = ((v.find(x => x.tekst === vak) || {}).bezet || []).filter(q => q.nr !== a.nr).length > 0;
-        const k = await vraag('📮 Leg het in vak ' + vak, 'WISE stelt dit vak voor' + (alIets ? ' (daar ligt al iets van ' + a.technieker + ')' : ' (het is leeg)') + '. Ligt het ergens anders? Tik dan het juiste vak aan. ' + a.technieker + ' krijgt het vak in zijn melding.', '', 'geen', keuzes);
-        if (k == null) return; vak = typeof k === 'object' ? k.v : k; }
+      // 9/12: wie klaarlegt, duidt zelf het vak aan waar het ligt (geen voorgekozen vak). Bovenaan staat het vak waar al iets van
+      //       dezelfde technieker ligt, dan de lege vakken – als hulp, niet als keuze.
+      let vak = '';
+      { const v = (VAKKEN || await laadVakken()).filter(x => x.actief);
+        if (v.length) {
+          const bez = x => (x.bezet || []).filter(q => q.nr !== a.nr), zelfde = x => bez(x).some(q => q.technieker === a.technieker);
+          const rang = x => zelfde(x) ? 0 : bez(x).length ? 2 : 1, rij = v.slice().sort((p, q) => rang(p) - rang(q));
+          const keuzes = rij.map(x => ({ t: x.tekst + ' · ' + (zelfde(x) ? 'hier ligt al iets van ' + String(a.technieker).split(' ')[0] : bez(x).length ? 'al #' + bez(x).map(q => q.nr).join(', #') : 'leeg'), v: x.tekst })).concat([{ t: '— Geen vak (bv. te groot, ligt aan de toog)', v: '' }]);
+          const pr = vraag('In welk vak leg je #' + nr + '?', 'Tik het vak aan waar het echt ligt. ' + a.technieker + ' krijgt dat vak in zijn melding.', '', 'geen', keuzes);
+          const kz = $('vraag').querySelector('.kz'); kz.classList.add('vakken'); const k = await pr; kz.classList.remove('vakken');
+          if (k == null) return; vak = typeof k === 'object' ? k.v : k; } }
       b.disabled = true; const d = await metOvername('swift_aanvraag_klaar', { p_nr: nr, p_vak: vak || null }, a); VAKKEN = null;
       if (d && !d.ok) toast(d.reden === 'nog_open' ? 'Nog ' + d.aantal + ' artikel(s) aan te duiden.' : FOUT[d.reden] || 'Niet gelukt.');
       else if (d) {
@@ -726,6 +731,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261209z"></script>
+<script src="nav.js?v=20261210a"></script>
 </body>
 </html>
