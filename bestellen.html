@@ -100,14 +100,17 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .qrvk b{font-size:18px}.qrb{display:flex;justify-content:center}.qrb svg{width:min(78vw,300px);height:min(78vw,300px)}.qrvk p{margin:0;font-size:15px;color:#5b6472}
 .qrvk button{font:inherit;font-size:17px;font-weight:700;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;cursor:pointer}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
+#pickscan[hidden],#lopend[hidden]{display:none!important}#lopend{border:1px solid var(--line,#e3e6ea);border-radius:14px;padding:8px 12px;margin:0 0 10px;background:var(--card,#f6f7f9)}#lopend .lr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#e3e6ea);cursor:pointer}#lopend .lr:last-child{border-bottom:0}#lopend .lr b{font-size:15px}#lopend .lr span{font-size:13px;color:var(--mute,#5b6472)}#lopend h3{margin:2px 0 2px;font-size:14px}
 </style>
-<script src="auth.js?v=20261210l"></script>
+<script src="auth.js?v=20261210m"></script>
 </head>
 <body>
 <main>
 <div class="kop"><b id="kopnaam">🛒 Bestellen</b></div>
 <div id="wachtfout"></div>
 <div id="venster" class="band later">Even kijken of het magazijn bestellingen aanneemt…</div>
+<div id="lopend" hidden></div>
+<button type="button" class="btn" id="pickscan" hidden style="width:100%;margin:0 0 10px;background:var(--ok,#3f7d1c);color:#fff;border-color:transparent;font-weight:700">📷 Pickbon scannen &amp; meenemen</button>
 <div id="recht" class="band dicht" style="display:none">Je hebt (nog) geen recht om materiaal te bestellen. Vraag het aan een beheerder.</div>
 
 <div id="bijbalk"></div>
@@ -139,9 +142,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 </div>
 
 <h2>Mijn bestellingen <small id="mtel"></small></h2>
-<button type="button" class="btn" id="pickscan" style="width:100%;margin:0 0 10px;background:var(--ok,#3f7d1c);color:#fff;border-color:transparent;font-weight:700">📷 Pickbon scannen · materiaal meenemen</button>
 <div id="mijn"><p class="leeg">Laden…</p></div>
-<p class="note">Je bestelling komt bij het magazijn. Zij picken ze en leggen ze in een ophaalvak, met een pickbon erbij. Neem je ze mee? Scan de QR-code op de pickbon (knop hierboven). Zolang niemand eraan begon, kan je ze nog annuleren.</p>
+<p class="note">Je bestelling komt bij het magazijn. Zij picken ze en leggen ze in een ophaalvak, met een pickbon erbij. Neem je ze mee? Scan de QR-code op de pickbon (groene knop bovenaan). Zolang niemand eraan begon, kan je ze nog annuleren.</p>
 </main>
 <div id="sppan"><div role="dialog" aria-label="Ingesproken bestelling"></div></div>
 <div class="toast" id="toast"></div>
@@ -807,6 +809,11 @@ const STATUS = { nieuw: 'Te picken', in_behandeling: 'In picking', klaar: 'Klaar
 const RSTAT = { klaar: '✓', deels: 'deels', backorder: 'backorder', alternatief: 'ander artikel', geweigerd: 'niet', open: '' };
 let mijn = [];
 function tekenMijn() {
+  // 9/12: lopende orders compact bovenaan (Frederik: niet onder favorieten en vaak besteld moeten zoeken)
+  { const lp = mijn.filter(a => ['nieuw', 'in_behandeling', 'klaar'].includes(a.status)), el = $('lopend');
+    const tk = a => a.status === 'klaar' ? '✅ <b style="color:var(--ok,#3f7d1c)">Klaar voor afhaling</b>' + (a.ophaalvak ? ' · vak ' + esc(a.ophaalvak) : '') : a.status === 'in_behandeling' ? '👷 In picking' : a.wacht_levering ? '🚚 Backorder' : a.ter_goedkeuring ? '🛑 Wordt nagekeken' : '📥 Te picken';
+    el.hidden = !lp.length; $('pickscan').hidden = !lp.some(a => a.status === 'klaar');
+    el.innerHTML = lp.length ? '<h3>📦 Je lopende orders</h3>' + lp.map(a => '<div class="lr" data-naar="' + esc(a.nr) + '"><div><b>#' + esc(a.nr) + ' · ' + esc(a.project || '') + '</b><br><span>' + tk(a) + '</span></div><span>›</span></div>').join('') : ''; }
   const open = mijn.filter(a => a.status !== 'opgehaald' && a.status !== 'geannuleerd').length;
   $('mtel').textContent = open ? open + ' lopend' : '';
   if (!mijn.length) { $('mijn').innerHTML = '<p class="leeg">Nog geen bestellingen.</p>'; return; }
@@ -843,6 +850,7 @@ async function zelfAfhalen(tekst, nr) {
   if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) {}
   laadMijn();
 }
+$('lopend').addEventListener('click', e => { const r = e.target.closest('[data-naar]'); if (!r) return; const k = [...document.querySelectorAll('#mijn .best')].find(b => b.querySelector('b') && b.querySelector('b').textContent.startsWith('#' + r.dataset.naar + ' ')); if (k) { k.scrollIntoView({ behavior: 'smooth', block: 'center' }); k.animate([{ outline: '3px solid #93c03f' }, { outline: '3px solid transparent' }], { duration: 1600 }); } });
 $('pickscan').addEventListener('click', async () => {
   if (!window.wiseScan) { toast('Scannen werkt niet in deze browser.'); return; }
   const c = await window.wiseScan(); if (!c) return;
@@ -919,6 +927,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261210l"></script>
+<script src="nav.js?v=20261210m"></script>
 </body>
 </html>
