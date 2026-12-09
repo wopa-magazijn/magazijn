@@ -19,7 +19,8 @@ main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
 .kop b{font-size:26px;color:var(--blauw)}
 .kop span{color:var(--groen);font-weight:800;letter-spacing:2px;font-size:13px}
 button,input{font:inherit;font-size:17px}
-.band{border-radius:12px;padding:12px 14px;margin:6px 0 10px;font-size:15px;font-weight:600}
+.band{border-radius:12px;padding:10px 12px;margin:6px 0 8px;font-size:14px;font-weight:600}
+.vpknop button,.optel button{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-weight:700;background:var(--bg);color:var(--ink);cursor:pointer;margin-left:6px}.optel button{margin-left:0}
 .band.rood{background:var(--roodbg);color:var(--roodink)}.band.geel{background:var(--geelbg);color:var(--geelink)}.band.groen{background:var(--groenbg);color:var(--groenink)}.band.blauw{background:var(--blauwbg);color:var(--blauwink)}
 .band button{margin-top:8px;min-height:40px;border:0;border-radius:10px;padding:0 12px;font-weight:700;background:var(--bg);color:var(--ink);cursor:pointer;font-size:15px}
 .balk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 4px}
@@ -122,8 +123,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261209r"></script>
-<script src="bon.js?v=20261209r"></script>
+<script src="auth.js?v=20261209s"></script>
+<script src="bon.js?v=20261209s"></script>
 </head>
 <body>
 <main>
@@ -137,6 +138,7 @@ details.a>summary::-webkit-details-marker{display:none}
   <button type="button" id="scanqr" title="Scan de ophaal-QR op de gsm van de technieker of op de bon">📷 Scan ophaal-QR</button>
   <span class="st" id="st"></span>
 </div>
+<div id="vpknop" class="vpknop"></div><div class="optel"><button type="button" id="mijnuren">🔔 Mijn meldingsuren</button></div>
 <details id="vakbeheer" class="vakb"><summary>📮 Ophaalvakken en 📏 eenheden instellen</summary><div id="vakin"><p class="leeg">Laden…</p></div></details>
 <div id="vpick"></div>
 <div id="lijst"><p class="leeg">Laden…</p></div>
@@ -302,7 +304,8 @@ function tekenVpick(bron) {
     x.tot += Number(r.aantal) || 0; x.wie.push({ nr: a.nr, n: Number(r.aantal) || 0, t: a.technieker }); m.set(k, x);
   }));
   const rij = [...m.values()].filter(x => x.wie.length > 1).sort((p, q) => (p.loc ? 0 : 1) - (q.loc ? 0 : 1) || p.loc.localeCompare(q.loc, 'nl', { numeric: true }) || p.naam.localeCompare(q.naam, 'nl'));
-  if (!aan) { el.innerHTML = '<div class="vp"><div class="kop"><span>🧭 Verzamelpick' + (rij.length ? ' <small>(' + rij.length + ' artikel' + (rij.length === 1 ? '' : 's') + ' in meerdere bestellingen)</small>' : '') + '</span><button type="button" data-vp="1">Aanzetten</button></div></div>'; return; }
+  const vk = document.getElementById('vpknop'); if (vk) vk.innerHTML = '🧭 Verzamelpick: ' + (aan ? '<b>aan</b>' : 'uit') + ' <button type="button" data-vp="' + (aan ? '0' : '1') + '">' + (aan ? 'Uitzetten' : 'Aanzetten') + '</button>';
+  if (!aan) { el.innerHTML = rij.length > 1 ? '<div class="vp"><div class="kop"><span>🧭 ' + rij.length + ' artikels zitten in meerdere bestellingen</span><button type="button" data-vp="1">Samen nemen</button></div></div>' : ''; return; }
   el.innerHTML = '<div class="vp"><div class="kop"><span>🧭 Verzamelpick <small>· neem samen mee</small></span><button type="button" data-vp="0">Uitzetten</button></div>' +
     (rij.length ? rij.map(x => '<div class="rij"><div class="tot">' + getal(x.tot) + '×</div><div><b>' + esc(x.naam) + '</b><br><small>' + esc(x.code) + '</small>' + (x.loc ? ' · <span class="loc">📍 ' + esc(x.loc) + '</span>' : ' · <small>locatie onbekend</small>') + (ehVan(x.r) ? '<br><small>' + esc(ehTekst(x.r, x.tot)) + '</small>' : '') + '</div><div class="wie">' + x.wie.map(w => '#' + w.nr + ' ×' + getal(w.n) + ' <small>(' + esc(String(w.t || '').split(' ')[0]) + ')</small>').join(' · ') + '</div></div>').join('')
       : '<p class="leeg" style="margin:8px 0 0">Nu zit geen enkel artikel in meer dan 1 open bestelling.</p>') + '</div>';
@@ -467,7 +470,7 @@ function toonDienst(m) {
     : '🔕 Je meldingen staan aan, maar je uren zijn nu niet bezig.' + (volg ? ' Volgende keer: ' + esc(volg) + '.' : '');
   d.innerHTML = ikzin + ' ' + wie + (m.magazijn_open === false ? ' Het magazijn is nu dicht.' : '') +
     (window.wiseWeg ? '<br>' + window.wiseWeg.html(Object.assign({}, m, { overname: false })) : '') +
-    '<br><button type="button" id="mijnuren">🔔 Mijn meldingsuren</button>' + ('Notification' in window && Notification.permission === 'default' ? ' <button type="button" id="melding_toestel">📳 Meldingen op dit toestel toestaan</button>' : '');
+    ('Notification' in window && Notification.permission === 'default' ? '<br><button type="button" id="melding_toestel">📳 Meldingen op dit toestel toestaan</button>' : '');
 }
 let printerActief = false;
 
@@ -637,6 +640,9 @@ $('lijst').addEventListener('submit', async e => {
     res.innerHTML = box._res.length ? box._res.map((r, i) => '<button type="button" data-pick="' + i + '">' + (r.foto ? '<img class="zf" src="' + esc(r.foto) + '" alt="" loading="lazy">' : '') + '<span><b>' + esc(r.code) + '</b> ' + esc(r.omschrijving) + '</span><span>' + (r.voorraad != null ? esc(getal(r.voorraad)) : '') + '</span></button>').join('') : '<p class="leeg">Niets gevonden.</p>'; }
   catch (err) { res.innerHTML = '<p class="leeg">Zoeken lukte niet.</p>'; }
 });
+// 9/12: bestellingen meteen bovenaan – afdrukken, ophaalvakken, verzamelpick, meldingsuren en 'toon afgewerkt' in ⚙️
+const opb = () => window.wiseOpberg && window.wiseOpberg('.balk', ['#bonkeuze', '#alles', '#vpknop', '.optel', '#vakbeheer'], '⚙️ Afdrukken, ophaalvakken en meer');
+if (window.wiseOpberg) opb(); else addEventListener('load', opb);
 document.addEventListener('click', async e => {
   if (e.target.id === 'mijnuren' && ik) window.wiseMeldingen(ik.id, ik.naam);
   if (e.target.id === 'melding_toestel') { try { await Notification.requestPermission(); } catch (x) {} laad(); }
@@ -705,6 +711,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
 }
 </script>
-<script src="nav.js?v=20261209r"></script>
+<script src="nav.js?v=20261209s"></script>
 </body>
 </html>

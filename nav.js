@@ -1974,7 +1974,7 @@ window.wiseAankoop = (function () {
   const css = '.wpj{position:relative;min-width:0;width:100%}.wpj>input{width:100%;box-sizing:border-box}.wpj-l{position:absolute;left:0;right:0;top:100%;z-index:60;background:#fff;border:1px solid #d0d5dd;border-radius:12px;box-shadow:0 8px 24px rgba(16,24,40,.15);max-height:320px;overflow:auto;margin-top:4px}' +
     '.wpj-l button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef0f3;background:#fff;padding:10px 12px;font:inherit;color:#101828;cursor:pointer;min-height:0;margin:0}.wpj-l button:hover,.wpj-l button:focus{background:#f2f4f7}' +
     '.wpj-l small{display:block;color:#5b6472;font-size:13px;margin-top:2px}.wpj-l .nw{color:#2a347c;font-weight:700}' +
-    '.wpj-k{min-width:0;margin-top:2px;padding:8px 10px;border-radius:10px;background:#eef2ff;color:#1d2a6b;font-size:14px;line-height:1.4;display:flex;gap:8px;align-items:flex-start}.wpj-k div{flex:1;min-width:0}.wpj-k a{color:#1d2a6b}' +
+    '.wpj-k[hidden]{display:none!important}.wpj-k{min-width:0;margin-top:2px;padding:8px 10px;border-radius:10px;background:#eef2ff;color:#1d2a6b;font-size:14px;line-height:1.4;display:flex;gap:8px;align-items:flex-start}.wpj-k div{flex:1;min-width:0}.wpj-k a{color:#1d2a6b}' +
     '.wpj-k button{flex:none;width:auto;min-height:34px;padding:0 10px;margin:0;border:1px solid #2a347c;border-radius:10px;background:#fff;color:#2a347c;font:inherit;font-size:13px;font-weight:700;cursor:pointer}' +
     '#wpjf{position:fixed;inset:0;z-index:9999;background:rgba(16,24,40,.45);display:flex;align-items:flex-end;justify-content:center}#wpjf form{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px;display:grid !important;grid-template-columns:minmax(0,1fr) !important;gap:8px;max-height:92vh;overflow:auto;margin:0;box-sizing:border-box}' +
     '#wpjf h3{margin:0 0 4px;font-size:19px}#wpjf label{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;margin:0;font-size:13px;font-weight:700;color:#5b6472}#wpjf input,#wpjf textarea{width:100%;box-sizing:border-box;min-width:0;font:inherit;font-size:16px;padding:10px;border:1px solid #d0d5dd;border-radius:10px;color:#101828}' +
@@ -2079,3 +2079,21 @@ window.wiseAankoop = (function () {
     if (inp.value.trim()) zoek(inp.value, false);
   };
 })();
+// 9/12: ⚙️ opbergvak – instellingen en extra's die je zelden nodig hebt, dicht onder de titel, zodat het werk meteen bovenaan staat.
+window.wiseOpberg = function (naNa, items, titel) {
+  const main = document.querySelector('main'); if (!main) return null;
+  let d = document.getElementById('swopberg');
+  if (!d) {
+    if (!document.getElementById('swopb-stijl')) { const st = document.createElement('style'); st.id = 'swopb-stijl';
+      st.textContent = '#swopberg{margin:4px 0 10px;border:1px solid var(--line,#e4e7ec);border-radius:14px;padding:0 12px;background:var(--card,transparent)}#swopberg>summary{list-style:none;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--blauw,#2a347c);cursor:pointer}#swopberg>summary::-webkit-details-marker{display:none}#swopberg>summary::after{content:"▸";margin-left:auto;transition:transform .2s}#swopberg[open]>summary::after{transform:rotate(90deg)}#swopberg .swopb-in{display:flex;flex-direction:column;gap:10px;padding:2px 0 12px}#swopberg .swopb-in>*{margin:0!important}#swopberg .swopb-in>button{align-self:flex-start;min-height:40px;border:1px solid var(--line,#d0d5dd);border-radius:10px;padding:0 12px;font:inherit;font-weight:700;background:var(--bg,#fff);color:var(--ink,#14181f);cursor:pointer}';
+      document.head.appendChild(st); }
+    d = document.createElement('details'); d.id = 'swopberg';
+    d.innerHTML = '<summary>' + (titel || '⚙️ Instellingen en extra') + '</summary><div class="swopb-in"></div>';
+    const ank = typeof naNa === 'string' ? main.querySelector(naNa) : naNa;
+    if (ank && ank.parentNode) ank.parentNode.insertBefore(d, ank.nextSibling); else main.prepend(d);
+  }
+  const bin = d.querySelector('.swopb-in');
+  const verhuis = () => { let alle = true; items.forEach(sel => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el) { alle = false; return; } if (el.parentNode !== bin) bin.appendChild(el); }); return alle; };
+  if (!verhuis()) { const mo = new MutationObserver(() => { if (verhuis()) mo.disconnect(); }); mo.observe(main, { childList: true, subtree: true }); setTimeout(() => mo.disconnect(), 15000); }
+  return bin;
+};
