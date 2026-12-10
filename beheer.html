@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261210z"></script>
+<script src="auth.js?v=20261210za"></script>
 </head>
 <body>
 <main>
@@ -159,6 +159,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <input class="zoek" id="logq" type="search" placeholder="Artikelcode, naam of actie (bv. XVB, Stefan, rechten, eenheid)" autocomplete="off">
 <div id="loglijst"><p class="sub">Typ minstens 2 tekens. Je ziet de laatste 60 wijzigingen die passen.</p></div></div></details>
 <details class="groep" id="meldgroep"><summary>💬 Meldingen en ideeën van gebruikers<span class="n" id="meldn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="meld"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="aitgroep"><summary>🤖 WISE-hulp: wat moet ze nog leren?<span class="n" id="aitn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="ait"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="vlotgroep"><summary>📏 Hoe vlot gaat het? (laatste 30 dagen, zonder namen)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="vlot"><p class="leeg">Laden…</p></div></details>
 <details class="groep" id="systeemgroep"><summary>🩺 Systeemstatus (wordt elke 5 min nagekeken)<span class="n" id="sysn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sys"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="schoongroep"><summary>🧹 Schone start (alles terug op 0)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="schoon"><p class="sub">Laden…</p></div></details>
@@ -1047,6 +1048,20 @@ document.getElementById('meld').addEventListener('click', async e => {
   catch (er) { b.disabled = false; alert('Lukte niet: ' + er.message); }
 });
 laadMeld();
+// 10/12: vragen waar WISE-hulp niet zeker was of een 👎 kreeg. Stuur ze door aan Claude: die werkt de uitleg (tabel wise_ai_uitleg) bij.
+async function laadAit() {
+  const el = document.getElementById('ait'); if (!el) return;
+  try {
+    const d = await WISE.rpc('swift_ai_twijfel', { p_dagen: 30 }); if (!d.ok) { el.innerHTML = '<p class="sub">Alleen voor beheerders.</p>'; return; } d.lijst = d.lijst || [];
+    const n = document.getElementById('aitn'); if (n) { n.textContent = d.lijst.length; n.style.visibility = d.lijst.length ? 'visible' : 'hidden'; }
+    const tijd = t => new Intl.DateTimeFormat('nl-BE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Brussels' }).format(new Date(t));
+    el.innerHTML = '<p class="sub" style="margin:0">Laatste 30 dagen: ' + d.totaal + ' vragen van ' + d.mensen + ' personen · 👍 ' + d.goed + ' · 👎 ' + d.slecht + '. Hieronder de vragen waar WISE-hulp niet zeker was, een 👎 kreeg of niet antwoordde. Geef deze lijst aan Claude: die vult de uitleg aan.</p>' +
+      (d.lijst.length ? d.lijst.map(q => '<div style="border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:4px">' +
+        '<div><b>' + esc(q.naam || '?') + '</b> <span class="sub">· ' + esc(q.rol) + ' · ' + esc(tijd(q.gemaakt)) + ' · ' + (q.fout ? '⚠️ geen antwoord' : q.oordeel < 0 ? '👎' : '❔ niet zeker') + '</span></div>' +
+        '<div><b>Vraag:</b> ' + esc(q.vraag) + '</div><div class="sub" style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(q.antwoord || '') + '</div></div>').join('') : '<p class="leeg">Niets: WISE-hulp kon alles beantwoorden. 🎉</p>');
+  } catch (e) { el.innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+window.laadAit = laadAit; laadAit();
 // 5/12: 📈 wie gebruikt WISE al (aangemeld, meldingen aan, tweestaps, eerste en laatste bestelling)
 async function laadAdopt() {
   const el = document.getElementById('adopt'); if (!el) return;
@@ -1133,7 +1148,7 @@ document.getElementById('nieuwsgroep').addEventListener('toggle', e => { if (e.t
   // nieuw tabblad 📊 Opvolging (rapporten en cijfers), vóór Magazijn
   const op = document.createElement('div'); op.className = 'tabp'; op.dataset.tab = 'v-opvolging';
   op.innerHTML = '<h2 class="vak" id="v-opvolging">📊 Opvolging</h2><p class="sub tabuitleg">Cijfers en rapporten: wie WISE gebruikt, wat er besteld wordt, hoe vlot het gaat en wie wat deed.</p>';
-  ['adoptgroep', 'bpgroep', 'mrgroep', 'gvgroep', 'vlotgroep', 'loggroep'].forEach(id => { const el = document.getElementById(id); if (el) op.appendChild(el); });
+  ['adoptgroep', 'bpgroep', 'mrgroep', 'gvgroep', 'vlotgroep', 'aitgroep', 'loggroep'].forEach(id => { const el = document.getElementById(id); if (el) op.appendChild(el); });
   if (panelen['v-magazijn']) panelen['v-magazijn'].before(op); else main.appendChild(op);
   panelen['v-opvolging'] = op;
   document.querySelectorAll('details.meerinst').forEach(m => { if (!m.querySelector('details.groep')) m.remove(); else { const sm = m.querySelector('summary small'); if (sm) sm.textContent = '(' + [...m.querySelectorAll('details.groep>summary')].map(x => x.childNodes[0].textContent.replace(/\s*\(.*$/, '').trim()).join(' · ') + ')'; } });
@@ -1390,7 +1405,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261210z"></script>
+<script src="nav.js?v=20261210za"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {

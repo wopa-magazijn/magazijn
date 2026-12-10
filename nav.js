@@ -1225,6 +1225,7 @@ window.wiseEh = (function () {
     '#aipan .log{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}#aipan .m{max-width:88%;padding:10px 12px;border-radius:14px;font-size:15px;line-height:1.4;white-space:pre-wrap}' +
     '#aipan .ik{align-self:flex-end;background:#2a347c;color:#fff;border-bottom-right-radius:4px}#aipan .hulp{align-self:flex-start;background:#f1f3f7;border-bottom-left-radius:4px}#aipan .mf{background:#fef3f2;color:#b42318}' +
     '#aipan .kn{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#aipan .kn button{min-height:38px;border:1px solid #2a347c;background:#fff;color:#2a347c;border-radius:10px;font:inherit;font-weight:700;padding:0 10px;cursor:pointer}#aipan .kn button.ja{background:#079455;border-color:#079455;color:#fff}' +
+    '#aipan .oo{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:#5b6472}#aipan .oo button{min-height:34px;border:1px solid #d0d5dd;background:#fff;color:#14181f;border-radius:10px;font:inherit;font-size:14px;padding:0 10px;cursor:pointer}' +
     '#aipan .vs{margin-top:8px;padding:8px;border:1px dashed #079455;border-radius:10px;background:#f6fef9}' +
     '#aipan form{display:flex;gap:6px;padding:10px;border-top:1px solid #e4e7ec}#aipan input{flex:1;min-height:48px;border:1px solid #d0d5dd;background:#fff!important;color:#14181f!important;border-radius:12px;padding:0 12px;font:inherit;font-size:16px}#aipan form button{min-width:48px;min-height:48px;border:0;border-radius:12px;background:#2a347c;color:#fff;font-size:20px;cursor:pointer}#aipan form button.mic{background:#f79009}#aipan form button.mic.on{animation:aip 1s infinite}@keyframes aip{50%{opacity:.5}}' +
     '#aipan .tips{display:flex;flex-wrap:wrap;gap:6px}#aipan .tips button{border:1px solid #d0d5dd;background:#fff;color:#14181f!important;text-align:left;border-radius:999px;min-height:36px;padding:0 12px;font:inherit;font-size:14px;cursor:pointer}';
@@ -1248,12 +1249,16 @@ window.wiseEh = (function () {
   const TIPS = { map: f => (TIPSR[rol()] || TIPSR.technieker).map(f) };
   // 10/12: alle blokken van Beheer (de databank laat alleen toe wat deze persoon mag)
   const GROEPEN = ['v-mensen', 'v-opvolging', 'v-magazijn', 'v-toestellen', 'v-systeem', 'klaargroep', 'nieuwgroep', 'uitgroep', 'tfgroep', 'rgroep', 'mpgroep', 'vlgroep', 'adoptgroep', 'nieuwsgroep', 'medgroep',
-    'bpgroep', 'mrgroep', 'gvgroep', 'vlotgroep', 'loggroep', 'instgroep', 'vzgroep', 'sgroep', 'pjgroep', 'spgroep', 'etgroep', 'tgroep', 'geluidgroep', 'pgroep', 'lampgroep', 'vkgroep', 'meldgroep', 'systeemgroep', 'schoongroep'];
+    'bpgroep', 'mrgroep', 'gvgroep', 'vlotgroep', 'aitgroep', 'loggroep', 'instgroep', 'vzgroep', 'sgroep', 'pjgroep', 'spgroep', 'etgroep', 'tgroep', 'geluidgroep', 'pgroep', 'lampgroep', 'vkgroep', 'meldgroep', 'systeemgroep', 'schoongroep'];
   function teken() {
     log.innerHTML = (gesprek.length ? '' : '<div class="m hulp">Dag! Ik ken WISE en kijk mee naar de stand van vandaag. Vraag gerust iets, of tik op een voorbeeld. ' + (rol() === 'beheer' ? 'Ik verander zelf niets: een voorstel voer je zelf uit met ✓.' : 'Ik verander zelf niets.') + '</div><div class="tips">' + TIPS.map(t => '<button type="button" data-tip="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>') +
       gesprek.map((g, i) => '<div class="m ' + (g.rol === 'ik' ? 'ik' : g.fout ? 'hulp mf' : 'hulp') + '">' + esc(String(g.tekst == null ? '' : g.tekst).replace(/\*\*/g, '')) +
         ((g.ga_naar || []).length ? '<div class="kn">' + g.ga_naar.map(x => '<button type="button" data-ga="' + esc(x.doel) + '">➜ ' + esc(x.titel) + '</button>').join('') + '</div>' : '') +
-        (g.voorstel || []).map((v, j) => '<div class="vs">💡 ' + esc(v.uitleg) + (v.gedaan ? '<br><b>' + esc(v.gedaan) + '</b>' : '<div class="kn"><button type="button" class="ja" data-vs="' + i + ':' + j + '">✓ Doe het</button></div>') + '</div>').join('') + '</div>').join('');
+        (g.voorstel || []).map((v, j) => '<div class="vs">💡 ' + esc(v.uitleg) + (v.gedaan ? '<br><b>' + esc(v.gedaan) + '</b>' : '<div class="kn"><button type="button" class="ja" data-vs="' + i + ':' + j + '">✓ Doe het</button></div>') + '</div>').join('') +
+        // 10/12: 👍/👎 per antwoord; niet zeker of 👎 → snel via Iets melden (zo ziet de beheerder wat WISE-hulp nog moet leren)
+        (g.rol === 'hulp' && g.id && !g.fout ? '<div class="oo">' + (g.zeker === false ? '<span>Niet helemaal zeker.</span> ' : '') +
+          (g.oordeel ? '<span>' + (g.oordeel > 0 ? '👍 Bedankt!' : '👎 Genoteerd.') + '</span>' : '<span>Geholpen?</span><button type="button" data-oo="' + i + ':1">👍</button><button type="button" data-oo="' + i + ':-1">👎</button>') +
+          ((g.zeker === false || g.oordeel < 0) ? '<button type="button" data-meld="1">💬 Vraag het aan een collega</button>' : '') + '</div>' : '') + '</div>').join('');
     log.scrollTop = log.scrollHeight;
   }
   function gaNaar(d) {
@@ -1282,11 +1287,20 @@ window.wiseEh = (function () {
       if (!a || !a.klaar) throw new Error('Geen antwoord gekregen. Probeer opnieuw.');
       if (a.status === 'fout') throw new Error(a.fout || 'De AI antwoordde niet goed.');
       const d = a.antwoord || {};
-      gesprek[plek] = { rol: 'hulp', tekst: d.antwoord || '(geen antwoord)', ga_naar: d.ga_naar || [], voorstel: d.voorstel || [] };
+      gesprek[plek] = { rol: 'hulp', id: r.id, zeker: d.zeker !== false, tekst: d.antwoord || '(geen antwoord)', ga_naar: d.ga_naar || [], voorstel: d.voorstel || [] };
     } catch (e) { gesprek[plek] = { rol: 'hulp', tekst: e.message, fout: true }; }
     finally { bezig = false; bewaar(); teken(); }
   }
   knop.addEventListener('click', () => { pan.style.display = 'flex'; teken(); setTimeout(() => inp.focus(), 50); });
+  // 10/12: op Start een duidelijke knop naar WISE-hulp (zelf antwoorden vinden in plaats van iemand te moeten vragen)
+  (function startKnop() {
+    if (!/(^|\/)(index\.html)?$/.test(location.pathname)) return;
+    let n = 0; const t = setInterval(() => { const ik = WISE.ik && WISE.ik(), f = document.getElementById('f');
+      if ((ik && f) || ++n > 50) { clearInterval(t); if (!ik || !ik.ai_hulp || !f || document.getElementById('aistart')) return;
+        const c = document.createElement('button'); c.type = 'button'; c.id = 'aistart'; c.textContent = '🤖 Hoe werkt iets? Vraag het aan WISE-hulp';
+        c.style.cssText = 'display:block;width:100%;margin:8px 0 4px;min-height:44px;border:1px dashed #2a347c;border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer';
+        c.onclick = () => knop.click(); f.insertAdjacentElement('afterend', c); } }, 100);
+  })();
   pan.querySelector('form').addEventListener('submit', e => { e.preventDefault(); vraag(inp.value); });
   pan.addEventListener('click', async e => {
     if (e.target === pan) { pan.style.display = 'none'; return; }
@@ -1294,6 +1308,9 @@ window.wiseEh = (function () {
     if (b.dataset.a === 'dicht') { pan.style.display = 'none'; return; }
     if (b.dataset.a === 'wis') { gesprek = []; bewaar(); teken(); return; }
     if (b.dataset.tip) return vraag(b.dataset.tip);
+    if (b.dataset.meld) { pan.style.display = 'none'; if (window.wiseMeld) window.wiseMeld(); return; }
+    if (b.dataset.oo) { const [i, w] = b.dataset.oo.split(':').map(Number), g = gesprek[i]; if (!g) return; g.oordeel = w; bewaar(); teken();
+      try { await WISE.rpc('swift_ai_oordeel', { p_id: g.id, p_goed: w > 0 }); } catch (e) {} return; }
     if (b.dataset.ga) return gaNaar(b.dataset.ga);
     if (b.classList.contains('mic')) { if (!window.wiseSpreek || !window.wiseSpreek({ knop: b, doorlopend: true, stilte: 2000, luister: () => { inp.placeholder = 'Ik luister…'; }, tussen: t => { inp.value = t; }, klaar: (t, ruw) => { inp.placeholder = 'Vraag iets…'; vraag(ruw || t); }, niets: m => { inp.placeholder = m; } })) alert('Inspreken werkt niet in deze browser.'); return; }
     if (b.dataset.vs) {
