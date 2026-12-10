@@ -126,8 +126,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
   #res:not(:empty)~#snel{display:none}
 }
 </style>
-<script src="auth.js?v=20261210zc"></script>
-<script src="bon.js?v=20261210zc"></script>
+<script src="auth.js?v=20261210zd"></script>
+<script src="bon.js?v=20261210zd"></script>
 </head>
 <body>
 <main>
@@ -430,6 +430,16 @@ $('druk').addEventListener('click', async () => {
   if ($('tech').value.trim().length < 2) { toast('Vul eerst de technieker in.'); $('tech').focus(); return; }
   if (!regels.length) { toast('Voeg eerst artikels toe.'); return; }
   if (!RET && window.wiseWachter && !(await window.wiseWachter.controle(regels, 'uit'))) return;   // 5/12: slimme wachter
+  // 10/12: telt mee met wat deze persoon de laatste dagen al besteld of meegekregen heeft (grens in Beheer → anti-speelvogel)
+  let grens = null;
+  if (!RET && !BAK) {
+    try { grens = await WISE.rpc('swift_uitgifte_grens', { p_technieker: $('tech').value, p_regels: regels }); } catch (e) { grens = null; }
+    if (grens && grens.ok && grens.boven) {
+      const eur = x => '€ ' + Math.round(Number(x) || 0).toLocaleString('nl-BE');
+      const wat = [grens.bonnen ? grens.bonnen + (grens.bonnen === 1 ? ' bon' : ' bonnen') : '', grens.orders_open ? grens.orders_open + (grens.orders_open === 1 ? ' order' : ' orders') + ' nog af te halen' : ''].filter(Boolean).join(', ');
+      if (!confirm('⚠️ ' + grens.naam + ' heeft de laatste ' + grens.dagen + ' dagen al voor ' + eur(grens.al) + ' besteld of meegekregen' + (wat ? ' (' + wat + ')' : '') + '.\n\nMet deze bon (' + eur(grens.deze) + ') wordt dat ' + eur(grens.samen) + '. De grens is ' + eur(grens.grens) + '.\n\nToch meegeven? (Dat wordt genoteerd in het logboek.)')) { toast('Niet bewaard.'); return; }
+    } else grens = null;
+  }
   $('druk').disabled = true; $('druk').textContent = 'Bewaren…';
   try {
     const arg = { p_soort: SOORT, p_technieker: $('tech').value, p_project: $('proj').value, p_regels: regels };
@@ -442,6 +452,7 @@ $('druk').addEventListener('click', async () => {
     }
     if (d && d.reden === 'geen_bak') throw new Error('die bak bestaat niet (meer)');
     if (!d || !d.ok) throw new Error('niet bewaard');
+    if (grens) WISE.rpc('swift_uitgifte_grens', { p_technieker: $('tech').value, p_regels: [], p_bon: d.nr }).catch(() => {});
     maakBon({ soort: SOORT, nr: d.nr, tijd: d.tijd, technieker: $('tech').value, project: $('proj').value, door: d.door, regels: regels.slice() });
     WISEBON.druk();
     regels = []; $('proj').value = ''; bewaar(); tekenLijst();
@@ -530,6 +541,6 @@ $('res').addEventListener('click', e => {
 
 }
 </script>
-<script src="nav.js?v=20261210zc"></script>
+<script src="nav.js?v=20261210zd"></script>
 </body>
 </html>
