@@ -126,8 +126,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
   #res:not(:empty)~#snel{display:none}
 }
 </style>
-<script src="auth.js?v=20261210ze"></script>
-<script src="bon.js?v=20261210ze"></script>
+<script src="auth.js?v=20261210zf"></script>
+<script src="bon.js?v=20261210zf"></script>
 </head>
 <body>
 <main>
@@ -137,7 +137,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 <p class="sub" id="uitleg">Zoek of scan de artikels, druk een bon af en boek die daarna in Exact op de technieker.</p>
 
 <div class="rij" style="align-items:start">
-  <div class="veld"><label for="tech" id="techlab">Technieker *</label><input id="tech" list="techs" placeholder="Naam technieker" autocomplete="off"></div>
+  <div class="veld"><label for="tech" id="techlab">Voor wie * <button type="button" id="tkn" class="alleen-team" style="float:right;font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:transparent;color:inherit;border-radius:8px;padding:2px 8px;cursor:pointer">➕ Toogklant</button></label><input id="tech" list="techs" placeholder="Technieker of toogklant" autocomplete="off"><div id="tkinfo" class="sub" style="font-size:13px;margin-top:4px" hidden></div></div>
   <div class="veld"><label for="proj">Project / werf</label><input id="proj" placeholder="zoek klant of gemeente, bv. Peeters" autocomplete="off"></div>
 </div>
 <datalist id="techs"></datalist>
@@ -427,7 +427,12 @@ $('codeknop').addEventListener('click', async () => {
   } catch (e) { toast('Lukte niet: ' + e.message); }
 });
 $('druk').addEventListener('click', async () => {
-  if ($('tech').value.trim().length < 2) { toast('Vul eerst de technieker in.'); $('tech').focus(); return; }
+  if ($('tech').value.trim().length < 2) { toast('Vul eerst in voor wie het is.'); $('tech').focus(); return; }
+  // 10/12: alleen een technieker uit de lijst of een toogklant
+  if (!BAK && MENSEN.length && !isMens($('tech').value) && !toogVan($('tech').value)) {
+    if (!confirm('"' + $('tech').value.trim() + '" staat niet in de lijst.\n\nIs het een technieker? Kies hem dan uit de lijst.\nIs het iemand van buiten? Tik OK om een toogklant te maken (naam, adres, telefoon, btw, e-mail), die blijft bewaard voor een volgende keer.')) return;
+    const k = await klantForm({ naam: $('tech').value.trim() }); if (!k) return; $('tech').value = k.naam; bewaar(); bonKop(); toonKlant();
+  }
   if (!regels.length) { toast('Voeg eerst artikels toe.'); return; }
   if (!RET && window.wiseWachter && !(await window.wiseWachter.controle(regels, 'uit'))) return;   // 5/12: slimme wachter
   $('druk').disabled = true; $('druk').textContent = 'Bewaren…';
@@ -443,6 +448,7 @@ $('druk').addEventListener('click', async () => {
     if (d && d.reden === 'geen_bak') throw new Error('die bak bestaat niet (meer)');
     if (!d || !d.ok) throw new Error('niet bewaard');
     // 10/12: stil meetellen met orders en eerdere bonnen; boven de grens komt het in het logboek (geen waarschuwing)
+    { const tk = !BAK && toogVan($('tech').value); if (tk && tk.id) WISE.rpc('swift_uitgifte_toogklant', { p_bon: d.nr, p_klant: tk.id }).catch(() => {}); }
     if (!RET && !BAK) WISE.rpc('swift_uitgifte_grens', { p_technieker: $('tech').value, p_regels: [], p_bon: d.nr }).catch(() => {});
     maakBon({ soort: SOORT, nr: d.nr, tijd: d.tijd, technieker: $('tech').value, project: $('proj').value, door: d.door, regels: regels.slice() });
     WISEBON.druk();
@@ -461,7 +467,52 @@ const KLANT = {};
 const klantVan = t => KLANT[String(t || '').trim().toLowerCase()];
 // ---- WISE-login (rechtstreeks via de database) ----
 document.addEventListener('swift-ik', e => { const ik = e.detail; if (!ik) return; $('who').value = ik.naam; const w = $('recht'); if (w) { if (RET) w.textContent = 'Je hebt (nog) geen recht om retours in te boeken. Vraag het aan een beheerder.'; w.style.display = ik[RECHT] ? 'none' : 'block'; } });
-WISE.klaar().then(async () => { try { const n = await WISE.rpc('swift_ontvangers'); const dl = $('techs'); if (Array.isArray(n)) { n.forEach(x => KLANT[x.naam.toLowerCase()] = x.exact_klant || ''); if (dl) dl.innerHTML = n.map(x => '<option>' + esc(x.naam) + '</option>').join(''); } } catch (e) {} }).catch(e => toast(e.message));
+// 10/12: aan de toog kies je een technieker (gebruiker) of een toogklant; nieuwe toogklanten worden bewaard voor een volgende keer
+let MENSEN = [], KLANTEN = [];
+function vulLijst() { const dl = $('techs'); if (!dl) return; dl.innerHTML = MENSEN.map(x => '<option value="' + esc(x) + '"></option>').join('') + KLANTEN.map(k => '<option value="' + esc(k.naam) + '">🧾 toogklant' + (k.gemeente ? ' · ' + esc(k.gemeente) : '') + '</option>').join(''); toonKlant(); }
+async function laadKlanten() { try { const d = await WISE.rpc('swift_toogklant_lijst'); if (d && d.ok) { KLANTEN = d.lijst || []; vulLijst(); } } catch (e) {} }
+const toogVan = t => KLANTEN.find(k => k.naam.toLowerCase() === String(t || '').trim().toLowerCase());
+const isMens = t => MENSEN.some(x => x.toLowerCase() === String(t || '').trim().toLowerCase());
+function toonKlant() { const el = $('tkinfo'); if (!el) return; const k = toogVan($('tech').value);
+  if (!k) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false; el.innerHTML = '🧾 <b>Toogklant</b>' + [[k.straat, [k.postcode, k.gemeente].filter(Boolean).join(' ')].filter(Boolean).join(', '), k.telefoon ? '📞 ' + k.telefoon : '', k.btw ? 'btw ' + k.btw : '', k.email || ''].filter(Boolean).map(x => ' · ' + esc(x)).join('') + ' <a href="#" id="tkwijzig">✎</a>'; }
+['input', 'change'].forEach(ev => $('tech').addEventListener(ev, toonKlant));
+function klantForm(k) {
+  return new Promise(klaar => {
+    document.getElementById('wpjf')?.remove();
+    const w = document.createElement('div'); w.id = 'wpjf'; const v = x => esc(k[x] || '');
+    w.innerHTML = '<form autocomplete="off"><h3>' + (k.id ? '✎ Toogklant wijzigen' : '➕ Nieuwe toogklant') + '</h3>' +
+      '<label>Naam (persoon of firma)<input name="naam" required maxlength="80" value="' + v('naam') + '"></label>' +
+      '<label>Straat en nummer<input name="straat" maxlength="120" value="' + v('straat') + '"></label>' +
+      '<div class="rij"><label>Postcode<input name="postcode" maxlength="10" inputmode="numeric" value="' + v('postcode') + '"></label><label>Gemeente<input name="gemeente" maxlength="60" value="' + v('gemeente') + '"></label></div>' +
+      '<label>Telefoon<input name="telefoon" maxlength="30" inputmode="tel" value="' + v('telefoon') + '"></label>' +
+      '<label>Btw-nummer (mag leeg)<input name="btw" maxlength="20" value="' + v('btw') + '" placeholder="BE0123456789"></label>' +
+      '<label>E-mail (mag leeg)<input name="email" type="email" maxlength="120" value="' + v('email') + '"></label>' +
+      '<label>Opmerking (mag leeg)<textarea name="opmerking" rows="2" maxlength="300">' + v('opmerking') + '</textarea></label>' +
+      '<div id="tkl"></div><div class="kn"><button type="button" data-x="1">Annuleren</button><button class="ok">Bewaren</button></div></form>';
+    document.body.appendChild(w);
+    const f = w.querySelector('form'), dicht = r => { w.remove(); klaar(r); }; let toch = false;
+    w.addEventListener('click', e => { if (e.target === w || e.target.dataset.x) dicht(null);
+      const n = e.target.closest('button[data-neem]'); if (n) dicht(KLANTEN.find(x => x.id === n.dataset.neem) || null);
+      if (e.target.closest('button[data-toch]')) { toch = true; f.requestSubmit(); } });
+    setTimeout(() => f.naam.focus(), 50);
+    f.addEventListener('submit', async e => {
+      e.preventDefault(); const b = f.querySelector('.ok'); b.disabled = true;
+      try {
+        const r = await WISE.rpc('swift_toogklant_zet', { p_id: k.id || null, p_naam: f.naam.value, p_straat: f.straat.value, p_postcode: f.postcode.value, p_gemeente: f.gemeente.value,
+          p_telefoon: f.telefoon.value, p_btw: f.btw.value, p_email: f.email.value, p_opmerking: f.opmerking.value, p_toch: toch });
+        if (r && r.ok) { await laadKlanten(); dicht(toogVan(r.naam) || { naam: r.naam, id: r.id }); return; }
+        const R = { naam: 'Vul een naam in.', email: 'Dat e-mailadres klopt niet.', is_gebruiker: 'Dat is al een gebruiker van WISE: kies hem gewoon uit de lijst.' };
+        if (r && r.reden === 'lijkt') { $('tkl').innerHTML = '<p class="sub"><b>Bestaat deze klant al?</b></p>' + r.lijkt.map(x => '<button type="button" data-neem="' + esc(x.id) + '" style="display:block;width:100%;margin:4px 0">Neem ' + esc(x.naam) + (x.gemeente ? ' · ' + esc(x.gemeente) : '') + '</button>').join('') + '<button type="button" data-toch="1" style="display:block;width:100%;margin:4px 0">Nee, toch een nieuwe maken</button>'; }
+        else toast(R[r && r.reden] || 'Bewaren lukte niet.');
+      } catch (er) { toast('Bewaren lukte niet: ' + er.message); }
+      b.disabled = false;
+    });
+  });
+}
+$('tkn').addEventListener('click', async () => { const t = $('tech').value.trim(); const k = await klantForm(isMens(t) || toogVan(t) ? {} : { naam: t }); if (k) { $('tech').value = k.naam; bewaar(); bonKop(); toonKlant(); } });
+document.addEventListener('click', async e => { if (e.target.id !== 'tkwijzig') return; e.preventDefault(); const k = toogVan($('tech').value); if (!k) return; const n = await klantForm(k); if (n) { $('tech').value = n.naam; bewaar(); bonKop(); toonKlant(); } });
+WISE.klaar().then(async () => { try { const n = await WISE.rpc('swift_ontvangers'); const dl = $('techs'); if (Array.isArray(n)) { n.forEach(x => KLANT[x.naam.toLowerCase()] = x.exact_klant || ''); MENSEN = n.map(x => x.naam); vulLijst(); } } catch (e) {} laadKlanten(); }).catch(e => toast(e.message));
 if (!K) $('qrknop').style.display = 'none';
 $('qrknop').addEventListener('click', () => {
   const v = $('qrvak'); if (v.style.display === 'block') { v.style.display = 'none'; return; }
@@ -532,6 +583,6 @@ $('res').addEventListener('click', e => {
 
 }
 </script>
-<script src="nav.js?v=20261210ze"></script>
+<script src="nav.js?v=20261210zf"></script>
 </body>
 </html>
