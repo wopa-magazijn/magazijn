@@ -102,7 +102,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 #pickscan[hidden],#lopend[hidden]{display:none!important}#lopend{border:1px solid var(--line,#e3e6ea);border-radius:14px;padding:8px 12px;margin:0 0 10px;background:var(--card,#f6f7f9)}#lopend .lr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#e3e6ea);cursor:pointer}#lopend .lr:last-child{border-bottom:0}#lopend .lr b{font-size:15px}#lopend .lr span{font-size:13px;color:var(--mute,#5b6472)}#lopend h3{margin:2px 0 2px;font-size:14px}
 </style>
-<script src="auth.js?v=20261210zb"></script>
+<script src="auth.js?v=20261210zc"></script>
 </head>
 <body>
 <main>
@@ -369,6 +369,9 @@ $('res').addEventListener('click', e => {
     const al = mand.regels.find(x => x.vrij && x.omschrijving.toLowerCase() === t.toLowerCase());
     const fv = fotoVan(t);
     if (!al && mand.regels.length >= 100) { toast('Maximum 100 verschillende artikels per bestelling.'); return; }
+    // 10/12: harde grens op vrije regels (instelbaar door de beheerder, standaard 10)
+    const maxV = ((WISE.ik && WISE.ik()) || {}).max_vrij || 10;
+    if (!al && mand.regels.filter(x => x.vrij).length >= maxV) { toast('Maximum ' + maxV + ' regels "niet gevonden" per bestelling. Zoek eens met een ander woord, het merk of de code, of vraag het aan het magazijn.'); return; }
     if (al) { al.aantal = Math.min(10000, Number(al.aantal) + 1); if (fv && !al.foto) al.foto = fv; } else mand.regels.push(Object.assign({ vrij: true, exact_id: null, code: '', omschrijving: t, aantal: 1 }, fv ? { foto: fv } : {}));
     bewaar(); tekenLijst(); toast('Toegevoegd als "niet in Exact"' + (fv ? ' met je foto' : '') + ': het magazijn zoekt het op.'); fotoZoek = null; $('res').innerHTML = ''; $('st').textContent = ''; $('q').value = ''; return;
   }
@@ -732,6 +735,7 @@ $('stuur').addEventListener('click', async () => {
     const d = await WISE.rpc('swift_aanvraag_nieuw', { p_project: proj, p_regels: mand.regels.map(r => ({ exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, aantal: Number(r.aantal), vrij: !!r.vrij, bus: !r.werf, werf: r.werf || null })), p_opmerking: $('opm').value, p_sleutel: mand.sleutel, p_tijd: tijd, p_bij_nr: bijNr || null });
     if (!d || !d.ok) {
       if (d && d.reden === 'dicht') { await laadInfo(); toast('Bestellen is net dicht. Je lijstje blijft bewaard.'); }
+      else if (d && d.reden === 'te_veel_vrij') { toast('Te veel regels "niet gevonden": maximum ' + d.max + ' per bestelling. Haal er ' + (d.aantal - d.max) + ' weg of zoek ze met een ander woord.'); }
       else if (d && d.reden === 'project') { toast('Kies eerst de werf of "Stock bus".'); }
       else if (d && d.reden === 'al_bezig') { toast('Het magazijn is al met #' + bijNr + ' bezig. Verstuur je lijstje als nieuwe bestelling.'); zetBij(null); }
       else toast('Niet verstuurd' + (d && d.reden ? ': ' + d.reden : '') + '. Je lijstje blijft staan.');
@@ -928,6 +932,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261210zb"></script>
+<script src="nav.js?v=20261210zc"></script>
 </body>
 </html>
