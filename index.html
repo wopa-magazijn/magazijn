@@ -128,7 +128,7 @@ form{grid-template-columns:56px 56px 56px minmax(0,1fr)!important}#q{grid-column
 .gkblok{border:2px solid light-dark(#f2b8b5,#7a2e2a);border-radius:16px;padding:10px 12px;background:light-dark(#fef3f2,#2e1a19)}.gkr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e3e6ea);font-size:14px}.gkr span{font-size:13.5px}
 .gkk{display:flex;gap:6px}.gkk button{width:48px;height:48px;border:0;border-radius:12px;font-size:20px;font-weight:800;cursor:pointer;background:#079455;color:#fff}.gkk button[data-gk=nee]{background:#b42318}
 </style>
-<script src="auth.js?v=20261210v"></script>
+<script src="auth.js?v=20261210w"></script>
 </head>
 <body>
 <main>
@@ -478,7 +478,7 @@ $('foto').addEventListener('change', async () => {
           if (gl.length) { const d = document.createElement('div'); d.className = 'gkblok'; d.innerHTML = '<b>🔒 Goedkeuren (' + gl.length + ')</b>' + gl.map(x => '<div class="gkr"><div><b>#' + e(x.nr) + ' · ' + e(x.technieker) + '</b> <small>' + e(x.project || '') + '</small><br><small>' + e(x.regels || '') + '</small><br><span>🛑 ' + e(x.reden || 'buiten de limieten') + '</span></div><div class="gkk"><button type="button" data-gk="ja" data-nr="' + e(x.nr) + '">✓</button>' + (/profiel/i.test(x.reden || '') && WISE.ik && WISE.ik() && WISE.ik().is_beheerder ? '<button type="button" data-gk="altijd" data-nr="' + e(x.nr) + '" title="Goedkeuren en voortaan zelf laten bestellen" style="width:auto;padding:0 10px;font-size:14px">✓ altijd</button>' : '') + '<button type="button" data-gk="nee" data-nr="' + e(x.nr) + '">✕</button></div></div>').join('');
             kg.replaceWith(d); } } } catch (er) {}
       // 5/12: 🧠 Exact beter maken – de 5 belangrijkste voor vandaag (beheerder)
-      try { const ik1 = WISE.ik && WISE.ik(); if (ik1 && ik1.is_beheerder && !document.getElementById('beterkaart')) { const bv = await WISE.rpc('swift_beter_vandaag', {});
+      try { const ik1 = WISE.ik && WISE.ik(); if (ik1 && ik1.is_beheerder && !document.getElementById('beterkaart')) { /* 10/12: 3 s zware oproep – 15 min hergebruiken i.p.v. elke 30 s */ const bv = (window.__bv && Date.now() - window.__bvT < 900000) ? window.__bv : (window.__bvT = Date.now(), window.__bv = await WISE.rpc('swift_beter_vandaag', {}));
         if (bv && bv.ok && bv.open > 0) { const top = (bv.top || []).slice(0, 3).map(t => e(t.code || t.omschrijving || '')).join(' · ') + (bv.open > 3 ? ' …' : '');
           // 9/12: hoort bij Exact verbeteren (zelfde scherm) – geen aparte kaart meer, alleen de 3 belangrijkste erbij
           const ex = document.querySelector('#opruim a[data-op="exact.html"] small');
@@ -503,6 +503,6 @@ $('foto').addEventListener('change', async () => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
 })();
 </script>
-<script src="nav.js?v=20261210v"></script>
+<script src="nav.js?v=20261210w"></script>
 </body>
 </html>
