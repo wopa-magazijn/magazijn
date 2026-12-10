@@ -125,8 +125,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261210r"></script>
-<script src="bon.js?v=20261210r"></script>
+<script src="auth.js?v=20261210s"></script>
+<script src="bon.js?v=20261210s"></script>
 </head>
 <body>
 <main>
@@ -155,6 +155,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const toast = t => { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 4500); };
 window.toast = toast;
 const getal = n => { const v = Number(n); return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100).replace('.', ','); };
+let stempel = null, volLaad = 0; // 10/12: vingerafdruk picking-lijst
 const UUR = new Intl.DateTimeFormat('nl-BE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
 const KORT = new Intl.DateTimeFormat('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
 const DAGK = new Intl.DateTimeFormat('nl-BE', { dateStyle: 'short', timeZone: 'Europe/Brussels' });
@@ -448,8 +449,9 @@ $('vakin').addEventListener('change', async e => {
 async function laad(forceer) {
   const n = ++laadNr;
   try {
-    const [d, m] = await Promise.all([WISE.rpc('swift_aanvraag_lijst', { p_alles: alles }), WISE.rpc('swift_meldingen')]);
+    const [d, m, sp] = await Promise.all([WISE.rpc('swift_aanvraag_lijst', { p_alles: alles }), WISE.rpc('swift_meldingen'), WISE.rpc('swift_aanvraag_stempel', { p_alles: alles }).catch(() => null)]);
     if (n !== laadNr) return;
+    stempel = sp; volLaad = Date.now();
     lijst = d || []; if (forceer) teken.moet = true; teken(); toonDienst(m); if (window.wiseMeldingKijk) window.wiseMeldingKijk(m);
     $('st').textContent = 'bijgewerkt ' + UUR.format(new Date());
   } catch (e) { $('st').textContent = 'laden lukte niet: ' + e.message; }
@@ -735,10 +737,21 @@ $('scanqr').addEventListener('click', async () => {
 });
 WISE.klaar().then(i => { ik = i; if (!ik.mag_uitgeven) { $('recht').style.display = 'block'; $('lijst').innerHTML = ''; return; } laad(true); }).catch(err => toast(err.message));
 document.addEventListener('swift-ik', e => { ik = e.detail; });
-setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); }, 20000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) laad(); });
+// 10/12: om de 20 s enkel een kleine vingerafdruk vragen; de volle lijst alleen als er iets veranderd is (of elke 5 min)
+async function kijk() {
+  const n = laadNr;
+  try {
+    const [sp, m] = await Promise.all([WISE.rpc('swift_aanvraag_stempel', { p_alles: alles }), WISE.rpc('swift_meldingen')]);
+    if (n !== laadNr) return;
+    if (!sp || sp !== stempel || Date.now() - volLaad > 300000) return laad();
+    toonDienst(m); if (window.wiseMeldingKijk) window.wiseMeldingKijk(m);
+    $('st').textContent = 'bijgewerkt ' + UUR.format(new Date());
+  } catch (e) { laad(); }
+}
+setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) kijk(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) kijk(); });
 }
 </script>
-<script src="nav.js?v=20261210r"></script>
+<script src="nav.js?v=20261210s"></script>
 </body>
 </html>
