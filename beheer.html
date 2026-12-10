@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261210y"></script>
+<script src="auth.js?v=20261210z"></script>
 </head>
 <body>
 <main>
@@ -770,7 +770,7 @@ async function laadVl() {
   tekenVl();
 }
 function tekenVl() {
-  const d = vlD, M = d.mensen, naam = id => (M.find(x => x.id === id) || {}).naam || '?';
+  const d = vlD, M = d.mensen || [], naam = id => (M.find(x => x.id === id) || {}).naam || '?';
   const goedk = M.filter(m => m.goedkeuren), kijk = M.filter(m => m.zien && !m.goedkeuren);
   const UITL = { uit: 'Niemand ziet Verlof. Zo blijft het tot jij het aanzet.', test: 'Alleen de beheerders en de testers hieronder zien Verlof. Alleen zij krijgen meldingen.', aan: 'Iedereen ziet 🌴 Verlof in het menu.' };
   const kiesLijst = (uit, id) => '<select data-vladd="' + id + '"><option value="">+ iemand toevoegen…</option>' + M.filter(m => !uit.includes(m)).map(m => '<option value="' + esc(m.id) + '">' + esc(m.naam) + '</option>').join('') + '</select>';
@@ -1390,7 +1390,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261210y"></script>
+<script src="nav.js?v=20261210z"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
