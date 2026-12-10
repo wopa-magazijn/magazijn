@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261210u"></script>
+<script src="auth.js?v=20261210v"></script>
 </head>
 <body>
 <main>
@@ -751,44 +751,94 @@ async function laadSp() {
   };
 }
 $('spgroep').addEventListener('toggle', () => { if ($('spgroep').open) laadSp(); });
-// 10/12: 🌴 Verlof en afwezigheid – standaard UIT. uit / test (beheerders + testers) / aan (iedereen)
+// 10/12: 🌴 Verlof en afwezigheid – standaard UIT. Opgebouwd in 3 stappen: stand · wie beslist/kijkt mee · per persoon.
+let vlD = null;
+const vlStijl = document.createElement('style');
+vlStijl.textContent = '.vls{border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px}.vls h3{margin:0 0 4px;font-size:16px}.vls .stap{display:inline-block;background:var(--blauw,#2a347c);color:#fff;border-radius:99px;width:22px;height:22px;text-align:center;font-size:13px;line-height:22px;margin-right:6px}' +
+  '.vlseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.vlseg button{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer}.vlseg button.aan{background:var(--blauw,#2a347c);color:#fff;border-color:var(--blauw,#2a347c)}' +
+  '.vlchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.vlchip{display:inline-flex;align-items:center;gap:6px;border-radius:99px;background:var(--card);border:1px solid var(--line);padding:4px 6px 4px 12px;font-weight:700;font-size:14.5px}.vlchip button{border:0;background:none;font-size:16px;cursor:pointer;color:var(--mute);min-width:28px;min-height:28px}' +
+  '.vlrij{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.vlrij:last-child{border:0}.vlrij select{width:100%;min-height:42px;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 6px}' +
+  '.vlkop{font-size:12.5px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--line)}' +
+  '@media(max-width:620px){.vlrij{grid-template-columns:1fr 1fr}.vlrij>b{grid-column:1/-1}.vlkop{display:none}}';
+document.head.appendChild(vlStijl);
 async function laadVl() {
-  let d; try { d = await WISE.rpc('swift_verlof_instellingen'); } catch (e) { $('vl').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; return; }
-  if (!d.ok) { $('vl').innerHTML = '<p class="sub">Alleen voor beheerders.</p>'; return; }
-  const goedk = d.mensen.filter(m => m.goedkeuren || m.beheerder);
-  const ST = { uit: '⚪ Uit – niemand ziet Verlof', test: '🧪 Test – alleen beheerders en testers', aan: '🟢 Aan – iedereen' };
-  $('vl').innerHTML = '<p class="sub" style="margin:0 0 8px">Loondienst vraagt verlof aan; een goedkeurder krijgt een melding en keurt goed of af. Een onderaannemer geeft zijn verlof gewoon door. Goedkeurders en beheerders geven ziekte in. Intrekken kan alleen een goedkeurder of beheerder.</p>' +
-    '<div style="display:grid;gap:6px;margin:0 0 10px">' + ['uit', 'test', 'aan'].map(x => '<label class="sw"><input type="radio" name="vl-stand" value="' + x + '"' + (d.stand === x ? ' checked' : '') + '> ' + ST[x] + '</label>').join('') +
-    '<label class="sw"><input type="checkbox" id="vl-tv"' + (d.tv_test ? ' checked' : '') + '> Lichtkrant "wie is afwezig" ook tonen in testmodus (monitoringscherm)</label>' +
-    '<button type="button" class="knop2" id="vl-stand" style="width:auto;padding:0 14px">💾 Stand bewaren</button></div>' +
-    '<p class="sub" style="margin:8px 0">Per persoon: <b>dienstverband</b>, <b>👁 zien</b> (overzicht wie afwezig is), <b>✅ goedkeuren</b> (en ziekte ingeven), <b>🧪 tester</b> (ziet Verlof al in testmodus). ' +
-    '<b>Goedkeurders</b>: kies er geen, dan mag iedereen met ✅ goedkeuren beslissen. Kies je er, dan alleen zij (en de beheerders).</p>' +
-    d.mensen.map(m => '<div class="vlp" data-id="' + esc(m.id) + '" style="border-bottom:1px solid var(--line);padding:8px 0">' +
-      '<b>' + esc(m.naam) + '</b>' + (m.beheerder ? ' <small>· beheerder</small>' : '') +
-      '<div style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:4px">' +
-      '<select data-v="dv"><option value="loondienst"' + (m.dienstverband === 'loondienst' ? ' selected' : '') + '>Loondienst</option><option value="onderaannemer"' + (m.dienstverband === 'onderaannemer' ? ' selected' : '') + '>Onderaannemer</option></select>' +
-      '<label class="sw"><input type="checkbox" data-v="zien"' + (m.zien ? ' checked' : '') + '> 👁 zien</label>' +
-      '<label class="sw"><input type="checkbox" data-v="goedk"' + (m.goedkeuren ? ' checked' : '') + '> ✅ goedkeuren</label>' +
-      '<label class="sw"><input type="checkbox" data-v="test"' + (m.tester ? ' checked' : '') + '> 🧪 tester</label></div>' +
-      '<details style="margin-top:4px"><summary style="cursor:pointer;font-size:14.5px">✏️ Goedkeurders voor ' + esc(m.naam.split(' ')[0]) + ': ' +
-        (m.goedkeurders.length ? esc(m.goedkeurders.map(id => (d.mensen.find(x => x.id === id) || {}).naam || '?').join(', ')) : 'iedereen met ✅') + '</summary>' +
-        (goedk.filter(x => x.id !== m.id).map(x => '<label class="sw"><input type="checkbox" data-gk="' + esc(x.id) + '"' + (m.goedkeurders.includes(x.id) ? ' checked' : '') + '> ' + esc(x.naam) + '</label>').join('') || '<p class="sub">Geef eerst iemand ✅ goedkeuren.</p>') + '</details>' +
-      '<button type="button" class="knop2" data-vlbewaar style="width:auto;padding:0 12px;min-height:38px;margin-top:6px">💾 Bewaren</button></div>').join('');
-  $('vl-stand').onclick = async () => {
-    const st = (document.querySelector('input[name=vl-stand]:checked') || {}).value || 'uit';
-    if (st === 'aan' && !confirm('Verlof voor IEDEREEN aanzetten? Iedereen ziet dan 🌴 Verlof in het menu.')) return;
-    try { const r = await WISE.rpc('swift_verlof_stand', { p_stand: st, p_tv_test: $('vl-tv').checked }); if (!r.ok) throw new Error(r.reden); toast('Verlof staat nu: ' + st + '.'); } catch (e) { toast('Niet gelukt: ' + e.message); }
-  };
+  try { vlD = await WISE.rpc('swift_verlof_instellingen'); } catch (e) { $('vl').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; return; }
+  if (!vlD.ok) { $('vl').innerHTML = '<p class="sub">Alleen voor beheerders.</p>'; return; }
+  tekenVl();
+}
+function tekenVl() {
+  const d = vlD, M = d.mensen, naam = id => (M.find(x => x.id === id) || {}).naam || '?';
+  const goedk = M.filter(m => m.goedkeuren), kijk = M.filter(m => m.zien && !m.goedkeuren);
+  const UITL = { uit: 'Niemand ziet Verlof. Zo blijft het tot jij het aanzet.', test: 'Alleen de beheerders en de testers hieronder zien Verlof. Alleen zij krijgen meldingen.', aan: 'Iedereen ziet 🌴 Verlof in het menu.' };
+  const kiesLijst = (uit, id) => '<select data-vladd="' + id + '"><option value="">+ iemand toevoegen…</option>' + M.filter(m => !uit.includes(m)).map(m => '<option value="' + esc(m.id) + '">' + esc(m.naam) + '</option>').join('') + '</select>';
+  $('vl').innerHTML =
+    '<div class="vls"><h3><span class="stap">1</span>Staat Verlof aan?</h3>' +
+      '<div class="vlseg">' + [['uit', '⚪ Uit'], ['test', '🧪 Test'], ['aan', '🟢 Aan']].map(([k, t]) => '<button type="button" data-vlstand="' + k + '"' + (d.stand === k ? ' class="aan"' : '') + '>' + t + '</button>').join('') + '</div>' +
+      '<p class="sub" style="margin:0">' + UITL[d.stand] + '</p>' +
+      (d.stand === 'test' ? '<p class="sub" style="margin:8px 0 2px"><b>🧪 Testers</b> (zien Verlof al tijdens de test)</p><div class="vlchips">' + M.filter(m => m.tester).map(m => '<span class="vlchip">' + esc(m.naam) + '<button type="button" data-vlweg="tester" data-id="' + esc(m.id) + '" aria-label="Weg">✕</button></span>').join('') + kiesLijst(M.filter(m => m.tester), 'tester') + '</div>' +
+        '<label class="sw"><input type="checkbox" id="vl-tv"' + (d.tv_test ? ' checked' : '') + '> Lichtkrant op het monitoringscherm ook tijdens de test</label>' : '') +
+    '</div>' +
+    '<div class="vls"><h3><span class="stap">2</span>Wie keurt goed, wie kijkt mee?</h3>' +
+      '<p class="sub" style="margin:0 0 4px"><b>✅ Goedkeurders</b>: krijgen een melding bij een aanvraag, keuren goed of af, geven ziekte in en kunnen verlof intrekken.</p>' +
+      '<div class="vlchips">' + goedk.map(m => '<span class="vlchip">' + esc(m.naam) + '<button type="button" data-vlweg="goedk" data-id="' + esc(m.id) + '" aria-label="Weg">✕</button></span>').join('') + kiesLijst(goedk, 'goedk') + '</div>' +
+      '<p class="sub" style="margin:10px 0 4px"><b>👁 Meekijken</b>: zien wie wanneer afwezig is (zonder reden), maar beslissen niet. Bv. de planning.</p>' +
+      '<div class="vlchips">' + kijk.map(m => '<span class="vlchip">' + esc(m.naam) + '<button type="button" data-vlweg="zien" data-id="' + esc(m.id) + '" aria-label="Weg">✕</button></span>').join('') + kiesLijst(kijk.concat(goedk), 'zien') + '</div>' +
+      '<p class="sub" style="margin:8px 0 0">👑 Beheerders kunnen altijd alles, ook zonder hier te staan.</p>' +
+    '</div>' +
+    '<div class="vls"><h3><span class="stap">3</span>Per persoon</h3>' +
+      '<p class="sub" style="margin:0 0 6px"><b>Loondienst</b> vraagt verlof aan en wacht op goedkeuring. <b>Onderaannemer</b> geeft zijn verlof gewoon door, zonder goedkeuring. Kies bij loondienst wie beslist: <i>alle goedkeurders</i> (wie eerst reageert), of één vaste persoon.</p>' +
+      '<div class="vlrij vlkop"><span>Naam</span><span>Werkt als</span><span>Verlof goedgekeurd door</span></div>' +
+      M.map(m => { const ond = m.dienstverband === 'onderaannemer', g1 = m.goedkeurders[0] || '';
+        return '<div class="vlrij" data-id="' + esc(m.id) + '"><b>' + esc(m.naam) + (m.beheerder ? ' <small>👑</small>' : '') + '</b>' +
+          '<select data-vlp="dv"><option value="loondienst"' + (!ond ? ' selected' : '') + '>Loondienst</option><option value="onderaannemer"' + (ond ? ' selected' : '') + '>Onderaannemer</option></select>' +
+          (ond ? '<span class="sub" style="margin:0">— geen goedkeuring nodig</span>' :
+            '<select data-vlp="gk"><option value="">Alle goedkeurders</option>' + goedk.filter(x => x.id !== m.id).map(x => '<option value="' + esc(x.id) + '"' + (g1 === x.id ? ' selected' : '') + '>' + esc(x.naam) + '</option>').join('') +
+              (g1 && !goedk.some(x => x.id === g1) ? '<option value="' + esc(g1) + '" selected>' + esc(naam(g1)) + ' (geen goedkeurder meer)</option>' : '') + '</select>') +
+          '</div>'; }).join('') +
+      (goedk.length ? '' : '<p class="sub" style="margin:8px 0 0;color:#b54708">⚠️ Er is nog geen goedkeurder (stap 2). Tot dan gaan aanvragen naar de beheerders.</p>') +
+    '</div>';
+}
+async function vlZet(m, wijz) {
+  const n = Object.assign({ dienstverband: m.dienstverband, zien: m.zien, goedkeuren: m.goedkeuren, tester: m.tester, goedkeurders: m.goedkeurders }, wijz);
+  const r = await WISE.rpc('swift_verlof_persoon', { p_id: m.id, p_dienstverband: n.dienstverband, p_zien: n.zien, p_goedkeuren: n.goedkeuren, p_tester: n.tester, p_goedkeurders: n.goedkeurders });
+  if (!r.ok) throw new Error(r.reden);
+  Object.assign(m, n);
 }
 $('vl').addEventListener('click', async e => {
-  const b = e.target.closest('[data-vlbewaar]'); if (!b) return;
-  const r0 = b.closest('.vlp'), q = s => r0.querySelector(s);
-  b.disabled = true;
+  const st = e.target.closest('[data-vlstand]'), weg = e.target.closest('[data-vlweg]');
   try {
-    const r = await WISE.rpc('swift_verlof_persoon', { p_id: r0.dataset.id, p_dienstverband: q('[data-v=dv]').value, p_zien: q('[data-v=zien]').checked, p_goedkeuren: q('[data-v=goedk]').checked, p_tester: q('[data-v=test]').checked,
-      p_goedkeurders: [...r0.querySelectorAll('[data-gk]:checked')].map(x => x.dataset.gk) });
-    if (!r.ok) throw new Error(r.reden); toast('✅ Bewaard.'); laadVl();
-  } catch (er) { toast('Niet gelukt: ' + er.message); } finally { b.disabled = false; }
+    if (st) {
+      const k = st.dataset.vlstand; if (k === vlD.stand) return;
+      if (k === 'aan' && !confirm('Verlof voor IEDEREEN aanzetten? Iedereen ziet dan 🌴 Verlof in het menu.')) return;
+      const r = await WISE.rpc('swift_verlof_stand', { p_stand: k, p_tv_test: vlD.tv_test }); if (!r.ok) throw new Error(r.reden);
+      vlD.stand = k; tekenVl(); toast('Verlof staat nu: ' + k + '.'); return;
+    }
+    if (weg) {
+      const m = vlD.mensen.find(x => x.id === weg.dataset.id); if (!m) return;
+      const w = weg.dataset.vlweg;
+      await vlZet(m, w === 'goedk' ? { goedkeuren: false } : w === 'zien' ? { zien: false } : { tester: false });
+      if (w === 'goedk') for (const x of vlD.mensen.filter(x => x.goedkeurders.includes(m.id))) await vlZet(x, { goedkeurders: x.goedkeurders.filter(y => y !== m.id) });
+      tekenVl(); toast('✅ Bewaard.');
+    }
+  } catch (er) { toast('Niet gelukt: ' + er.message); }
+});
+$('vl').addEventListener('change', async e => {
+  const t = e.target;
+  try {
+    if (t.id === 'vl-tv') { const r = await WISE.rpc('swift_verlof_stand', { p_stand: vlD.stand, p_tv_test: t.checked }); if (!r.ok) throw new Error(r.reden); vlD.tv_test = t.checked; toast('✅ Bewaard.'); return; }
+    if (t.dataset.vladd) {
+      const m = vlD.mensen.find(x => x.id === t.value); if (!m) return;
+      const w = t.dataset.vladd;
+      await vlZet(m, w === 'goedk' ? { goedkeuren: true } : w === 'zien' ? { zien: true } : { tester: true });
+      tekenVl(); toast('✅ ' + m.naam + ' toegevoegd.'); return;
+    }
+    if (t.dataset.vlp) {
+      const rij = t.closest('.vlrij'), m = vlD.mensen.find(x => x.id === rij.dataset.id); if (!m) return;
+      if (t.dataset.vlp === 'dv') await vlZet(m, { dienstverband: t.value });
+      else await vlZet(m, { goedkeurders: t.value ? [t.value] : [] });
+      tekenVl(); toast('✅ Bewaard.');
+    }
+  } catch (er) { toast('Niet gelukt: ' + er.message); laadVl(); }
 });
 $('vlgroep').addEventListener('toggle', () => { if ($('vlgroep').open) laadVl(); });
 
@@ -1337,7 +1387,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261210u"></script>
+<script src="nav.js?v=20261210v"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
