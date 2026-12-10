@@ -1,10 +1,32 @@
+// 10/12: persoonlijke keuzes (feestsfeer, moppen, thema, tekstgrootte) worden bij je account bewaard,
+// zodat ze niet verdwijnen bij een ander toestel, de app i.p.v. de browser, of als Safari het toestelgeheugen wist.
+(function () {
+  const K = ['wise_feest', 'wise_mop', 'wise_thema', 'wise_tekst'];
+  function sync(ik) {
+    if (!ik || !ik.voorkeur || typeof ik.voorkeur !== 'object') return;
+    const v = ik.voorkeur; let anders = false;
+    try {
+      K.forEach(k => { if (typeof v[k] === 'string' && localStorage.getItem(k) !== v[k]) { localStorage.setItem(k, v[k]); anders = true; } });
+      if (Array.isArray(v.wise_mopsoorten) && ik.id) localStorage.setItem('wise_mopsoorten_' + ik.id, JSON.stringify(v.wise_mopsoorten));
+    } catch (e) {}
+    // eerste keer: keuzes die alleen op dit toestel stonden, mee naar het account nemen
+    setTimeout(() => { try {
+      K.forEach(k => { const l = localStorage.getItem(k); if (v[k] === undefined && l) window.wiseVkZet(k, l); });
+      const lm = ik.id && localStorage.getItem('wise_mopsoorten_' + ik.id); if (v.wise_mopsoorten === undefined && lm) window.wiseVkZet('wise_mopsoorten', lm);
+    } catch (e) {} }, 2000);
+    if (anders && window.wiseIkPas) window.wiseIkPas();
+  }
+  window.wiseVkZet = (k, v) => { try { if (window.WISE && WISE.rpc && WISE.ik && WISE.ik()) { const ik = WISE.ik(); if (ik.voorkeur) ik.voorkeur[k] = k === 'wise_mopsoorten' ? JSON.parse(v) : v; WISE.rpc('swift_voorkeur_zet', { p_k: k, p_v: v }).catch(() => {}); } } catch (e) {} };
+  try { if (window.WISE && WISE.ik && WISE.ik()) sync(WISE.ik()); } catch (e) {}
+  document.addEventListener('swift-ik', e => sync(e.detail));
+})();
 // Vaste menubalk bovenaan elke pagina (ook in de app-weergave zonder terugknop van de browser)
 (function () {
   let k = '';
   try { k = new URLSearchParams(location.search).get('k') || localStorage.getItem('wopa_k') || ''; } catch (e) {}
   const q = k ? '?k=' + encodeURIComponent(k) : '';
   const hier = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const items = [['index.html', '🏠', 'Start'], ['bestellen.html', '🛒', 'Bestellen'], ['aanvragen.html', '📥', 'Picking'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['etiketten.html', '🏷️', 'Etiketten'], ['eenheden.html', '📏', 'Eenheden'], ['bakken.html', '🗃️', 'Vrije bakken'], ['koppelen.html', '🔗', 'Foto koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['exact.html', '🛠️', 'Exact'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['ontvangen.html', '📦', 'Ontvangen'], ['inkoop.html', '🛍️', 'Inkoop'], ['beheer.html', '👥', 'Beheer']];
+  const items = [['index.html', '🏠', 'Start'], ['bestellen.html', '🛒', 'Bestellen'], ['aanvragen.html', '📥', 'Picking'], ['uitgifte.html', '🧾', 'Uitgifte'], ['telling.html', '🔢', 'Telling'], ['ronde.html', '📸', 'Fotoronde'], ['scanronde.html', '▥', 'Scanronde'], ['etiketten.html', '🏷️', 'Etiketten'], ['eenheden.html', '📏', 'Eenheden'], ['bakken.html', '🗃️', 'Vrije bakken'], ['koppelen.html', '🔗', 'Foto koppelen'], ['teboeken.html', '📋', 'Te boeken'], ['exact.html', '🛠️', 'Exact'], ['documenten.html', '📄', 'Documenten'], ['werklijst.html', '✅', 'Werklijst'], ['ontvangen.html', '📦', 'Ontvangen'], ['inkoop.html', '🛍️', 'Inkoop'], ['beheer.html', '👥', 'Beheer'], ['verlof.html', '🌴', 'Verlof']];
   const st = document.createElement('style');
   st.textContent = 'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}@supports (-webkit-touch-callout:none){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}@media (max-width:430px){.kaart>:nth-child(n+3):last-child{grid-column:1/-1;width:100%}}#go{white-space:nowrap}@media (max-width:400px){form#f:has(>.qw){grid-template-columns:repeat(3,minmax(0,1fr))!important}form#f>.qw{grid-column:1/-1}}.uitlegok{padding:8px 4px 8px 8px!important}#swnav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;padding:6px 8px;background:#2a347c;color:#fff;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
     '#swnav b{font-size:15px;letter-spacing:.5px;margin-right:auto;padding-left:4px;white-space:nowrap;flex:0 0 auto}#swnav b span{color:#93c03f}' +
@@ -283,6 +305,7 @@ window.wiseSpreek = function (o) {
     document.documentElement.style.zoom = tx === '1' ? '' : tx; document.body.style.zoom = '';
     if (window.wiseFeestPas) window.wiseFeestPas();
   }
+  window.wiseIkPas = pas;
   pas();
   const st = document.createElement('style');
   st.textContent = '#swik-pan{position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;font-family:"Hanken Grotesk",system-ui,sans-serif}' +
@@ -304,7 +327,7 @@ window.wiseSpreek = function (o) {
       '<div class="l">Feestsfeer</div>' + knoppen('wise_feest', [['aan', '🎉 Aan'], ['groet', 'Enkel groet'], ['uit', 'Uit']]) + '<small style="color:#5b6472;margin-top:-6px">' + ((window.wiseFeest && window.wiseFeest.naam()) ? 'Nu: ' + window.wiseFeest.naam() + '. ' : '') + 'Versiering per seizoen en een groet op feestdagen.</small>' +
       '<div class="l">Mop van de dag</div>' + knoppen('wise_mop', [['aan', '😄 Aan'], ['uit', 'Uit']]) +
       (lees('wise_mop', 'aan') === 'aan' && window.wiseMopSoorten ? (() => { const uid = (ik && (ik.id || ik.naam)) || 'x'; let ms = null; try { ms = JSON.parse(lees('wise_mopsoorten_' + uid, 'null')); } catch (e) {} if (!Array.isArray(ms)) ms = ['vak', 'algemeen']; return '<div class="k" style="grid-template-columns:repeat(2,minmax(0,1fr))">' + window.wiseMopSoorten.map(([k, t]) => '<button type="button" data-ms="' + k + '" data-uid="' + uid + '"' + (ms.includes(k) ? ' class="aan"' : '') + '>' + t + '</button>').join('') + '</div>'; })() : '') +
-      '<p>Deze keuze geldt voor dit toestel.</p>' + (window.WISE ? '<button type="button" class="push" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">📳 Meldingen op je gsm</button><button type="button" class="badg" style="min-height:46px;border:1px solid #b8860b;border-radius:12px;background:#fff8e1;color:#6b4e00;font:inherit;font-weight:700;cursor:pointer">🏅 Mijn badges</button>' : '') + (ik && ik.mag_uitgeven ? '<button type="button" class="meld" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔔 Mijn meldingsuren</button>' : '') +
+      '<p>Je keuzes worden bij je account bewaard en gelden op al je toestellen.</p>' + (window.WISE ? '<button type="button" class="push" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">📳 Meldingen op je gsm</button><button type="button" class="badg" style="min-height:46px;border:1px solid #b8860b;border-radius:12px;background:#fff8e1;color:#6b4e00;font:inherit;font-weight:700;cursor:pointer">🏅 Mijn badges</button>' : '') + (ik && ik.mag_uitgeven ? '<button type="button" class="meld" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔔 Mijn meldingsuren</button>' : '') +
       (window.WISE && window.WISE.tweefa && ik ? '<div class="l">Tweestapsverificatie</div>' + (ik.tweefa_aan
           ? '<p>🔐 <b>Aan</b>: bij elke nieuwe aanmelding vraagt WISE een code uit je authenticator-app.</p><button type="button" data-tf="extra" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">➕ Reservetoestel toevoegen</button>'
           : '<p>' + (ik.tweefa_rol && ik.tweefa_verplicht ? '⚠️ Voor jouw rol is dit verplicht.' : ik.tweefa_rol ? 'Aangeraden voor jouw rol (je ziet voorraad, prijzen of rechten).' : 'Extra beveiliging: naast je wachtwoord ook een code uit je gsm.') + '</p><button type="button" data-tf="vrijwillig" style="min-height:46px;border:1px solid #2a347c;border-radius:12px;background:#fff;color:#2a347c;font:inherit;font-weight:700;cursor:pointer">🔐 Tweestapsverificatie aanzetten</button>') : '') +
@@ -314,8 +337,8 @@ window.wiseSpreek = function (o) {
   pan.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (e.target === pan || (b && b.classList.contains('dicht'))) { pan.style.display = 'none'; return; }
-    if (b && b.dataset.k) { schrijf(b.dataset.k, b.dataset.v); pas(); toon(); return; }
-    if (b && b.dataset.ms && b.dataset.uid) { let ms = null; try { ms = JSON.parse(lees('wise_mopsoorten_' + b.dataset.uid, 'null')); } catch (er) {} if (!Array.isArray(ms)) ms = ['vak', 'algemeen']; ms = ms.includes(b.dataset.ms) ? ms.filter(x => x !== b.dataset.ms) : ms.concat(b.dataset.ms); schrijf('wise_mopsoorten_' + b.dataset.uid, JSON.stringify(ms)); const oud = document.getElementById('swmop'); if (oud) oud.remove(); toon(); return; }
+    if (b && b.dataset.k) { schrijf(b.dataset.k, b.dataset.v); if (window.wiseVkZet) wiseVkZet(b.dataset.k, b.dataset.v); pas(); toon(); return; }
+    if (b && b.dataset.ms && b.dataset.uid) { let ms = null; try { ms = JSON.parse(lees('wise_mopsoorten_' + b.dataset.uid, 'null')); } catch (er) {} if (!Array.isArray(ms)) ms = ['vak', 'algemeen']; ms = ms.includes(b.dataset.ms) ? ms.filter(x => x !== b.dataset.ms) : ms.concat(b.dataset.ms); schrijf('wise_mopsoorten_' + b.dataset.uid, JSON.stringify(ms)); if (window.wiseVkZet) wiseVkZet('wise_mopsoorten', JSON.stringify(ms)); const oud = document.getElementById('swmop'); if (oud) oud.remove(); toon(); return; }
     if (b && b.dataset.tf) { pan.style.display = 'none'; window.WISE.tweefa(b.dataset.tf).then(ok => { toon(); if (ok) alert(b.dataset.tf === 'extra' ? '✓ Reservetoestel toegevoegd.' : '✓ Tweestapsverificatie staat aan. Bewaar je gsm goed; zet eventueel ook een reservetoestel.'); }).catch(er => alert('Lukte niet: ' + er.message)); return; }
     if (b && b.classList.contains('meld')) { pan.style.display = 'none'; window.wiseMeldingen(); return; }
     if (b && b.classList.contains('push')) { toonPush(false); return; }
@@ -534,7 +557,7 @@ window.wiseMeldingen = async function (pId, naam) {
   const RECHT = { 'bestellen.html': ik => ik.mag_aanvragen, 'aanvragen.html': ik => ik.mag_uitgeven, 'beheer.html': ik => ik.is_beheerder,
     'uitgifte.html': ik => ik.mag_uitgeven, 'telling.html': ik => ik.mag_tellen, 'teboeken.html': ik => ik.mag_uitgeven || ik.mag_afboeken,
     'ronde.html': ik => ik.mag_inleren || ik.is_beheerder, 'scanronde.html': ik => ik.mag_inleren || ik.is_beheerder, 'koppelen.html': ik => ik.mag_inleren || ik.is_beheerder,
-    'documenten.html': ik => ik.is_beheerder || ik.mag_afboeken || ik.mag_uitgeven, 'werklijst.html': ik => ik.is_beheerder || ik.mag_inleren, 'inkoop.html': ik => ik.mag_inkoop || ik.mag_verzoek, 'ontvangen.html': ik => ik.mag_ontvangen, 'exact.html': ik => ik.is_beheerder, 'etiketten.html': ik => ik.mag_uitgeven || ik.mag_tellen || ik.mag_inleren || ik.is_beheerder, 'eenheden.html': ik => ik.mag_uitgeven || ik.is_beheerder, 'bakken.html': ik => !!(ik.mag_uitgeven || ik.is_beheerder || ik.mag_aanvragen), 'fotos.html': ik => !!(ik.is_beheerder || ik.mag_inleren) };
+    'documenten.html': ik => ik.is_beheerder || ik.mag_afboeken || ik.mag_uitgeven, 'werklijst.html': ik => ik.is_beheerder || ik.mag_inleren, 'inkoop.html': ik => ik.mag_inkoop || ik.mag_verzoek, 'ontvangen.html': ik => ik.mag_ontvangen, 'exact.html': ik => ik.is_beheerder, 'verlof.html': ik => !!ik.verlof, 'etiketten.html': ik => ik.mag_uitgeven || ik.mag_tellen || ik.mag_inleren || ik.is_beheerder, 'eenheden.html': ik => ik.mag_uitgeven || ik.is_beheerder, 'bakken.html': ik => !!(ik.mag_uitgeven || ik.is_beheerder || ik.mag_aanvragen), 'fotos.html': ik => !!(ik.is_beheerder || ik.mag_inleren) };
   // Knoppen waarvoor je geen recht hebt: verbergen (niet grijs laten staan). Uitgeschakelde knoppen zijn grijs, nooit gekleurd.
   const rst = document.createElement('style');
   rst.textContent = 'html[data-afboeken=nee] #rlijst button[data-g],html[data-afboeken=nee] #codeknop,html[data-afboeken=nee] .alleen-afboeken{display:none!important}' +
@@ -597,9 +620,9 @@ window.wiseMeldingen = async function (pId, naam) {
     ['Bestellingen & uitgifte', ['bestellen.html', 'aanvragen.html', 'uitgifte.html', 'bakken.html', 'ontvangen.html']],
     ['Voorraad', ['telling.html', 'scanronde.html', 'etiketten.html', 'eenheden.html', 'ronde.html', 'koppelen.html']],
     ['Inkoop & Exact', ['inkoop.html', 'teboeken.html', 'exact.html', 'documenten.html']],
-    ['Opvolging, beheer & app', ['werklijst.html', 'beheer.html']]
+    ['Opvolging, beheer & app', ['verlof.html', 'werklijst.html', 'beheer.html']]
   ];
-  const MEER_UITLEG = { 'bakken.html': 'vrij nemen', 'eenheden.html': 'rol, meter of doos', 'bestellen.html': 'materiaal vragen', 'aanvragen.html': 'orders picken', 'uitgifte.html': 'bon aan de toog', 'ontvangen.html': 'levering binnen', 'telling.html': 'voorraad tellen', 'scanronde.html': 'barcodes scannen', 'etiketten.html': 'QR-etiketten printen', 'ronde.html': "foto's nemen", 'koppelen.html': 'fotoronde → artikel', 'inkoop.html': 'bijbestellen', 'teboeken.html': 'nog in Exact zetten', 'exact.html': 'gegevens uit Exact', 'documenten.html': 'facturen & lijsten', 'werklijst.html': 'taken & goedkeuren', 'beheer.html': 'mensen & rechten' };
+  const MEER_UITLEG = { 'verlof.html': 'verlof & afwezig', 'bakken.html': 'vrij nemen', 'eenheden.html': 'rol, meter of doos', 'bestellen.html': 'materiaal vragen', 'aanvragen.html': 'orders picken', 'uitgifte.html': 'bon aan de toog', 'ontvangen.html': 'levering binnen', 'telling.html': 'voorraad tellen', 'scanronde.html': 'barcodes scannen', 'etiketten.html': 'QR-etiketten printen', 'ronde.html': "foto's nemen", 'koppelen.html': 'fotoronde → artikel', 'inkoop.html': 'bijbestellen', 'teboeken.html': 'nog in Exact zetten', 'exact.html': 'gegevens uit Exact', 'documenten.html': 'facturen & lijsten', 'werklijst.html': 'taken & goedkeuren', 'beheer.html': 'mensen & rechten' };
   function toonMeer() {
     const fav = (leesFav() || standaardFav(ikC || {}));
     const lijst = [...n_.querySelectorAll('a[data-f]')].filter(a => { const f = RECHT[a.dataset.f]; return a.dataset.f !== 'index.html' && ikC && (!f || f(ikC)); });
@@ -974,6 +997,7 @@ window.wiseOphaalTekst = a => a && a.ophaalcode ? 'WISE-OPHAAL:' + a.nr + ':' + 
     'telling.html': ['🔢 Voorraad tellen', 'Scan of zoek een artikel en typ hoeveel er echt ligt.', 'Verschillen met Exact zie je meteen. De telbon komt bij Te boeken.', 'Een verschil kan ook komen door iets dat sinds de telling uitgeboekt werd in Exact.'],
     'teboeken.html': ['📋 Te boeken in Exact', 'Hier staat alles wat nog in Exact Online moet: uitgiftes, retours, tellingen en ontvangsten.', 'Tik 📋 Kopieer, boek het in Exact en tik daarna ✓ zodat de bonnen op slot gaan.', 'WISE past Exact zelf nooit aan: dat doe jij.'],
     'inkoop.html': ['🛍️ Inkoop', 'Inkoopvragen van het magazijn (het digitale gele briefje), en – als lage voorraad aanstaat – wat onder het minimum zit.', 'Maak een inkoopbon, druk hem af of kopieer hem naar Exact. Met 📄 Orderbevestiging inlezen zet je het papier van de leverancier meteen op de inkoopbon.'],
+    'verlof.html': ['🌴 Verlof', 'Vraag verlof aan (loondienst) of geef het door (onderaannemer). Halve dagen kunnen: kies dan één dag en voor- of namiddag.', 'Je krijgt een melding als je verlof goed- of afgekeurd is. Intrekken kan alleen via een goedkeurder.', 'Goedkeurders zien bovenaan wat op hen wacht, geven ziekte in en zien wie de komende 3 weken afwezig is.'],
     'exact.html': ['🔗 Exact verbeteren', 'Alles wat WISE beter weet dan Exact, als takenlijst: locaties, barcodes, leveranciers, kostprijzen, TODO-artikels, dubbels en nieuwe artikels.', 'Pas het zelf aan in Exact en vink het af. WISE schrijft zelf niets in Exact.', 'Staat een artikel nog niet in Exact? Tik 🆕 Nieuw artikel via foto of bon: WISE leest de bon en stelt code, omschrijving, groep, prijs en leverancier voor. Jij maakt het aan in Exact; het voorstel verdwijnt vanzelf.'],
     'steekproef.html': ['🔍 Steekproef', 'Elke werkdag kiest WISE een paar artikels om te tellen. Ga naar de plaats die erbij staat, tel wat er echt ligt en vul het aantal in.', 'Je ziet bewust niet hoeveel er zou moeten liggen. Klopt jouw telling niet, dan telt je collega het blind na. Pas als ook die niet klopt, krijgt de beheerder een melding.', 'Ligt het artikel ook op een andere plaats? Tel dat er dan bij.'],
     'bakken.html': ['🗃️ Vrije bakken', 'Wat in een vrije bak ligt, mag je zo nemen en afknippen. Staat er een QR-code op de bak? Scan ze en tik bij ✋ Ik neem aan wat je meeneemt (5 seconden). Zonder QR-code hoef je niets in te geven.', 'Bijna leeg? Tik 🙋 Bijna leeg: het magazijn krijgt een melding.', 'Magazijn: ➕ Uitboeken in deze bak maakt een gewone bon op Te boeken (zo gaat het in Exact uit de voorraad). 🔁 Bijvullen zet dezelfde artikels klaar. ➕ Nieuwe bak en ✎ om bakken te beheren.'],
@@ -1847,7 +1871,7 @@ window.wiseAankoop = (function () {
       '<div class="r"><button type="button" data-ms="bewaar" class="aan">Bewaren</button><button type="button" data-ms="geen">Geen moppen</button></div>'; };
     teken();
     d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.ms;
-      if (k === 'bewaar' || k === 'geen') { schrijf('wise_mopsoorten_' + uid, JSON.stringify(k === 'geen' ? [] : [...kies])); if (k === 'geen') schrijf('wise_mop', 'uit'); d.remove(); mopBezig = false; mop(); return; }
+      if (k === 'bewaar' || k === 'geen') { schrijf('wise_mopsoorten_' + uid, JSON.stringify(k === 'geen' ? [] : [...kies])); if (k === 'geen') schrijf('wise_mop', 'uit'); if (window.wiseVkZet) { wiseVkZet('wise_mopsoorten', JSON.stringify(k === 'geen' ? [] : [...kies])); if (k === 'geen') wiseVkZet('wise_mop', 'uit'); } d.remove(); mopBezig = false; mop(); return; }
       kies.has(k) ? kies.delete(k) : kies.add(k); teken(); });
     anker.insertAdjacentElement('afterend', d);
   }

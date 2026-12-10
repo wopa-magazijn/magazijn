@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="nl" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verlof – WISE by WOPA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a347c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="auth.js?v=20261210t"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!--
+  10/12: 🌴 Verlof & afwezigheid. Loondienst vraagt aan -> goedkeurder krijgt melding -> goedkeuren/afkeuren.
+  Onderaannemer geeft door (geen goedkeuring). Goedkeurders/beheerders geven ziekte in. Staat standaard UIT
+  (Beheer -> Mensen -> 🌴 Verlof: uit / test / aan). 0 n8n. SQL: verlof_DN.sql.
+-->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--blauw:#2a347c;--groen:#93c03f;--ok:#079455;--let:light-dark(#fff4e5,#3a2a12);--letr:light-dark(#b54708,#f5b86b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
+.sub{color:var(--mute);font-size:15px;margin:0 0 12px}
+h1{font-size:26px;margin:6px 0 8px;color:var(--blauw)}
+h2{font-size:20px;margin:22px 0 8px}
+.kaart{border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px;background:var(--bg)}
+.form{display:grid;gap:10px}
+.form label{display:grid;gap:3px;font-size:14px;font-weight:700;color:var(--mute)}
+.form input,.form select,.form textarea{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px;width:100%}
+.twee{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.deel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.deel button{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:15px}
+.deel button.aan{background:var(--blauw);color:#fff;border-color:var(--blauw)}
+.deel button:disabled{opacity:.4}
+.knop{min-height:50px;border:0;border-radius:12px;background:var(--blauw);color:#fff;font:inherit;font-weight:800;font-size:16px;padding:0 16px;cursor:pointer}
+.knop.groen{background:var(--ok)}.knop.rood{background:#b3261e}.knop.wit{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:700}
+.rij{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.rij:last-child{border:0}
+.rij.breed{grid-template-columns:1fr}.rij.breed>div:last-child{text-align:left!important}.rij.breed .kn{justify-content:stretch!important}.rij.breed .kn .knop{flex:1}
+.rij b{font-size:16.5px}.rij small{color:var(--mute);display:block}
+.chip{display:inline-block;font-size:13px;font-weight:800;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.c-aangevraagd{background:#fef0c7;color:#93370d}.c-goedgekeurd,.c-doorgegeven{background:#d1fadf;color:#05603a}.c-afgekeurd{background:#fee4e2;color:#912018}.c-geannuleerd{background:var(--card);color:var(--mute)}
+.kn{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.band{border-radius:14px;padding:12px 14px;margin:0 0 12px;font-weight:700}
+.band.test{background:#fef0c7;color:#93370d}.band.uit{background:var(--card);color:var(--mute)}
+.dag{margin:0 0 10px}.dag h3{margin:0 0 4px;font-size:16px;color:var(--blauw)}.dag div{padding:4px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-size:15.5px}
+.leeg{color:var(--mute);text-align:center;padding:16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14181f;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:90;display:none;max-width:90vw}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>🌴 Verlof</h1>
+<div id="band"></div>
+<div id="uit" hidden><p class="leeg">Verlof via WISE staat nog niet aan.</p></div>
+<div id="inhoud" hidden>
+  <section class="kaart">
+    <h2 style="margin-top:0" id="vtitel">Verlof aanvragen</h2>
+    <p class="sub" id="vuitleg"></p>
+    <div class="form">
+      <div class="twee"><label>Van<input type="date" id="van"></label><label>Tot en met<input type="date" id="tot"></label></div>
+      <div class="deel" id="deel"><button type="button" data-d="dag" class="aan">Hele dag</button><button type="button" data-d="vm">Voormiddag</button><button type="button" data-d="nm">Namiddag</button></div>
+      <label>Opmerking (mag leeg)<input id="opm" maxlength="200" placeholder="bv. huwelijk broer"></label>
+      <button type="button" class="knop" id="vraag">Aanvragen</button>
+    </div>
+  </section>
+  <h2>Mijn verlof</h2>
+  <div class="kaart" id="mijn"><p class="leeg">Laden…</p></div>
+  <section id="beslisblok" hidden>
+    <h2 id="beslis">✅ Te beslissen</h2>
+    <div class="kaart" id="tebeslissen"></div>
+  </section>
+  <section id="ziekteblok" hidden>
+    <h2>🤒 Ziekte of afwezigheid ingeven</h2>
+    <div class="kaart form">
+      <label>Wie<select id="zwie"></select></label>
+      <div class="twee"><label>Van<input type="date" id="zvan"></label><label>Tot en met<input type="date" id="ztot"></label></div>
+      <div class="deel" id="zdeel"><button type="button" data-d="dag" class="aan">Hele dag</button><button type="button" data-d="vm">Voormiddag</button><button type="button" data-d="nm">Namiddag</button></div>
+      <label>Opmerking (alleen voor goedkeurders)<input id="zopm" maxlength="200"></label>
+      <button type="button" class="knop" id="zbewaar">Ziekte bewaren</button>
+      <p class="sub" style="margin:0">Op het scherm in het magazijn staat alleen de naam, nooit de reden.</p>
+    </div>
+  </section>
+  <section id="overblok" hidden>
+    <h2>📅 Wie is afwezig (3 weken)</h2>
+    <div class="kaart" id="over"></div>
+  </section>
+</div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 3800); }
+const vandaag = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
+const dagT = d => new Date(d + 'T12:00:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' });
+const ST = { aangevraagd: '⏳ wacht op goedkeuring', goedgekeurd: '✅ goedgekeurd', afgekeurd: '❌ afgekeurd', doorgegeven: '✅ doorgegeven', geannuleerd: 'ingetrokken' };
+const dg = { dag: 'dag', vm: 'vm', nm: 'nm' };
+let info = null, deel = 'dag', zdeel = 'dag';
+function deelKnop(wrap, set, vanId, totId) {
+  const upd = () => { const een = $(vanId).value && $(vanId).value === $(totId).value; wrap.querySelectorAll('button').forEach(b => { if (b.dataset.d !== 'dag') b.disabled = !een; }); if (!een) { set('dag'); wrap.querySelectorAll('button').forEach(b => b.classList.toggle('aan', b.dataset.d === 'dag')); } };
+  wrap.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; set(b.dataset.d); wrap.querySelectorAll('button').forEach(x => x.classList.toggle('aan', x === b)); });
+  [$(vanId), $(totId)].forEach(i => i.addEventListener('change', () => { if (i.id === vanId && (!$(totId).value || $(totId).value < $(vanId).value)) $(totId).value = $(vanId).value; upd(); }));
+  upd();
+}
+const rij = (v, extra) => '<div class="rij' + (extra && extra.breed ? ' breed' : '') + '"><div><b>' + esc(v.naam && extra && extra.naam ? v.naam : (v.soort === 'ziekte' ? '🤒 Ziekte' : '🌴 Verlof')) + '</b><small>' +
+  esc(v.van === v.tot ? dagT(v.van) + (v.deel === 'vm' ? ' · voormiddag' : v.deel === 'nm' ? ' · namiddag' : '') : dagT(v.van) + ' – ' + dagT(v.tot)) + ' · ' + String(v.dagen).replace('.', ',') + ' werkdag(en)' +
+  (v.opmerking ? ' · ' + esc(v.opmerking) : '') + (v.reden ? '<br>Reden: ' + esc(v.reden) : '') + (v.beslist_door && v.status !== 'aangevraagd' ? '<br>door ' + esc(v.beslist_door) : '') + '</small></div>' +
+  '<div style="text-align:right"><span class="chip c-' + esc(v.status) + '">' + (ST[v.status] || esc(v.status)) + '</span>' + (extra && extra.knoppen ? extra.knoppen : '') + '</div></div>';
+async function laad() {
+  let d; try { d = await WISE.rpc('swift_verlof_mijn'); } catch (e) { $('uit').hidden = false; $('uit').innerHTML = '<p class="leeg">Laden lukte niet: ' + esc(e.message) + '</p>'; return; }
+  if (!d || !d.ok) { $('uit').hidden = false; $('inhoud').hidden = true; return; }
+  info = d; $('uit').hidden = true; $('inhoud').hidden = false;
+  $('band').innerHTML = d.stand === 'test' ? '<div class="band test">🧪 Testmodus: alleen beheerders en testers zien Verlof. Meldingen gaan alleen naar hen.</div>' : '';
+  const ond = d.dienstverband === 'onderaannemer';
+  $('vtitel').textContent = ond ? 'Verlof doorgeven' : 'Verlof aanvragen';
+  $('vuitleg').textContent = ond ? 'Als onderaannemer geef je je verlof gewoon door. Er is geen goedkeuring nodig; het magazijn en de planning zien wanneer je er niet bent.' : 'Je aanvraag gaat naar wie jouw verlof goedkeurt. Je krijgt een melding zodra er beslist is. Intrekken kan alleen via een goedkeurder.';
+  $('vraag').textContent = ond ? 'Doorgeven' : 'Aanvragen';
+  $('mijn').innerHTML = (d.mijn || []).length ? d.mijn.map(v => rij(v)).join('') : '<p class="leeg">Nog geen verlof.</p>';
+  $('beslisblok').hidden = !d.mag_beslissen; $('ziekteblok').hidden = !d.mag_beslissen; $('overblok').hidden = !d.mag_zien;
+  if (d.mag_zien) laadOver();
+}
+async function laadOver() {
+  let o; try { o = await WISE.rpc('swift_verlof_overzicht', { p_van: null, p_dagen: 21 }); } catch (e) { $('over').innerHTML = '<p class="leeg">' + esc(e.message) + '</p>'; return; }
+  if (!o.ok) { $('over').innerHTML = '<p class="leeg">' + esc(o.reden) + '</p>'; return; }
+  const kn = v => v.mag ? '<div class="kn" style="justify-content:flex-end"><button type="button" class="knop wit" data-weg="' + v.id + '" style="min-height:40px;font-size:14px">Intrekken</button></div>' : '';
+  $('tebeslissen').innerHTML = (o.te_beslissen || []).length ? o.te_beslissen.map(v => rij(v, { naam: true, breed: true, knoppen: '<div class="kn" style="justify-content:flex-end"><button type="button" class="knop groen" data-ok="' + v.id + '">Goedkeuren</button><button type="button" class="knop rood" data-nee="' + v.id + '">Afkeuren</button></div>' })).join('') : '<p class="leeg">Niets te beslissen. 🎉</p>';
+  if (o.mensen) { const sel = $('zwie'), oud = sel.value; sel.innerHTML = '<option value="">– kies –</option>' + o.mensen.map(m => '<option value="' + esc(m.id) + '">' + esc(m.naam) + '</option>').join(''); sel.value = oud; }
+  // per werkdag wie er weg is
+  const per = {}; const start = new Date(o.van + 'T12:00:00');
+  for (let i = 0; i < 21; i++) { const dt = new Date(start); dt.setDate(start.getDate() + i); if (dt.getDay() === 0 || dt.getDay() === 6) continue; per[dt.toLocaleDateString('sv-SE')] = []; }
+  (o.lijst || []).forEach(v => { Object.keys(per).forEach(k => { if (k >= v.van && k <= v.tot) per[k].push(v); }); });
+  const dagen = Object.keys(per).filter(k => per[k].length);
+  $('over').innerHTML = dagen.length ? dagen.map(k => '<div class="dag"><h3>' + esc(dagT(k)) + (k === vandaag() ? ' · vandaag' : '') + '</h3>' + per[k].map(v => '<div><span>' + esc(v.naam) + (v.van === v.tot && v.deel !== 'dag' ? ' (' + (v.deel === 'vm' ? 'voormiddag' : 'namiddag') + ')' : '') +
+    (v.dienstverband === 'onderaannemer' ? ' <small>· onderaannemer</small>' : '') + '</span><span>' + (v.status === 'aangevraagd' ? '<span class="chip c-aangevraagd">aangevraagd</span>' : v.soort === 'ziekte' ? '🤒' : v.soort === 'afwezig' ? '' : '🌴') +
+    (v.mag && v.status !== 'aangevraagd' ? ' <button type="button" class="knop wit" data-weg="' + v.id + '" style="min-height:34px;font-size:13px;padding:0 10px">Intrekken</button>' : '') + '</span></div>').join('') + '</div>').join('') : '<p class="leeg">De komende 3 weken is niemand afwezig.</p>';
+}
+$('vraag').addEventListener('click', async () => {
+  const van = $('van').value, tot = $('tot').value || van;
+  if (!van) { toast('Kies de eerste dag.'); return; }
+  $('vraag').disabled = true;
+  try { const r = await WISE.rpc('swift_verlof_aanvraag', { p_van: van, p_tot: tot, p_deel: deel, p_opmerking: $('opm').value }); if (!r.ok) toast(r.reden === 'uit' ? 'Verlof staat uit.' : r.reden); else { toast(r.status === 'doorgegeven' ? '✅ Doorgegeven.' : '✅ Aangevraagd. Je krijgt een melding als er beslist is.'); $('van').value = ''; $('tot').value = ''; $('opm').value = ''; laad(); } }
+  catch (e) { toast('Lukte niet: ' + e.message); } finally { $('vraag').disabled = false; }
+});
+$('zbewaar').addEventListener('click', async () => {
+  const wie = $('zwie').value, van = $('zvan').value, tot = $('ztot').value || van;
+  if (!wie || !van) { toast('Kies wie en vanaf wanneer.'); return; }
+  $('zbewaar').disabled = true;
+  try { const r = await WISE.rpc('swift_verlof_ziekte', { p_gebruiker: wie, p_van: van, p_tot: tot, p_deel: zdeel, p_opmerking: $('zopm').value }); if (!r.ok) toast(r.reden); else { toast('✅ Bewaard.'); $('zvan').value = ''; $('ztot').value = ''; $('zopm').value = ''; laadOver(); } }
+  catch (e) { toast('Lukte niet: ' + e.message); } finally { $('zbewaar').disabled = false; }
+});
+document.addEventListener('click', async e => {
+  const ok = e.target.closest('[data-ok]'), nee = e.target.closest('[data-nee]'), weg = e.target.closest('[data-weg]');
+  if (!ok && !nee && !weg) return;
+  let r;
+  try {
+    if (ok) r = await WISE.rpc('swift_verlof_beslis', { p_id: Number(ok.dataset.ok), p_ok: true, p_reden: null });
+    else if (nee) { const reden = prompt('Waarom afgekeurd? (de technieker ziet dit)'); if (!reden || !reden.trim()) return; r = await WISE.rpc('swift_verlof_beslis', { p_id: Number(nee.dataset.nee), p_ok: false, p_reden: reden }); }
+    else { if (!confirm('Dit verlof intrekken? De persoon krijgt een melding.')) return; const reden = prompt('Reden (mag leeg):') || null; r = await WISE.rpc('swift_verlof_annuleer', { p_id: Number(weg.dataset.weg), p_reden: reden }); }
+  } catch (er) { toast('Lukte niet: ' + er.message); return; }
+  if (!r.ok) toast(r.reden); else toast('✅ Gedaan.');
+  laad();
+});
+$('van').min = vandaag();
+deelKnop($('deel'), v => deel = v, 'van', 'tot');
+deelKnop($('zdeel'), v => zdeel = v, 'zvan', 'ztot');
+WISE.klaar().then(() => { laad(); if (location.hash === '#beslis') setTimeout(() => $('beslis').scrollIntoView({ block: 'start' }), 800); }).catch(e => toast(e.message));
+}
+</script>
+<script src="nav.js?v=20261210t"></script>
+</body>
+</html>
