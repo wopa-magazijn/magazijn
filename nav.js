@@ -2157,3 +2157,105 @@ window.wiseOpberg = function (naNa, items, titel) {
   const zoek = () => kijk(document.getElementById('toast'));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', zoek); else zoek();
 })();
+
+// 10/12: 🖐️ kassastand – een touchscreen-toestel dat via Beheer → Toestellen als kassa gekoppeld is (localStorage wise_kassa).
+// Alleen Uitgifte, Retour, Picking, Vrije bak en Bestellen; geen menu; na 2 minuten niets aanraken vanzelf afgemeld; schermtoetsenbord.
+(function () {
+  let code = null; try { code = localStorage.getItem('wise_kassa'); } catch (e) {}
+  if (!code) return;
+  const pag = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  const MAG = ['kassa.html', 'uitgifte.html', 'aanvragen.html', 'bakken.html', 'bestellen.html'];
+  if (!MAG.includes(pag)) { location.replace('kassa.html'); return; }
+  document.documentElement.classList.add('kassa');
+  const st = document.createElement('style');
+  st.textContent = 'html.kassa{zoom:1.18}html.kassa #swnav>*:not(#swkassa){display:none!important}html.kassa #swnav{justify-content:space-between}' +
+    '#swkassa{display:flex!important;gap:10px;align-items:center;width:100%}#swkassa a,#swkassa button{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 20px;border-radius:14px;border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:19px;font-weight:800;text-decoration:none;cursor:pointer}' +
+    '#swkassa .wie{margin-left:auto;color:#fff;font-weight:700;font-size:17px;opacity:.9}#swkassa .af{background:#b3261e}' +
+    '#swafteller{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-family:"Hanken Grotesk",system-ui,sans-serif}' +
+    '#swafteller div{background:#fff;color:#14181f;border-radius:24px;padding:34px 44px;text-align:center;font-size:26px;font-weight:800;max-width:90vw}#swafteller b{font-size:64px;display:block;color:#b3261e}' +
+    '#swtoets{position:fixed;left:0;right:0;bottom:0;z-index:90;display:none;background:#d7dbe2;padding:8px 8px 12px;box-shadow:0 -6px 24px rgba(0,0,0,.25);font-family:"Hanken Grotesk",system-ui,sans-serif;user-select:none}' +
+    '#swtoets .r{display:flex;gap:6px;justify-content:center;margin:6px 0}#swtoets button{flex:0 0 auto;min-width:64px;height:62px;border:0;border-radius:12px;background:#fff;color:#14181f;font:inherit;font-size:26px;font-weight:700;box-shadow:0 2px 0 #a9afba;cursor:pointer}' +
+    '#swtoets button:active{background:#c9d2ff}#swtoets .br{min-width:150px}#swtoets .sp{min-width:420px}#swtoets .ok{background:#2a347c;color:#fff;min-width:150px}#swtoets .aan{background:#93c03f}' +
+    'html.kassa body.toets{padding-bottom:360px}';
+  document.head.appendChild(st);
+
+  // eigen balk: 🏠 Kassa · naam · Afmelden
+  const zetBalk = () => {
+    const nav = document.getElementById('swnav'); if (!nav || document.getElementById('swkassa')) return;
+    const b = document.createElement('div'); b.id = 'swkassa';
+    b.innerHTML = '<a href="kassa.html">🏠 Kassa</a><span class="wie"></span><button type="button" class="af">🚪 Afmelden</button>';
+    nav.appendChild(b); b.querySelector('.af').onclick = () => af();
+    naam();
+  };
+  const naam = () => { const w = document.querySelector('#swkassa .wie'); const ik = window.WISE && WISE.ik && WISE.ik(); if (w) w.textContent = ik && ik.naam ? '👤 ' + ik.naam : ''; const a = document.querySelector('#swkassa .af'); if (a) a.style.display = ik ? '' : 'none'; };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', zetBalk); else zetBalk();
+  setTimeout(zetBalk, 400);
+  document.addEventListener('swift-ik', naam);
+  // op een kassa: de aanmeldtekst klopt niet ("één keer per toestel")
+  new MutationObserver(() => { const p = document.querySelector('#swlogin form p'); if (p && !p.dataset.kassa) { p.dataset.kassa = '1'; p.textContent = 'Kassa: meld je aan met je gebruikersnaam en wachtwoord. Na 2 minuten niets aanraken word je vanzelf afgemeld.'; } }).observe(document.documentElement, { childList: true, subtree: true });
+
+  // afmelden na 2 minuten zonder aanraking (laatste 15 s aftellen)
+  const MAX = 120000, WAARSCHUW = 15000;
+  let laatst = Date.now(), bezig = false;
+  ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { laatst = Date.now(); const o = document.getElementById('swafteller'); if (o) o.style.display = 'none'; }, true));
+  const ov = document.createElement('div'); ov.id = 'swafteller'; ov.innerHTML = '<div>Nog iemand bezig?<b>15</b>Tik ergens om verder te werken.</div>';
+  const plaats = () => { if (!document.getElementById('swafteller') && document.body) document.body.appendChild(ov); };
+  if (document.body) plaats(); else document.addEventListener('DOMContentLoaded', plaats);
+  async function af() {
+    if (bezig) return; bezig = true;
+    try { localStorage.removeItem('wise_wachtrij'); } catch (e) {}
+    try { if (window.WISE && WISE.afmelden) await WISE.afmelden(); } catch (e) {}
+    location.href = 'kassa.html';
+  }
+  window.wiseKassaAf = af;
+  setInterval(() => {
+    const ik = window.WISE && WISE.ik && WISE.ik(); if (!ik || bezig) return;
+    const rust = Date.now() - laatst;
+    if (rust >= MAX) { af(); return; }
+    if (rust >= MAX - WAARSCHUW) { ov.style.display = 'flex'; ov.querySelector('b').textContent = Math.ceil((MAX - rust) / 1000); }
+  }, 500);
+
+  // schermtoetsenbord (AZERTY / cijfers) – een kastje met touchscreen heeft geen toetsenbord
+  const RIJEN = [['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'], ['a', 'z', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'], ['q', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'], ['⇧', 'w', 'x', 'c', 'v', 'b', 'n', ',', '.', '-', '⌫'], ['@', '/', '␣', '✓', '⌨︎']];
+  const CIJF = [['7', '8', '9'], ['4', '5', '6'], ['1', '2', '3'], [',', '0', '⌫'], ['✓', '⌨︎']];
+  const kb = document.createElement('div'); kb.id = 'swtoets';
+  let veld = null, hoofd = false;
+  const teken = cijfers => {
+    kb.innerHTML = (cijfers ? CIJF : RIJEN).map(r => '<div class="r">' + r.map(k => '<button type="button" data-k="' + k + '" class="' + (k === '␣' ? 'sp' : k === '✓' ? 'ok' : (k === '⇧' && hoofd) ? 'aan' : ['⇧', '⌫', '⌨︎', '@', '/'].includes(k) ? 'br' : '') + '">' +
+      (k === '␣' ? 'spatie' : k === '✓' ? '✓ OK' : (hoofd && k.length === 1 && /[a-z]/.test(k) ? k.toUpperCase() : k)) + '</button>').join('') + '</div>').join('');
+  };
+  const isVeld = el => el && ((el.tagName === 'INPUT' && /^(text|search|password|email|number|tel|url|)$/.test(el.type || '') && !el.readOnly && !el.disabled) || el.tagName === 'TEXTAREA');
+  const zet = (el, waarde) => { const p = Object.getOwnPropertyDescriptor(el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value'); p.set.call(el, waarde); el.dispatchEvent(new Event('input', { bubbles: true })); };
+  const typ = ch => {
+    if (!veld) return;
+    let s = null, e = null; try { s = veld.selectionStart; e = veld.selectionEnd; } catch (x) {}
+    if (s == null) { zet(veld, veld.value + ch); return; }
+    const v = veld.value; zet(veld, v.slice(0, s) + ch + v.slice(e)); try { veld.setSelectionRange(s + ch.length, s + ch.length); } catch (x) {}
+  };
+  const wis = () => {
+    if (!veld) return; let s = null, e = null; try { s = veld.selectionStart; e = veld.selectionEnd; } catch (x) {}
+    const v = veld.value; if (s == null) { zet(veld, v.slice(0, -1)); return; }
+    if (s === e && s > 0) s--; zet(veld, v.slice(0, s) + v.slice(e)); try { veld.setSelectionRange(s, s); } catch (x) {}
+  };
+  const toon = el => { veld = el; teken(el.type === 'number' || el.inputMode === 'numeric' || el.inputMode === 'decimal'); kb.style.display = 'block'; document.body.classList.add('toets'); setTimeout(() => el.scrollIntoView({ block: 'center' }), 50); };
+  const verberg = () => { kb.style.display = 'none'; document.body.classList.remove('toets'); veld = null; };
+  kb.addEventListener('pointerdown', e => {
+    e.preventDefault(); // focus blijft in het invulveld
+    const b = e.target.closest('button[data-k]'); if (!b || !veld) return; const k = b.dataset.k;
+    if (k === '⌫') wis();
+    else if (k === '⇧') { hoofd = !hoofd; teken(false); }
+    else if (k === '⌨︎') { const v = veld; verberg(); v.blur(); }
+    else if (k === '✓') {
+      const v = veld; const ev = new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true });
+      const door = v.dispatchEvent(ev); v.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+      if (door && v.form && v.tagName !== 'TEXTAREA') { try { v.form.requestSubmit(); } catch (x) {} }
+      if (v.tagName !== 'TEXTAREA') { verberg(); v.blur(); } else typ('\n');
+    }
+    else if (k === '␣') typ(' ');
+    else { typ(hoofd && /[a-z]/.test(k) ? k.toUpperCase() : k); if (hoofd) { hoofd = false; teken(false); } }
+  });
+  const plaatsKb = () => { if (document.body && !document.getElementById('swtoets')) document.body.appendChild(kb); };
+  if (document.body) plaatsKb(); else document.addEventListener('DOMContentLoaded', plaatsKb);
+  document.addEventListener('focusin', e => { if (isVeld(e.target)) toon(e.target); });
+  document.addEventListener('focusout', () => setTimeout(() => { if (!isVeld(document.activeElement)) verberg(); }, 150));
+})();

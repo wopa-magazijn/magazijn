@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="nl" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kassa – WISE by WOPA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a347c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="auth.js?v=20261210x"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!--
+  10/12: 🖐️ WISE-kassa – touchscreen (24") aan een kastje in het magazijn. Aanmelden met gebruikersnaam + wachtwoord,
+  na 2 minuten niets aanraken vanzelf afgemeld. Op een kassa-toestel kan je alleen Uitgifte, Retour, Picking, Vrije bak
+  en Bestellen openen (nav.js, kassastand). Koppelen: Beheer → 📺 Toestellen → Kassa toevoegen → link één keer openen.
+  Nog NIET in gebruik tijdens de proefweek (beslissing Frederik).
+-->
+
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151b);--ink:light-dark(#14181f,#eef1f5);--mute:light-dark(#5b6472,#a3acb9);--line:light-dark(#e3e6ea,#2a303a);--card:light-dark(#f6f7f9,#1a1e26);--blauw:#2a347c;--groen:#93c03f;--ok:#079455;--let:light-dark(#fff4e5,#3a2a12);--letr:light-dark(#b54708,#f5b86b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:1500px;margin:0 auto;padding:24px 28px 60px}
+h1{font-size:44px;margin:4px 0;color:var(--blauw)}
+.sub{color:var(--mute);font-size:22px;margin:0 0 24px}
+.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.tegel{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;min-height:230px;border-radius:28px;border:0;background:var(--blauw);color:#fff;font:inherit;font-size:34px;font-weight:800;text-decoration:none;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+.tegel i{font-style:normal;font-size:76px;line-height:1}
+.tegel small{font-size:19px;font-weight:600;opacity:.85}
+.tegel.groen{background:#3f7d20}.tegel.oranje{background:#e8590c}.tegel.grijs{background:#5b6472}
+.tegel:active{transform:scale(.97)}
+.groot{min-height:110px;font-size:30px;padding:0 40px;border-radius:24px;border:0;background:var(--blauw);color:#fff;font-weight:800;font-family:inherit;cursor:pointer}
+.melding{font-size:28px;text-align:center;padding:60px 20px;color:var(--mute)}
+.klok{font-size:28px;color:var(--mute);font-weight:700}
+.kop{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:10px}
+</style>
+</head>
+<body>
+<main>
+<div class="kop"><div><h1>🖐️ WISE-kassa</h1><p class="sub" id="wie">Magazijn WOPA</p></div><div class="klok" id="klok"></div></div>
+<div id="inhoud"><p class="melding">Laden…</p></div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const SB_URL = 'https://huixfplyxwxwwluxjsdu.supabase.co', SB_KEY = 'sb_publishable_Mjad2893nbrxQ-4mn_UcTw_0ZGILPxC';
+// koppelen: kassa.html#c=<code> (één keer) · ontkoppelen: kassa.html#ontkoppel
+const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+try {
+  if (h.has('ontkoppel')) { localStorage.removeItem('wise_kassa'); history.replaceState(null, '', location.pathname); }
+  if (h.get('c')) { localStorage.setItem('wise_kassa', h.get('c')); history.replaceState(null, '', location.pathname); }
+} catch (e) {}
+const code = (() => { try { return localStorage.getItem('wise_kassa'); } catch (e) { return null; } })();
+const klok = () => { $('klok').textContent = new Date().toLocaleString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); };
+klok(); setInterval(klok, 15000);
+async function check() {
+  if (!code) return { ok: false, reden: 'geen' };
+  try { const r = await fetch(SB_URL + '/rest/v1/rpc/wise_kassa_check', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) }); return await r.json(); }
+  catch (e) { return { ok: true, offline: true }; }
+}
+const TEGELS = ik => {
+  const t = [];
+  if (ik.mag_uitgeven) t.push(['uitgifte.html', '🧾', 'Uitgifte', 'materiaal meegeven', ''], ['aanvragen.html', '📥', 'Picking', 'orders picken en meegeven', 'oranje'],
+    ['uitgifte.html?retour=1', '↩️', 'Retour', 'materiaal terug', 'groen'], ['bakken.html', '🗃️', 'Vrije bak', 'bak vullen of nemen', 'grijs']);
+  if (ik.mag_aanvragen) t.push(['bestellen.html', '🛒', 'Bestellen', 'materiaal vragen · pickbon scannen', ik.mag_uitgeven ? 'grijs' : '']);
+  if (!ik.mag_uitgeven && !t.some(x => x[0] === 'bakken.html')) t.push(['bakken.html', '🗃️', 'Vrije bakken', 'kijken wat erin zit', 'grijs']);
+  return t;
+};
+async function toon() {
+  const k = await check();
+  if (!k.ok) {
+    $('inhoud').innerHTML = '<p class="melding">' + (k.reden === 'geen' ? 'Dit toestel is (nog) geen kassa.<br><small>Koppelen: WISE → Beheer → 📺 Toestellen → 🖐️ Kassa toevoegen, en open de link één keer op dit toestel.</small>'
+      : 'Deze kassa is ingetrokken of gekopieerd naar een ander toestel.<br><small>Vraag een beheerder om een nieuwe kassalink.</small>') + '</p>';
+    return;
+  }
+  if (k.naam) $('wie').textContent = k.naam + (k.offline ? ' · ⚠️ geen verbinding' : '');
+  const ik = WISE.ik && WISE.ik();
+  if (!ik) { $('inhoud').innerHTML = '<div style="text-align:center;padding:40px 0"><button class="groot" id="aanmelden">🔐 Tik om aan te melden</button><p class="sub" style="margin-top:20px">Met je gebruikersnaam en wachtwoord. Na 2 minuten niets aanraken word je vanzelf afgemeld.</p></div>';
+    $('aanmelden').onclick = () => WISE.klaar().then(toon).catch(() => {}); return; }
+  const t = TEGELS(ik);
+  $('inhoud').innerHTML = '<p class="sub" style="font-size:30px;color:var(--ink);font-weight:800;margin:0 0 20px">Dag ' + esc(String(ik.naam || '').split(' ')[0]) + ', wat wil je doen?</p>' +
+    (t.length ? '<div class="tegels">' + t.map(x => '<a class="tegel ' + x[4] + '" href="' + x[0] + '"><i>' + x[1] + '</i>' + esc(x[2]) + '<small>' + esc(x[3]) + '</small></a>').join('') + '</div>'
+      : '<p class="melding">Je hebt geen rechten voor de kassa. Vraag het aan een beheerder.</p>') +
+    '<div style="margin-top:30px;text-align:right"><button class="groot" style="background:#b3261e" id="weg">🚪 Afmelden</button></div>';
+  $('weg').onclick = () => window.wiseKassaAf && window.wiseKassaAf();
+}
+document.addEventListener('swift-ik', () => toon());
+if (window.WISE) { if (WISE.ik && WISE.ik()) toon(); else toon(); }
+}
+</script>
+<script src="nav.js?v=20261210x"></script>
+</body>
+</html>
