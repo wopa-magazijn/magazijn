@@ -566,15 +566,20 @@ window.wiseMeldingen = async function (pId, naam) {
   document.head.appendChild(rst);
 
   // 2/12 (rust): maximaal 4 knoppen in de balk (Start + 3 favorieten), de rest onder "☰ Meer". Favorieten vastzetten met ★.
-  const MAX_FAV = 4;
+  // 10/12: op een pc (breed scherm) meer knoppen in de balk, met een eigen lijst; op de gsm blijven het er 4
+  const PC = matchMedia('(min-width: 900px)');
+  const FAVK = () => PC.matches ? 'wise_fav_pc' : 'wise_fav';
+  let MAX_FAV = PC.matches ? 9 : 4;
   const standaardFav = ik => {
     if (ik.is_technieker && !ik.mag_uitgeven) return ['bestellen.html'];
-    if (ik.is_beheerder) return ['aanvragen.html', 'werklijst.html', 'inkoop.html'];
-    if (ik.mag_inkoop) return ['inkoop.html', 'ontvangen.html', 'teboeken.html'];
-    if (ik.mag_uitgeven) return ['aanvragen.html', 'uitgifte.html', 'ontvangen.html'];
+    if (ik.is_beheerder) return PC.matches ? ['aanvragen.html', 'uitgifte.html', 'ontvangen.html', 'teboeken.html', 'inkoop.html', 'werklijst.html', 'beheer.html'] : ['aanvragen.html', 'werklijst.html', 'inkoop.html'];
+    if (ik.mag_inkoop) return PC.matches ? ['inkoop.html', 'ontvangen.html', 'teboeken.html', 'aanvragen.html', 'uitgifte.html', 'telling.html'] : ['inkoop.html', 'ontvangen.html', 'teboeken.html'];
+    if (ik.mag_uitgeven) return PC.matches ? ['aanvragen.html', 'uitgifte.html', 'ontvangen.html', 'telling.html', 'teboeken.html', 'bakken.html'] : ['aanvragen.html', 'uitgifte.html', 'ontvangen.html'];
     return [];
   };
-  const leesFav = () => { try { const f = JSON.parse(localStorage.getItem('wise_fav') || 'null'); return Array.isArray(f) ? f : null; } catch (e) { return null; } };
+  const leesFav = () => { try { let f = JSON.parse(localStorage.getItem(FAVK()) || 'null');
+    if (!Array.isArray(f) && PC.matches) { const g = JSON.parse(localStorage.getItem('wise_fav') || 'null'); if (Array.isArray(g)) f = g.concat(standaardFav(ikC || {}).filter(x => !g.includes(x))); }
+    return Array.isArray(f) ? f : null; } catch (e) { return null; } };
   const st3 = document.createElement('style');
   // 3/12: "Meer" als compact rooster met groepen en een korte uitleg per knop (alles in één scherm, ook op een kleine gsm)
   st3.textContent = '#swmeer-pan{position:fixed;inset:0;z-index:72;display:none;background:rgba(0,0,0,.4);font-family:"Hanken Grotesk",system-ui,sans-serif}' +
@@ -646,12 +651,13 @@ window.wiseMeldingen = async function (pId, naam) {
     const box = meerPan.firstChild; box.innerHTML = html;
     meerPan.style.display = 'block';
   }
+  PC.addEventListener('change', () => { MAX_FAV = PC.matches ? 9 : 4; if (ikC) compact(ikC); });
   meerPan.addEventListener('click', e => {
     if (e.target.closest('[data-dicht]')) { meerPan.style.display = 'none'; return; }
     const p = e.target.closest('[data-pin]');
     if (p) { e.preventDefault(); e.stopPropagation(); let fav = (leesFav() || standaardFav(ikC || {})).slice(); const f = p.dataset.pin;
       if (fav.includes(f)) fav = fav.filter(x => x !== f); else { if (fav.length >= MAX_FAV) fav.shift(); fav.push(f); }
-      try { localStorage.setItem('wise_fav', JSON.stringify(fav)); } catch (er) {}
+      try { localStorage.setItem(FAVK(), JSON.stringify(fav)); } catch (er) {}
       compact(ikC); toonMeer(); return; }
     const ap = e.target.closest('[data-app]'); if (ap) { e.preventDefault(); meerPan.style.display = 'none'; const app = document.getElementById('swapp'); if (app) app.click(); }
   });

@@ -99,12 +99,12 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261210t"></script>
+<script src="auth.js?v=20261210u"></script>
 </head>
 <body>
 <main>
 <h1>⚙️ Beheer</h1>
-<p class="sub">Alles wat je als beheerder instelt, in 4 delen. Tik hieronder op een deel om er meteen naartoe te springen, of zoek wat je nodig hebt.</p>
+<p class="sub">Kies hieronder een deel, of zoek meteen wat je nodig hebt.</p>
 <nav class="spring" aria-label="Spring naar"><a href="#v-mensen">👥 Mensen</a><a href="#v-magazijn">📦 Magazijn</a><a href="#v-toestellen">📺 Toestellen</a><a href="#v-systeem">🧹 Systeem</a></nav>
 <input class="zoek" id="bzoek" type="search" placeholder="🔎 Zoek in Beheer (bv. printer, 2FA, radio, rechten)" autocomplete="off" aria-label="Zoek in Beheer">
 <p class="sub" id="bzoekn" hidden></p>
@@ -958,7 +958,7 @@ async function laadSys() {
     if (slecht.length && !document.getElementById('sysband')) {
       const bnd = document.createElement('div'); bnd.id = 'sysband'; bnd.className = 'band dicht'; bnd.style.cssText = 'margin:0 0 10px;cursor:pointer';
       bnd.textContent = '⚠️ Systeemstatus: ' + slecht.map(x => x.naam).join(', ') + ' – tik voor details';
-      bnd.onclick = () => { const g = document.getElementById('systeemgroep'); g.open = true; g.scrollIntoView({ behavior: 'smooth' }); };
+      bnd.onclick = () => { const g = document.getElementById('systeemgroep'); if (window.beheerToonVan) beheerToonVan(g); g.open = true; g.scrollIntoView({ behavior: 'smooth' }); };
       const k = document.getElementById('klaargroep'); if (k) k.parentNode.insertBefore(bnd, k);
     }
   } catch (e) { el.innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
@@ -1055,6 +1055,63 @@ document.getElementById('nieuwsgroep').addEventListener('toggle', e => { if (e.t
     w.innerHTML = '<summary>⚙️ Meer instellingen <small style="font-weight:600">(' + els.map(e => (e.querySelector('summary') || {}).childNodes[0].textContent.replace(/\s*\(.*$/, '').trim()).join(' · ') + ')</small></summary>';
     laatst.after(w); els.forEach(e => w.appendChild(e));
   });
+})();
+// 10/12: Beheer als tabbladen – je ziet één deel tegelijk i.p.v. één lange lijst. Rapporten apart in 📊 Opvolging.
+// Op een pc (breed scherm) staan de blokken in 2 kolommen. Zoeken doorzoekt alle tabbladen tegelijk.
+(function () {
+  const main = document.querySelector('main'), nav = document.querySelector('nav.spring'); if (!main || !nav) return;
+  const st = document.createElement('style');
+  st.textContent = '.tabp[hidden]{display:none!important}.tabp>h2.vak{display:none}' +
+    'nav.spring{top:var(--navh,56px)}nav.spring a.aan{background:var(--blauw,#2a347c);color:#fff;border-color:var(--blauw,#2a347c)}' +
+    'body.bzoekt .tabp{display:block!important}body.bzoekt .tabp>h2.vak{display:block}' +
+    '.tabp .tabuitleg{margin:2px 0 10px}' +
+    '@media(min-width:1000px){main{max-width:1180px}.tabp{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}.tabp>*{grid-column:1/-1}.tabp>details.groep{grid-column:auto}.tabp>details.groep[open]{grid-column:1/-1}}' +
+    'nav.spring a i{font-style:normal}@media(max-width:600px){nav.spring{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}nav.spring a{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px!important;font-size:11px!important;line-height:1.1}nav.spring a i{font-size:19px}}';
+  document.head.appendChild(st);
+  const sn = document.getElementById('swnav'); if (sn) document.documentElement.style.setProperty('--navh', sn.offsetHeight + 'px');
+  // panelen maken uit de bestaande koppen
+  const panelen = {};
+  [...main.querySelectorAll('h2.vak')].forEach(h => {
+    const p = document.createElement('div'); p.className = 'tabp'; p.dataset.tab = h.id; h.before(p);
+    let n = p.nextElementSibling;
+    while (n && !(n.tagName === 'H2' && n.classList.contains('vak') && n !== h)) { const volg = n.nextElementSibling; p.appendChild(n); n = volg; }
+    panelen[h.id] = p;
+  });
+  // nieuw tabblad 📊 Opvolging (rapporten en cijfers), vóór Magazijn
+  const op = document.createElement('div'); op.className = 'tabp'; op.dataset.tab = 'v-opvolging';
+  op.innerHTML = '<h2 class="vak" id="v-opvolging">📊 Opvolging</h2><p class="sub tabuitleg">Cijfers en rapporten: wie WISE gebruikt, wat er besteld wordt, hoe vlot het gaat en wie wat deed.</p>';
+  ['adoptgroep', 'bpgroep', 'mrgroep', 'gvgroep', 'vlotgroep', 'loggroep'].forEach(id => { const el = document.getElementById(id); if (el) op.appendChild(el); });
+  if (panelen['v-magazijn']) panelen['v-magazijn'].before(op); else main.appendChild(op);
+  panelen['v-opvolging'] = op;
+  document.querySelectorAll('details.meerinst').forEach(m => { if (!m.querySelector('details.groep')) m.remove(); else { const sm = m.querySelector('summary small'); if (sm) sm.textContent = '(' + [...m.querySelectorAll('details.groep>summary')].map(x => x.childNodes[0].textContent.replace(/\s*\(.*$/, '').trim()).join(' · ') + ')'; } });
+  // korte uitleg per tabblad
+  const UITLEG = { 'v-mensen': 'Personen, rechten, uitnodigen, verlof en 2FA.', 'v-magazijn': 'Openingsuren, ophaalvakken, projecten, etiketten en de steekproef.', 'v-toestellen': 'Tv-schermen, bonprinter, belletjes en de signaallamp.', 'v-systeem': 'Meldingen van gebruikers, systeemstatus en de schone start.' };
+  Object.entries(UITLEG).forEach(([k, t]) => { const p = panelen[k]; if (p && !p.querySelector('.tabuitleg')) { const e = document.createElement('p'); e.className = 'sub tabuitleg'; e.textContent = t; p.querySelector('h2.vak').after(e); } });
+  // tabknoppen
+  nav.innerHTML = [['v-mensen', '👥 Mensen'], ['v-opvolging', '📊 Opvolging'], ['v-magazijn', '📦 Magazijn'], ['v-toestellen', '📺 Toestellen'], ['v-systeem', '🧹 Systeem']]
+    .filter(([k]) => panelen[k]).map(([k, t]) => { const [ic, ...w] = t.split(' '); return '<a href="#' + k + '" data-tab="' + k + '"><i>' + ic + '</i> <span>' + w.join(' ') + '</span></a>'; }).join('');
+  function toon(k, scroll) {
+    if (!panelen[k]) k = 'v-mensen';
+    Object.entries(panelen).forEach(([id, p]) => { p.hidden = id !== k; });
+    nav.querySelectorAll('a').forEach(a => a.classList.toggle('aan', a.dataset.tab === k));
+    try { localStorage.setItem('wise_beheer_tab', k); } catch (e) {}
+    if (scroll) nav.scrollIntoView({ block: 'start' });
+  }
+  const tabVan = el => { const p = el && el.closest('.tabp'); return p ? p.dataset.tab : null; };
+  window.beheerToonVan = el => { const k = tabVan(el); if (k) toon(k); };
+  nav.addEventListener('click', e => { const a = e.target.closest('a[data-tab]'); if (!a) return; e.preventDefault(); toon(a.dataset.tab, true); });
+  // 🧭 Ga naar en links naar #blok: eerst het juiste tabblad tonen
+  document.addEventListener('click', e => { const b = e.target.closest('[data-ga]'); if (!b) return; const el = document.getElementById(b.dataset.ga); if (el) window.beheerToonVan(el); }, true);
+  window.addEventListener('hashchange', () => { const el = document.getElementById(location.hash.slice(1)); if (el) window.beheerToonVan(el); });
+  // zoeken = alle tabbladen tegelijk
+  const q = document.getElementById('bzoek');
+  if (q) q.addEventListener('input', () => { document.body.classList.toggle('bzoekt', q.value.trim().length >= 2); });
+  let start = null; try { start = localStorage.getItem('wise_beheer_tab'); } catch (e) {}
+  const h = location.hash && document.getElementById(location.hash.slice(1));
+  toon(h ? (tabVan(h) || start) : start);
+  // 🧭 checklist standaard dicht
+  const kg = document.getElementById('klaargroep');
+  if (kg) kg.open = false; // het aantal open punten blijft zichtbaar in de titel
 })();
 // 4/12: beheer.html#<groep> opent meteen die groep (vanuit 🧭 of de WISE-hulp)
 if (location.hash && /^#[a-z-]+$/.test(location.hash)) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { const mi = el.closest('details.meerinst'); if (mi) mi.open = true; if (el.tagName === 'DETAILS') { el.open = true; el.dispatchEvent(new Event('toggle')); } el.scrollIntoView({ block: 'start' }); } }, 600);
@@ -1280,7 +1337,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261210t"></script>
+<script src="nav.js?v=20261210u"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
