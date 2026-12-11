@@ -95,8 +95,8 @@ details.af summary{cursor:pointer;color:var(--mute);font-weight:700;margin:6px 0
 #sug button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:8px 10px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
 #sug button b{font-size:16px;color:var(--blauwink)}#sug button .c{font-size:13px;color:var(--mute)}#sug button.vrij{border-style:dashed;color:var(--roodink)}#sug .kop{font-size:13px;color:var(--mute);font-weight:700}
 </style>
-<script src="auth.js?v=20261211a"></script>
-<script src="bon.js?v=20261211a"></script>
+<script src="auth.js?v=20261211b"></script>
+<script src="bon.js?v=20261211b"></script>
 </head>
 <body>
 <main>
@@ -176,7 +176,7 @@ async function zoekRegel(r) {
 }
 function voegToe(r) {
   const al = bon.regels.find(x => sleutel(x) === sleutel(r));
-  if (al) { al.aantal = Math.round((Number(al.aantal) + Number(r.aantal)) * 100) / 100; al.invoer += ' + ' + r.invoer; return false; }
+  if (al) { al.aantal = Math.round((Number(al.aantal) + Number(r.aantal)) * 100) / 100; al.invoer += ' + ' + r.invoer; if (r.vz) al.vz = [...new Set([...(al.vz || []), ...r.vz])]; return false; }
   bon.regels.push(r); return true;
 }
 async function haalLev() {
@@ -548,7 +548,11 @@ $('bewaar').addEventListener('click', async () => {
     const d = await WISE.rpc('swift_inkoopbon_bewaar', { p_titel: $('titel').value, p_opmerking: null, p_regels: bon.regels.map(r => ({ invoer: r.invoer, exact_id: r.exact_id, code: r.code || null, omschrijving: r.omschrijving || null, aantal: Number(r.aantal), gevonden: !!r.gevonden, leverancier: r.leverancier || null, opmerking: [r.eenheid, levTekst(r)].filter(Boolean).join(' · ') || null })) });
     if (!d.ok) { toast(d.reden === 'geen_recht' ? 'Je hebt geen recht Inkoopbon.' : 'Niet bewaard.'); return; }
     drukAf(bon, lev, d.nr, null, null);
-    toast('Inkoopbon #' + d.nr + ' bewaard.');
+    // 11/12: inkoopvragen die op deze bon staan, gaan vanzelf op "besteld" (de vrager krijgt een melding)
+    const vzs = [...new Set(bon.regels.flatMap(r => r.vz || []))];
+    for (const v of vzs) { try { await wiseVz({ p_nr: v, p_status: 'besteld', p_reden: null, p_regel: null, p_bon: d.nr }); } catch (e) {} }
+    toast('Inkoopbon #' + d.nr + ' bewaard.' + (vzs.length ? ' Inkoopvraag ' + vzs.map(v => '#' + v).join(', ') + ' staat nu op Besteld.' : ''));
+    if (vzs.length) laadVerzoeken();
     bon = { titel: '', regels: [] }; $('titel').value = ''; bewaar(); teken(); laadLijst();
   } catch (e) { toast('Bewaren lukte niet: ' + e.message + '. De bon blijft staan.'); }
   finally { $('bewaar').disabled = false; }
@@ -594,7 +598,7 @@ let verzoeken = [];
 async function laadVerzoeken() {
   try { const d = await WISE.rpc('swift_bestelverzoek_lijst'); verzoeken = d.open || [];
     $('vtel').textContent = verzoeken.length ? verzoeken.length + ' open' : '';
-    $('vlijst').innerHTML = verzoeken.length ? verzoeken.map(v => vzKaart(v, '<div class="k"><button type="button" class="blauw" data-vb="' + v.nr + '">➕ Op mijn inkoopbon</button><button type="button" style="background:var(--ok);color:#fff" data-vs="' + v.nr + '">✓ Besteld</button><button type="button" style="background:var(--roodbg);color:var(--roodink)" data-vn="' + v.nr + '">✕ Niet bestellen</button></div>')).join('') : '<p class="leeg">Geen open inkoopvragen 🎉</p>';
+    $('vlijst').innerHTML = (verzoeken.length ? '<p class="sub" style="margin:0 0 8px;font-size:13px">➕ <b>Op mijn inkoopbon</b> = je bestelt het via je WISE-inkoopbon; bij 💾 Bewaren gaat de vraag vanzelf op Besteld. · ✓ <b>Al besteld</b> = je bestelde het al buiten WISE (Exact, webshop, telefoon). · ✕ <b>Niet bestellen</b> = met een reden; de vrager krijgt bericht.</p>' : '') + (verzoeken.length ? verzoeken.map(v => vzKaart(v, '<div class="k"><button type="button" class="blauw" data-vb="' + v.nr + '">➕ Op mijn inkoopbon</button><button type="button" style="background:var(--ok);color:#fff" data-vs="' + v.nr + '">✓ Al besteld</button><button type="button" style="background:var(--roodbg);color:var(--roodink)" data-vn="' + v.nr + '">✕ Niet bestellen</button></div>')).join('') : '<p class="leeg">Geen open inkoopvragen 🎉</p>');
     $('vrecent').innerHTML = (d.recent || []).length ? d.recent.map(v => vzKaart(v)).join('') : '<p class="leeg">Niets afgehandeld de laatste 3 weken.</p>';
   } catch (e) { $('vlijst').innerHTML = '<p class="leeg">' + esc(e.message) + '</p>'; }
 }
@@ -603,10 +607,10 @@ $('verzoeken').addEventListener('click', async e => {
   const nr = Number(b.dataset.vb || b.dataset.vs || b.dataset.vn); if (!nr) return; const v = verzoeken.find(x => x.nr === nr); if (!v) return;
   if (b.dataset.vb) {
     let n = 0; (v.regels || []).filter(r => !r.status).forEach(r => { voegToe({ invoer: (r.invoer || r.code) + ' (verzoek #' + nr + ' ' + v.door + ')', zoek: r.code || r.invoer, aantal: Number(r.aantal), aantal_gok: false, eenheid: '',
-      gevonden: !!r.exact_id, exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, twijfel: false, nagekeken: true, keuzes: [] }); n++; });
+      gevonden: !!r.exact_id, exact_id: r.exact_id, code: r.code, omschrijving: r.omschrijving, twijfel: false, nagekeken: true, keuzes: [], vz: [nr] }); n++; });
     await haalLev(); bewaar(); teken();
     try { await wiseVz({ p_nr: nr, p_status: 'in_behandeling', p_reden: null, p_regel: null, p_bon: null }); } catch (er) {}
-    toast(n + ' regel(s) van inkoopvraag #' + nr + ' op je inkoopbon gezet.'); laadVerzoeken(); $('werk').scrollIntoView({ behavior: 'smooth' }); return;
+    toast(n + ' regel(s) van inkoopvraag #' + nr + ' op je inkoopbon gezet. Bij 💾 Bewaren gaat de vraag vanzelf op Besteld.'); laadVerzoeken(); $('werk').scrollIntoView({ behavior: 'smooth' }); return;
   }
   let st = 'besteld', reden = null;
   if (b.dataset.vn) { reden = prompt('Waarom wordt verzoek #' + nr + ' niet besteld? (' + v.door + ' krijgt dit te zien)'); if (reden === null) return; if (!reden.trim()) { toast('Geef een reden.'); return; } st = 'niet'; }
@@ -678,6 +682,6 @@ WISE.klaar().then(ik => {
 }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261211a"></script>
+<script src="nav.js?v=20261211b"></script>
 </body>
 </html>
