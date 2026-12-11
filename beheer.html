@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261210zf"></script>
+<script src="auth.js?v=20261211a"></script>
 </head>
 <body>
 <main>
@@ -1388,7 +1388,7 @@ async function laadSchoon() {
       '<div class="kop2">Dit blijft</div><ul class="lijst2">' + i.blijft.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>' +
       '<p class="sub" style="margin:6px 0">' + esc(i.nummers) + ' Alles wordt eerst bewaard in een archief. Exact Online wordt <b>niet</b> aangeraakt.</p>' +
       (r.laatste ? '<p class="sub" style="margin:0 0 6px">Laatste schone start: ' + esc(r.laatste.op) + ' door ' + esc(r.laatste.door) + '.</p>' : '') +
-      (r.open === false ? '<p class="sub" style="margin:0;font-weight:700">🔒 WISE is live: de schone start staat voorgoed op slot.</p>' : '<p class="sub" style="margin:0 0 6px">Kan tot en met ' + esc(r.tot || '04/01/2027') + ' (de livegang). Daarna staat hij voorgoed op slot.</p><button type="button" class="grote" id="s-start">🧹 Schone start…</button>');
+      (r.open === false ? '<p class="sub" style="margin:0;font-weight:700">🔒 WISE is live: de schone start staat voorgoed op slot.</p>' : (r.testmodus === false ? '<p class="sub" style="margin:0 0 6px;font-weight:700;color:#b42318">⚠️ De testmodus staat uit: deze schone start is je livegang. Daarna staat hij voorgoed op slot.</p>' : '<p class="sub" style="margin:0 0 6px">De testmodus staat aan: je kan zo vaak opnieuw beginnen als nodig, ook na 04/01. De schone start met de testmodus <b>uit</b> is de livegang; daarna staat hij voorgoed op slot.</p>') + '<button type="button" class="grote" id="s-start">🧹 Schone start…</button>');
   } catch (e) { $('schoon').innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 $('schoongroep').addEventListener('toggle', () => { if ($('schoongroep').open) laadSchoon(); });
@@ -1405,7 +1405,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261210zf"></script>
+<script src="nav.js?v=20261211a"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
