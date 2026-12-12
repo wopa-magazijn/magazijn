@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261212a"></script>
+<script src="auth.js?v=20261212b"></script>
 </head>
 <body>
 <main>
@@ -159,6 +159,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <input class="zoek" id="logq" type="search" placeholder="Artikelcode, naam of actie (bv. XVB, Stefan, rechten, eenheid)" autocomplete="off">
 <div id="loglijst"><p class="sub">Typ minstens 2 tekens. Je ziet de laatste 60 wijzigingen die passen.</p></div></div></details>
 <details class="groep" id="meldgroep"><summary>💬 Meldingen en ideeën van gebruikers<span class="n" id="meldn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="meld"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="dvgroep"><summary>📋 Dagverslag (proefweek)<span class="n" id="dvn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="dv"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="aitgroep"><summary>🤖 WISE-hulp: wat moet ze nog leren?<span class="n" id="aitn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="ait"><p class="sub">Laden…</p></div></details>
 <details class="groep" id="vlotgroep"><summary>📏 Hoe vlot gaat het? (laatste 30 dagen, zonder namen)<span class="n" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="vlot"><p class="leeg">Laden…</p></div></details>
 <details class="groep" id="systeemgroep"><summary>🩺 Systeemstatus (wordt elke 5 min nagekeken)<span class="n" id="sysn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="sys"><p class="sub">Laden…</p></div></details>
@@ -1062,6 +1063,24 @@ async function laadAit() {
   } catch (e) { el.innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
 }
 window.laadAit = laadAit; laadAit();
+// 12/12: dagverslag – wat er vandaag gebeurde en wat fout liep (elke werkdag om 18u ook als melding op je gsm)
+async function laadDv(dag) {
+  const el = document.getElementById('dv'); if (!el) return;
+  try {
+    const d = await WISE.rpc('swift_dagverslag', dag ? { p_dag: dag } : {}); if (!d.ok) { el.innerHTML = '<p class="sub">Alleen voor beheerders.</p>'; return; }
+    const prob = d.fouten.length + d.meldingen.length + d.systeem.length + (d.ai_slecht || 0);
+    const n = document.getElementById('dvn'); if (n) { n.textContent = prob; n.style.visibility = prob ? 'visible' : 'hidden'; }
+    const getal = (t, v) => '<div style="border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center"><div style="font-size:22px;font-weight:700">' + esc(v) + '</div><div class="sub">' + t + '</div></div>';
+    const vandaag = new Date().toISOString().slice(0, 10);
+    el.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + esc(d.dag) + '</b><input type="date" id="dvdag" value="' + esc(dag || vandaag) + '" max="' + vandaag + '" style="width:auto"><span class="sub">Testorders verdwijnen ’s nachts; kijk dus dezelfde dag.</span></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:10px 0">' + getal('orders', d.orders) + getal('gepickt', d.gepickt) + getal('afgehaald', d.afgehaald) + getal('toogbonnen', d.toogbonnen) + getal('retours', d.retours) + getal('inkoopvragen', d.inkoopvragen) + getal('vragen aan WISE-hulp', d.ai_vragen) + getal('WISE-hulp twijfelde', d.ai_slecht) + '</div>' +
+      '<h4 style="margin:8px 0 4px">🐞 Fouten op de schermen</h4>' + (d.fouten.length ? d.fouten.map(f => '<div class="sub" style="border-bottom:1px solid var(--line);padding:4px 0"><b>' + esc(f.pagina) + '</b> · ' + esc(f.wie) + ' · ' + esc(f.laatst) + (f.aantal > 1 ? ' · ' + f.aantal + '×' : '') + '<br>' + esc(f.bericht) + '</div>').join('') : '<p class="leeg">Geen. 🎉</p>') +
+      '<h4 style="margin:8px 0 4px">💬 Meldingen van collega’s</h4>' + (d.meldingen.length ? d.meldingen.map(m => '<div class="sub" style="border-bottom:1px solid var(--line);padding:4px 0">' + esc(m.soort || '') + ' · ' + esc(m.pagina || '') + '<br>' + esc(m.tekst || '') + '</div>').join('') : '<p class="leeg">Geen.</p>') +
+      (d.systeem.length ? '<h4 style="margin:8px 0 4px">⚙️ Systeem</h4>' + d.systeem.map(s => '<div class="sub">' + esc(s.op) + ' · ' + esc(s.actie) + '</div>').join('') : '');
+    const i = document.getElementById('dvdag'); if (i) i.onchange = () => laadDv(i.value);
+  } catch (e) { el.innerHTML = '<p class="sub">Laden lukte niet: ' + esc(e.message) + '</p>'; }
+}
+window.laadDv = laadDv; laadDv();
 // 5/12: 📈 wie gebruikt WISE al (aangemeld, meldingen aan, tweestaps, eerste en laatste bestelling)
 async function laadAdopt() {
   const el = document.getElementById('adopt'); if (!el) return;
@@ -1148,7 +1167,7 @@ document.getElementById('nieuwsgroep').addEventListener('toggle', e => { if (e.t
   // nieuw tabblad 📊 Opvolging (rapporten en cijfers), vóór Magazijn
   const op = document.createElement('div'); op.className = 'tabp'; op.dataset.tab = 'v-opvolging';
   op.innerHTML = '<h2 class="vak" id="v-opvolging">📊 Opvolging</h2><p class="sub tabuitleg">Cijfers en rapporten: wie WISE gebruikt, wat er besteld wordt, hoe vlot het gaat en wie wat deed.</p>';
-  ['adoptgroep', 'bpgroep', 'mrgroep', 'gvgroep', 'vlotgroep', 'aitgroep', 'loggroep'].forEach(id => { const el = document.getElementById(id); if (el) op.appendChild(el); });
+  ['dvgroep', 'adoptgroep', 'bpgroep', 'mrgroep', 'gvgroep', 'vlotgroep', 'aitgroep', 'loggroep'].forEach(id => { const el = document.getElementById(id); if (el) op.appendChild(el); });
   if (panelen['v-magazijn']) panelen['v-magazijn'].before(op); else main.appendChild(op);
   panelen['v-opvolging'] = op;
   document.querySelectorAll('details.meerinst').forEach(m => { if (!m.querySelector('details.groep')) m.remove(); else { const sm = m.querySelector('summary small'); if (sm) sm.textContent = '(' + [...m.querySelectorAll('details.groep>summary')].map(x => x.childNodes[0].textContent.replace(/\s*\(.*$/, '').trim()).join(' · ') + ')'; } });
@@ -1405,7 +1424,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261212a"></script>
+<script src="nav.js?v=20261212b"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {

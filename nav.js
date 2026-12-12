@@ -1248,7 +1248,7 @@ window.wiseEh = (function () {
   };
   const TIPS = { map: f => (TIPSR[rol()] || TIPSR.technieker).map(f) };
   // 10/12: alle blokken van Beheer (de databank laat alleen toe wat deze persoon mag)
-  const GROEPEN = ['v-mensen', 'v-opvolging', 'v-magazijn', 'v-toestellen', 'v-systeem', 'klaargroep', 'nieuwgroep', 'uitgroep', 'tfgroep', 'rgroep', 'mpgroep', 'vlgroep', 'adoptgroep', 'nieuwsgroep', 'medgroep',
+  const GROEPEN = ['v-mensen', 'v-opvolging', 'v-magazijn', 'v-toestellen', 'v-systeem', 'klaargroep', 'nieuwgroep', 'uitgroep', 'tfgroep', 'rgroep', 'mpgroep', 'vlgroep', 'adoptgroep', 'dvgroep', 'nieuwsgroep', 'medgroep',
     'bpgroep', 'mrgroep', 'gvgroep', 'vlotgroep', 'aitgroep', 'loggroep', 'instgroep', 'vzgroep', 'sgroep', 'pjgroep', 'spgroep', 'etgroep', 'tgroep', 'geluidgroep', 'pgroep', 'lampgroep', 'vkgroep', 'meldgroep', 'systeemgroep', 'schoongroep'];
   function teken() {
     log.innerHTML = (gesprek.length ? '' : '<div class="m hulp">Dag! Ik ken WISE en kijk mee naar de stand van vandaag. Vraag gerust iets, of tik op een voorbeeld. ' + (rol() === 'beheer' ? 'Ik verander zelf niets: een voorstel voer je zelf uit met ✓.' : 'Ik verander zelf niets.') + '</div><div class="tips">' + TIPS.map(t => '<button type="button" data-tip="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>') +
@@ -2277,4 +2277,22 @@ window.wiseOpberg = function (naNa, items, titel) {
   if (document.body) plaatsKb(); else document.addEventListener('DOMContentLoaded', plaatsKb);
   document.addEventListener('focusin', e => { if (isVeld(e.target)) toon(e.target); });
   document.addEventListener('focusout', () => setTimeout(() => { if (!isVeld(document.activeElement)) verberg(); }, 150));
+})();
+
+// 12/12: foutenverklikker – een fout op een scherm wordt stil gemeld (max 5 per pagina-bezoek), de gebruiker merkt niets
+(function () {
+  if (window._wiseFout) return; window._wiseFout = true;
+  const pag = (location.pathname.split('/').pop() || 'index.html').replace('.html', ''); let n = 0; const gezien = new Set();
+  const ver = ((document.querySelector('script[src*="nav.js"]') || {}).src || '').split('v=')[1] || '';
+  const meld = (bericht, bron) => {
+    try {
+      bericht = String(bericht || '').slice(0, 400); if (bericht.length < 3 || gezien.has(bericht) || n >= 5) return;
+      if (/ResizeObserver loop|Script error\.?$|NetworkError|Failed to fetch|Load failed|AbortError|The operation was aborted/i.test(bericht)) return;
+      gezien.add(bericht); n++;
+      if (window.WISE && WISE.rpc) WISE.rpc('swift_fout_log', { p_pagina: pag, p_bericht: bericht, p_bron: String(bron || '').slice(0, 200), p_versie: ver, p_toestel: navigator.userAgent.slice(0, 120) }).catch(() => {});
+    } catch (e) {}
+  };
+  window.addEventListener('error', e => { if (e && e.message) meld(e.message, (e.filename || '').split('/').pop() + ':' + (e.lineno || '')); });
+  window.addEventListener('unhandledrejection', e => { const r = e && e.reason; meld(r && (r.message || r) || 'onbekende fout', 'promise'); });
+  window.wiseFout = meld;
 })();

@@ -48,7 +48,7 @@ button,input{font:inherit;font-size:16px}
 .recht{background:var(--roodbg);color:var(--roodink);border-radius:12px;padding:12px 14px;font-weight:600}
 .rg img.rf{float:left;width:52px;height:52px;object-fit:contain;background:#fff;border:1px solid #e3e6ec;border-radius:8px;margin:2px 10px 4px 0;cursor:zoom-in}.fotogroot{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}.fotogroot img{max-width:100%;max-height:100%;background:#fff;border-radius:12px}
 </style>
-<script src="auth.js?v=20261212a"></script>
+<script src="auth.js?v=20261212b"></script>
 </head>
 <body>
 <main>
@@ -209,6 +209,6 @@ $('scan').addEventListener('click', async () => {
 WISE.klaar().then(ik => { if (!ik.mag_ontvangen) { $('recht').style.display = 'block'; return; } $('werk').style.display = 'block'; laad(); }).catch(e => toast(e.message));
 }
 </script>
-<script src="nav.js?v=20261212a"></script>
+<script src="nav.js?v=20261212b"></script>
 </body>
 </html>
