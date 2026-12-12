@@ -85,7 +85,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .wfdlg{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}.wfbox{background:var(--card,#fff);color:inherit;width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;display:grid;gap:10px}
 .wfchips{display:flex;flex-wrap:wrap;gap:8px}.wfchips button{min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid var(--blauw);background:var(--blauwbg,#e8ebf7);color:var(--blauw);font:inherit;font-weight:800}
 .wfbox input#wfin{min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.wfall{font-size:14px;display:flex;gap:8px;align-items:center}.wfk2{display:flex;gap:8px;justify-content:space-between}
-.lijn{grid-template-columns:48px minmax(0,1fr) auto!important}.lfw{width:48px;height:48px;display:block}.lf{width:48px;height:48px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px}
+.lijn{grid-template-columns:48px minmax(0,1fr) auto!important}.lfw{width:48px;height:48px;display:block}.lf{width:48px;height:48px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:zoom-in}#res .kaart img,#fav img{cursor:zoom-in}.fotogroot{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}.fotogroot img{max-width:100%;max-height:100%;background:#fff;border-radius:12px}
 .wfk{margin-top:4px;min-height:44px;padding:2px 14px;border:1px dashed var(--line);border-radius:99px;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.wfk.aan{border:1px solid var(--blauw);color:var(--blauw);background:var(--blauwbg,#e8ebf7)}.wfk span{margin-left:4px;opacity:.7}
 .busband{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:4px 0 6px;font-size:14px}.busband small{display:block;opacity:.75}
 .busk.aan{opacity:1;background:var(--blauwbg,#e8ebf7);border-color:var(--blauw)}
@@ -102,7 +102,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 #pickscan[hidden],#lopend[hidden]{display:none!important}#lopend{border:1px solid var(--line,#e3e6ea);border-radius:14px;padding:8px 12px;margin:0 0 10px;background:var(--card,#f6f7f9)}#lopend .lr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#e3e6ea);cursor:pointer}#lopend .lr:last-child{border-bottom:0}#lopend .lr b{font-size:15px}#lopend .lr span{font-size:13px;color:var(--mute,#5b6472)}#lopend h3{margin:2px 0 2px;font-size:14px}
 </style>
-<script src="auth.js?v=20261211b"></script>
+<script src="auth.js?v=20261212a"></script>
 </head>
 <body>
 <main>
@@ -229,7 +229,7 @@ function tekenLijst() {
   mandPlaats(n); stuurKnop();
   if (!n) { $('lijst').innerHTML = '<p class="leeg">Nog niets gekozen. Zoek een artikel en tik op <b>+ Toevoegen</b>.</p>'; return; }
   const nW = mand.regels.filter(r => r.werf).length;
-  $('lijst').innerHTML = '<div class="busband">🚐 ' + (nW === 0 ? 'Alles is voor je <b>bus</b>.' : nW === n ? 'Alles is voor een <b>werf</b>.' : (n - nW) + ' voor je <b>bus</b>, ' + nW + ' voor een <b>werf</b>.') + ' <small>Voor een werf? Tik 📍 Werf bij het artikel.</small></div>' + mand.regels.map((r, i) => '<div class="lijn">' + '<span class="lfw">' + (r.foto ? '<img class="lf" src="data:image/jpeg;base64,' + r.foto + '" alt="jouw foto">' : '') + (r.exact_id ? '<img class="lf" data-fid="' + esc(r.exact_id) + '" alt="" hidden>' : '') + '</span>' + '<div><div class="naam">' + esc(r.omschrijving) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (r.slot ? '<span class="vrijk">🔒 goedkeuring</span>' : '') + '</div><div class="code">' + (r.vrij ? 'het magazijn zoekt het op' : esc(r.code)) + '' + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') + '<button type="button" class="wfk' + (r.werf ? ' aan' : '') + '" data-werf="' + i + '">' + (r.werf ? '📍 ' + esc(r.werf) + ' <span aria-label="terug naar bus" data-bus="' + i + '">✕</span>' : '📍 Werf') + '</button></div><div class="stap"><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('') +
+  $('lijst').innerHTML = '<div class="busband">🚐 ' + (nW === 0 ? 'Alles is voor je <b>bus</b>.' : nW === n ? 'Alles is voor een <b>werf</b>.' : (n - nW) + ' voor je <b>bus</b>, ' + nW + ' voor een <b>werf</b>.') + ' <small>Voor een werf? Tik 📍 Werf bij het artikel.</small></div>' + mand.regels.map((r, i) => '<div class="lijn">' + '<span class="lfw">' + (r.foto ? '<img class="lf" src="data:image/jpeg;base64,' + r.foto + '" alt="jouw foto">' : '') + (r.exact_id || r.afb ? '<img class="lf"' + (r.exact_id ? ' data-fid="' + esc(r.exact_id) + '"' : '') + (r.afb ? ' src="' + esc(r.afb) + '"' : ' hidden') + ' alt="" onerror="this.hidden=true">' : '') + '</span>' + '<div><div class="naam">' + esc(r.omschrijving) + (r.vrij ? '<span class="vrijk">niet in Exact</span>' : '') + (r.slot ? '<span class="vrijk">🔒 goedkeuring</span>' : '') + '</div><div class="code">' + (r.vrij ? 'het magazijn zoekt het op' : esc(r.code)) + '' + '</div>' + (ehVan(r) ? '<div class="eh">' + esc(ehTekst(r, r.gevraagd)) + '</div>' : '') + '<button type="button" class="wfk' + (r.werf ? ' aan' : '') + '" data-werf="' + i + '">' + (r.werf ? '📍 ' + esc(r.werf) + ' <span aria-label="terug naar bus" data-bus="' + i + '">✕</span>' : '📍 Werf') + '</button></div><div class="stap"><button data-m="' + i + '" aria-label="Minder">−</button><input data-n="' + i + '" inputmode="decimal" value="' + esc(aantalTekst(r.aantal)) + '" aria-label="Aantal"><button data-p="' + i + '" aria-label="Meer">+</button></div></div>').join('') +
 '';
 }
 $('lijst').addEventListener('click', e => {
@@ -359,7 +359,7 @@ $('res').addEventListener('click', e => {
     if (reden == null) return;
     if (reden.trim().length < 3) { toast('Geef een korte reden, dan kan de beheerder beslissen.'); return; }
     const al = mand.regels.find(x => !x.vrij && x.code === r.code);
-    if (al) al.aantal = Math.min(10000, Number(al.aantal) + 1); else mand.regels.push({ exact_id: r.exact_id || null, code: r.code, omschrijving: r.omschrijving, aantal: 1, slot: true });
+    if (al) al.aantal = Math.min(10000, Number(al.aantal) + 1); else mand.regels.push({ exact_id: r.exact_id || null, code: r.code, omschrijving: r.omschrijving, aantal: 1, slot: true, afb: afbVan(r) });
     $('opm').value = ($('opm').value ? $('opm').value + '\n' : '') + 'Buiten profiel ' + r.code + ': ' + reden.trim();
     bewaar(); tekenLijst(); toast('Toegevoegd – deze bestelling gaat eerst langs goedkeuring.');
     $('res').innerHTML = ''; $('st').textContent = ''; $('q').value = ''; return;
@@ -380,9 +380,11 @@ $('res').addEventListener('click', e => {
   const r = laatste[+b.dataset.i]; if (!r) return;
   voegToe(r);
 });
+// 12/12: de foto uit de zoekresultaten gaat mee naar je lijstje (ook foto's die niet uit de WISE-fotobank komen)
+function afbVan(r) { return r && r.foto && /^https?:\/\//.test(r.foto) ? r.foto : undefined; }
 function voegToe(r) {
   const al = mand.regels.find(x => !x.vrij && x.code === r.code);
-  if (al) al.aantal = Math.min(10000, Number(al.aantal) + 1); else mand.regels.push({ exact_id: r.exact_id || null, code: r.code, omschrijving: r.omschrijving, aantal: 1 });
+  if (al) { al.aantal = Math.min(10000, Number(al.aantal) + 1); if (!al.afb && afbVan(r)) al.afb = afbVan(r); } else mand.regels.push({ exact_id: r.exact_id || null, code: r.code, omschrijving: r.omschrijving, aantal: 1, afb: afbVan(r) });
   if (mand.regels.length > 100) { mand.regels.pop(); toast('Maximum 100 verschillende artikels per bestelling.'); return; }
   bewaar(); tekenLijst(); toast((al ? 'Eén extra: ' : 'Toegevoegd: ') + r.code);
   laadEh([r.exact_id]).then(() => { const x = mand.regels.find(y => !y.vrij && y.code === r.code); if (x) { const v = Number(x.aantal); rond(x); if (Number(x.aantal) !== v) { x.gevraagd = v; toast('Toegevoegd: ' + r.code + ' – ' + ehTekst(x, v)); } } bewaar(); tekenLijst(); });
@@ -697,6 +699,12 @@ function kiesWerf(r) {
   d.querySelector('#wfin').addEventListener('keydown', e => { if (e.key === 'Enter') zet(e.target.value); });
   if (!recent.length) setTimeout(() => d.querySelector('#wfin').focus(), 50);
 }
+// 12/12: tik op een foto = groot tonen (tik opnieuw om te sluiten)
+document.addEventListener('click', e => {
+  const im = e.target.closest('#lijst img.lf, #res .kaart img, #fav img'); if (!im || !im.src || im.hidden) return;
+  e.preventDefault(); e.stopPropagation();
+  const o = document.createElement('div'); o.className = 'fotogroot'; o.innerHTML = '<img alt="" src="' + im.src + '">'; o.onclick = () => o.remove(); document.body.appendChild(o);
+}, true);
 // 5/12: foto per regel in het lijstje
 const LFOTO = {}, LFOTO_G = new Set();
 async function vulLijstFotos() {
@@ -932,6 +940,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261211b"></script>
+<script src="nav.js?v=20261212a"></script>
 </body>
 </html>
