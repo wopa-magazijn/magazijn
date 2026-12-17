@@ -125,9 +125,10 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
   #snel b{font-size:14.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#snel small{color:var(--mute);font-size:12.5px}
   #res:not(:empty)~#snel{display:none}
 }
+#mic,#cam,#scan{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.05}#mic .lb,#cam .lb,#scan .lb{font-size:12px;font-weight:800} /* 17/12 */
 </style>
-<script src="auth.js?v=20261217r"></script>
-<script src="bon.js?v=20261217r"></script>
+<script src="auth.js?v=20261217s"></script>
+<script src="bon.js?v=20261217s"></script>
 </head>
 <body>
 <main>
@@ -146,9 +147,9 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 
 <form id="f" autocomplete="off">
 <span class="qw"><input id="q" placeholder="Zoek artikel" aria-label="Artikel zoeken" enterkeyhint="search"><button type="submit" id="zk" aria-label="Zoeken">🔎</button></span>
-<button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
-<button type="button" id="cam" class="btn" aria-label="Foto van etiket">📷</button>
-<button type="button" id="scan" class="btn" aria-label="Barcode scannen" title="Barcode / EAN scannen">▥</button>
+<button type="button" id="mic" class="btn" aria-label="Inspreken">🎤<span class="lb">Inspreken</span></button>
+<button type="button" id="cam" class="btn" aria-label="Foto van etiket">📷<span class="lb">Foto</span></button>
+<button type="button" id="scan" class="btn" aria-label="Barcode scannen" title="Barcode / EAN scannen">▥<span class="lb">Barcode</span></button>
 <input type="file" id="foto" accept="image/*" capture="environment" hidden>
 </form>
 <div id="scanbox" role="dialog" aria-label="Barcode scannen"><div class="kader"><video id="scanvid" playsinline muted></video></div><p id="scanmsg">Zet de barcode in het vak – rechtop of liggend, allebei goed</p><button type="button" id="scanstop">Annuleren</button></div>
@@ -583,6 +584,6 @@ $('res').addEventListener('click', e => {
 
 }
 </script>
-<script src="nav.js?v=20261217r"></script>
+<script src="nav.js?v=20261217s"></script>
 </body>
 </html>

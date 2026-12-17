@@ -133,13 +133,13 @@ details.a>summary::-webkit-details-marker{display:none}
 .ppaneel{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;border-radius:18px}
 .ppaneel details.a{margin:0}.ppaneel details.a>summary{cursor:default}.ppaneel .b-start{display:none}
 .ppaneel details.a[open]>.in{display:block!important}
-.ppaneel .b-klaar:disabled{display:none}
-.ppaneel .r .kn{grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr))}
-.ppaneel .r .kn:not(.meer) button:not([data-s=klaar]):not(.aan):not(.meerk){display:none}
+.ppaneel .b-klaar:disabled{display:none}#lijst .b-klaar:disabled{background:transparent!important;color:var(--mute,#8a93a3)!important;border:1px dashed currentColor!important;min-height:44px;font-size:15px;box-shadow:none;opacity:1}
+#lijst .r .kn.meer{grid-template-columns:repeat(3,minmax(0,1fr))}
+#lijst .r .kn:not(.meer) button:not([data-s=klaar]):not(.aan):not(.meerk){display:none}
 .ppaneel .b-klaar:not(:disabled),.ppaneel .b-mee{position:sticky;bottom:8px;z-index:3;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.ppaneel .r .kn:not(.meer){grid-template-columns:minmax(0,1fr) auto}
-.ppaneel .r .kn .meerk{background:transparent;border:1px solid light-dark(#d9dee8,#2a303a);border-radius:10px;font:inherit;font-weight:800;padding:0 14px;cursor:pointer;color:inherit}
-.ppaneel .r .kn.meer .meerk{display:none}
+#lijst .r .kn:not(.meer){grid-template-columns:minmax(0,1fr) auto!important}#lijst .r .kn:not(.meer) button[data-s=klaar]{min-height:52px;font-size:17px}
+#lijst .r .kn .meerk{background:transparent;border:1px solid light-dark(#d9dee8,#2a303a);border-radius:10px;font:inherit;font-weight:800;padding:0 14px;cursor:pointer;color:inherit}
+#lijst .r .kn.meer .meerk{display:none}
 .phint{border:2px dashed light-dark(#d9dee8,#2a303a);border-radius:18px;padding:40px 24px;text-align:center;color:var(--mute,#8a93a3);font-size:16px;line-height:1.6}
 .phint b{color:inherit}
 #bordwissel{margin-left:8px}
@@ -157,8 +157,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261217r"></script>
-<script src="bon.js?v=20261217r"></script>
+<script src="auth.js?v=20261217s"></script>
+<script src="bon.js?v=20261217s"></script>
 </head>
 <body>
 <main>
@@ -386,9 +386,9 @@ function bordHtml(gk, nu, later, bezig, klaar, lev, af) {
 document.addEventListener('click', e => {
   const m = e.target.closest && e.target.closest('#lijst .mini'); if (m) { sel = +m.dataset.sel; teken.moet = true; teken(); return; }
 }, false);
-document.addEventListener('click', e => { const k = e.target.closest && e.target.closest('.ppaneel .meerk'); if (!k) return; e.stopPropagation(); e.preventDefault(); k.parentElement.classList.add('meer'); }, true);
+document.addEventListener('click', e => { const k = e.target.closest && e.target.closest('#lijst .meerk'); if (!k) return; e.stopPropagation(); e.preventDefault(); k.parentElement.classList.add('meer'); }, true);
 $('lijst').addEventListener('toggle', e => { const el = e.target; if (el.matches && el.matches('.ppaneel details.a') && !el.open) el.open = true; }, true);
-new MutationObserver(() => { document.querySelectorAll('.ppaneel .r .kn:not([data-mk])').forEach(k => { k.dataset.mk = '1'; if (k.querySelectorAll('button').length > 1) k.insertAdjacentHTML('beforeend', '<button type="button" class="meerk" title="Deels, backorder, ander artikel, niet">⋯</button>'); }); }).observe($('lijst'), { childList: true, subtree: true });
+new MutationObserver(() => { document.querySelectorAll('#lijst .r .kn:not([data-mk])').forEach(k => { k.dataset.mk = '1'; if (k.querySelectorAll('button').length > 1) k.insertAdjacentHTML('beforeend', '<button type="button" class="meerk" title="Deels, backorder, ander artikel, niet">⋯</button>'); }); }).observe($('lijst'), { childList: true, subtree: true });
 { let sm = null;
   const zones = () => document.querySelectorAll('#lijst .pk');
   document.addEventListener('dragstart', e => { const m = e.target.closest && e.target.closest('#lijst .mini[draggable=true]'); if (!m) return; sm = m; m.classList.add('sleept'); try { e.dataTransfer.setData('text/plain', '#' + m.dataset.sel); e.dataTransfer.effectAllowed = 'move'; } catch (x) {}
@@ -895,6 +895,6 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   if (m) { let n = 0; const t = setInterval(() => { const k = document.querySelector('#lijst details.a[data-nr="' + m[2] + '"]'); if (k || ++n > 40) { clearInterval(t); try { history.replaceState(null, '', location.pathname + location.search); } catch (x) {} if (k) actie(k, m[1]); } }, 250); }
 })();
 </script>
-<script src="nav.js?v=20261217r"></script>
+<script src="nav.js?v=20261217s"></script>
 </body>
 </html>
