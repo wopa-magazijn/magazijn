@@ -223,7 +223,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
   // 9/12: eigen tv-versie (verandert alleen als tv.html zelf echt verandert, niet bij elke WISE-update) en niet herladen
   //       terwijl de radio speelt: wachten tot hij stil is, uiterlijk na 60 minuten (dan valt de radio 1 seconde weg).
-  const VERSIE = 'tv-2026-12-17-a';
+  const VERSIE = 'tv-2026-12-17-b';
   let nieuwSinds = 0;
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -407,7 +407,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
     const m = wachtMin(it), info = [];
     if (it.status === 'nieuw') {
       info.push('<span>binnen <b>' + esc(it.binnen) + '</b></span>');
-      if (it.wacht_tot) info.push('<span class="tag">vrij vanaf ' + esc(it.wacht_tot) + '</span>');
+      if (it.wacht_tot && it.status === 'nieuw') info.push('<span class="tag">vrij vanaf ' + esc(it.wacht_tot) + '</span>');
       else if (it.vroegst_later) info.push('<span>⏰ ten vroegste <b>' + esc(it.vroegst) + '</b></span>');
       else info.push('<span class="wacht">' + (m < 2 ? 'net binnen' : 'wacht ' + m + ' min') + '</span>');
       if (it.goedkeuring) info.push('<span class="tag">wacht op goedkeuring</span>');
@@ -524,7 +524,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
       ster(d.ster); bakUit(d.bak, d.bakleeg);
       sysUptime = d.uptime; sysStatus(d.systeem, true);
       // 9/12: bestellingen die pas vrijkomen als het magazijn opengaat (Beheer → Magazijn open vanaf), tonen we pas vanaf dat uur – ook geen belletje ervoor
-      teken((d.items || []).filter(it => !it.wacht_tot), d.vandaag);
+      teken((d.items || []).filter(it => !it.wacht_tot || it.status !== 'nieuw'), d.vandaag); // 17/12: wie al gepickt is, toont altijd (ook als de bestelling pas 'later' vrij was)
     } catch (e) {
       fouten++; sysStatus(null, false); $('verb').className = 'verbinding fout'; $('verb').textContent = '📡 Geen verbinding (' + fouten + 'x) – laatste stand blijft staan';
       if (fouten > 60) location.reload();
