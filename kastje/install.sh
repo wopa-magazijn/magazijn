@@ -191,6 +191,10 @@ if [ "$CEC" = "ja" ]; then
 EOF
 fi
 
+# 17/12: elke nacht 03:20 zichzelf bijwerken (printerscript, logo, opkuisscript) – zo hoeft niemand nog via SSH
+curl -fsSL "$BASIS/kastje/update.sh" -o /opt/wise/update.sh && chmod 755 /opt/wise/update.sh
+echo "20 3 * * * root bash /opt/wise/update.sh" > /etc/cron.d/wise-update
+
 # 7/12: geen nachtelijke herstart meer – een zachte herstart gaf op de ODROID-C5 een zwart scherm (enkel stroom uit/aan hielp)
 rm -f /etc/cron.d/wise-herstart
 
