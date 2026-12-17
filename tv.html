@@ -223,7 +223,7 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
   // 7/12: nieuwe versie van WISE online? Dan herlaadt de tv zichzelf (elke 5 minuten nakijken, zonder cache)
   // 9/12: eigen tv-versie (verandert alleen als tv.html zelf echt verandert, niet bij elke WISE-update) en niet herladen
   //       terwijl de radio speelt: wachten tot hij stil is, uiterlijk na 60 minuten (dan valt de radio 1 seconde weg).
-  const VERSIE = 'tv-2026-12-09-b';
+  const VERSIE = 'tv-2026-12-17-a';
   let nieuwSinds = 0;
   setInterval(async () => {
     try { const t = await (await fetch('tv.html?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -513,7 +513,9 @@ body.metband .ster{transition:opacity .8s}body.metband:not(.toonster) .ster{opac
     try {
       const r = await fetch(SB_URL + '/rest/v1/rpc/wise_tv_stand', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) });
       const d = await r.json();
-      if (!d || !d.ok) { toon('🔑 Dit scherm is (nog) niet gekoppeld', 'Maak in WISE → Beheer → Toestellen een schermcode en open daarna tv.html#c=&lt;code&gt;. Een ingetrokken code werkt niet meer.'); return; }
+      // 17/12: alleen "niet gekoppeld" als de databank dat echt zegt; bij een fout of time-out (bv. drukte) blijft het laatste beeld staan
+      if (!r.ok || !d || typeof d.ok !== 'boolean') throw new Error('geen antwoord (' + r.status + ')');
+      if (!d.ok) { toon('🔑 Dit scherm is (nog) niet gekoppeld', 'Maak in WISE → Beheer → Toestellen een schermcode en open daarna tv.html#c=&lt;code&gt;. Een ingetrokken code werkt niet meer.'); return; }
       $('melding').style.display = 'none'; fouten = 0;
       $('verb').className = 'verbinding'; $('verb').textContent = esc(d.naam) + ' · bijgewerkt ' + new Date().toLocaleTimeString('nl-BE');
       if (d.geluid) { testBel(d.geluid.test); geluidConf = d.geluid; }
