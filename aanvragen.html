@@ -111,6 +111,38 @@ details.a>summary::-webkit-details-marker{display:none}
 .vrijw .vrijzoek{display:block;width:100%;margin:8px 0 4px;min-height:46px;font-weight:800;background:#2a347c;color:#fff;border-color:#2a347c}.vrijw small{display:block;opacity:.8}.vrijkop{margin:0 0 6px;font-size:15px}
 .aa img.rf{display:block;width:56px;height:56px;object-fit:contain;background:#fff;border:1px solid #e3e6ec;border-radius:8px;margin-top:6px;cursor:zoom-in}.fotogroot{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}.fotogroot img{max-width:100%;max-height:100%;background:#fff;border-radius:12px}
 .extra .res img.zf{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:6px;flex:none;margin-right:8px}
+/* 17/12: Picking-bord op de pc */
+.pbord{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,0.85fr);gap:16px;align-items:start}
+.pgk{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:2px solid #b3261e;border-radius:16px;padding:10px}
+.pgk .psub{width:100%;margin:0}.pgk .mini{flex:0 1 260px}
+.pkols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.pk{background:light-dark(#f4f6fb,#161b26);border-radius:16px;padding:10px;min-height:260px;border-top:5px solid #e8590c;transition:background .15s}
+.pk[data-zone=pak]{border-top-color:#f2b705}.pk[data-zone=klaar]{border-top-color:#079455}
+.pk h3{margin:2px 4px 10px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.pk h3 span{background:light-dark(#fff,#0d1018);border-radius:99px;padding:1px 10px;font-size:14px}
+.pk.drop{background:light-dark(#e6ecff,#1f2a48);outline:3px dashed #2a347c;outline-offset:-4px}.pk[data-zone=klaar].drop{background:light-dark(#e3f6ea,#12301f);outline-color:#079455}
+.pk.niet{opacity:.4}
+.pleeg{color:var(--mute,#8a93a3);font-size:14px;padding:18px 6px;text-align:center;border:2px dashed light-dark(#d9dee8,#2a303a);border-radius:12px}
+.psub{font-size:13px;font-weight:800;color:var(--mute,#8a93a3);margin:12px 4px 6px;text-transform:uppercase;letter-spacing:.3px}
+.mini{background:light-dark(#fff,#0f131c);border:1px solid light-dark(#e1e5ee,#262d3b);border-radius:12px;padding:9px 11px;margin:0 0 8px;cursor:pointer;display:grid;gap:2px;box-shadow:0 2px 6px rgba(20,24,40,.05)}
+.mini[draggable=true]{cursor:grab}.mini:hover{border-color:#2a347c}.mini.gekozen{border:2px solid #2a347c;box-shadow:0 6px 18px rgba(42,52,124,.18)}
+.mini b{font-size:15px}.mini small{font-size:13px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .mt{font-size:12.5px;font-weight:700;opacity:.85}.mini .mt.ik{color:#079455}.mini .mt.gk{color:#b3261e}
+.mini .pr{height:5px;background:light-dark(#e8ebf2,#262d3b);border-radius:9px;overflow:hidden;margin-top:3px}.mini .pr i{display:block;height:100%;background:#079455}
+.mini.sleept{opacity:.4}
+.ppaneel{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;border-radius:18px}
+.ppaneel details.a{margin:0}.ppaneel details.a>summary{cursor:default}.ppaneel .b-start{display:none}
+.ppaneel details.a[open]>.in{display:block!important}
+.ppaneel .b-klaar:disabled{display:none}
+.ppaneel .r .kn{grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr))}
+.ppaneel .r .kn:not(.meer) button:not([data-s=klaar]):not(.aan):not(.meerk){display:none}
+.ppaneel .b-klaar:not(:disabled),.ppaneel .b-mee{position:sticky;bottom:8px;z-index:3;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.ppaneel .r .kn:not(.meer){grid-template-columns:minmax(0,1fr) auto}
+.ppaneel .r .kn .meerk{background:transparent;border:1px solid light-dark(#d9dee8,#2a303a);border-radius:10px;font:inherit;font-weight:800;padding:0 14px;cursor:pointer;color:inherit}
+.ppaneel .r .kn.meer .meerk{display:none}
+.phint{border:2px dashed light-dark(#d9dee8,#2a303a);border-radius:18px;padding:40px 24px;text-align:center;color:var(--mute,#8a93a3);font-size:16px;line-height:1.6}
+.phint b{color:inherit}
+#bordwissel{margin-left:8px}
 /* 6/12: toogweergave op een laptop of groot scherm: bestellingen naast elkaar, een open bestelling over de volle breedte met de regels in 2 kolommen */
 @media (min-width:1100px){
   main{max-width:1480px!important;padding:18px 32px 60px!important}
@@ -125,8 +157,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261217m"></script>
-<script src="bon.js?v=20261217m"></script>
+<script src="auth.js?v=20261217n"></script>
+<script src="bon.js?v=20261217n"></script>
 </head>
 <body>
 <main>
@@ -314,6 +346,59 @@ function tekenVpick(bron) {
       : '<p class="leeg" style="margin:8px 0 0">Nu zit geen enkel artikel in meer dan 1 open bestelling.</p>') + '</div>';
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-vp]'); if (!b) return; try { localStorage.setItem('wise_vpick', b.dataset.vp); } catch (x) {} teken.moet = true; teken(); });
+// 17/12: PICKING-BORD op de pc (muis + breed scherm): 3 kolommen met kleine kaartjes (slepen of klikken),
+// rechts één paneel met de gekozen bestelling. Zelfde knoppen en controles als altijd; op gsm/tablet blijft de lijst.
+const bordModus = () => matchMedia('(pointer:fine) and (min-width:1100px)').matches && !document.documentElement.classList.contains('lijstweergave');
+let sel = null;
+{ const _add = open.add.bind(open); open.add = n => { sel = n; return _add(n); }; }
+function mini(a) {
+  const r = a.regels || [], n = r.length, af = r.filter(x => x.status !== 'open').length;
+  const mijn = a.behandelaar && ik && a.behandelaar === ik.naam;
+  const w = [...new Set(r.map(x => x.werf).filter(Boolean))];
+  let o = (w.length ? '📍 ' + esc(w.join(', ')) : esc(a.project || '')) + ' · ' + n + (n === 1 ? ' artikel' : ' artikels');
+  let extra = '';
+  if (a.status === 'nieuw' && a.ter_goedkeuring) extra = '<span class="mt gk">🛑 goedkeuren</span>';
+  else if (a.status === 'nieuw' && a.wacht_levering) extra = '<span class="mt">🚚 backorder</span>';
+  else if (a.status === 'nieuw' && a.wacht) extra = '<span class="mt">🕓 vanaf ' + esc(wanneer(a.vrij_vanaf)) + '</span>';
+  else if (a.status === 'nieuw') extra = '<span class="mt">⏱ wacht ' + sinds(a.vrij_vanaf) + '</span>';
+  else if (a.status === 'in_behandeling') extra = '<span class="mt' + (mijn ? ' ik' : '') + '">👷 ' + (mijn ? 'jij' : esc(String(a.behandelaar || '').split(' ')[0])) + ' · ' + af + '/' + n + '</span><span class="pr"><i style="width:' + Math.round(100 * af / Math.max(1, n)) + '%"></i></span>';
+  else if (a.status === 'klaar') extra = '<span class="mt">📮 ' + esc(a.ophaalvak || 'geen vak') + '</span>';
+  else if (a.status === 'opgehaald') extra = '<span class="mt">✔️ afgehaald</span>';
+  else if (a.status === 'geannuleerd') extra = '<span class="mt">✕ geannuleerd</span>';
+  const sleep = ['nieuw', 'in_behandeling'].includes(a.status) && !a.ter_goedkeuring;
+  return '<div class="mini' + (sel === a.nr ? ' gekozen' : '') + '" data-sel="' + a.nr + '" data-st="' + esc(a.status) + '"' + (sleep ? ' draggable="true"' : '') + '><b>#' + a.nr + ' · ' + esc(a.technieker) + '</b><small>' + o + '</small>' + extra + '</div>';
+}
+function bordHtml(gk, nu, later, bezig, klaar, lev, af) {
+  const alle = [...gk, ...nu, ...later, ...bezig, ...klaar, ...lev, ...(alles ? af : [])];
+  if (sel != null && !alle.some(a => a.nr === sel)) sel = null;
+  if (sel == null) { const eigenBezig = bezig.find(a => ik && a.behandelaar === ik.naam); if (eigenBezig) sel = eigenBezig.nr; }
+  const kol = (z, titel, arr, onder) => '<div class="pk" data-zone="' + z + '"><h3>' + titel + '<span>' + arr.length + '</span></h3>' + (arr.length ? arr.map(mini).join('') : '<div class="pleeg">' + (z === 'pak' ? 'Sleep een bestelling hierheen om te beginnen' : z === 'klaar' ? 'Sleep hierheen als alles aangeduid is' : 'Niets te picken 🎉') + '</div>') + (onder || '') + '</div>';
+  const sub = (titel, arr) => arr.length ? '<div class="psub">' + titel + ' <span>' + arr.length + '</span></div>' + arr.map(mini).join('') : '';
+  const a = sel != null ? alle.find(x => x.nr === sel) : null;
+  let paneel = a ? kaart(a).replace('<details class="a"', '<details class="a" open') : '<div class="phint"><b>👈 Kies een bestelling</b><br>Klik op een kaartje om de artikels te zien, of sleep het meteen naar <b>👷 In picking</b>.<br><br>Alles aangeduid? Sleep naar <b>✅ Klaar</b> of druk op de groene knop.</div>';
+  if (a) paneel = paneel.replace(/^<details class="a" open open/, '<details class="a" open');
+  return '<div class="pbord">' +
+    (gk.length ? '<div class="pgk">' + sub('🛑 Ter goedkeuring', gk) + '</div>' : '') +
+    '<div class="pkols">' + kol('nieuw', '📥 Te picken', nu, sub('🕓 Later', later) + sub('🚚 Backorder', lev)) + kol('pak', '👷 In picking', bezig) + kol('klaar', '✅ Klaar', klaar, alles ? sub('✔️ Afgehaald (7 dagen)', af) : '') + '</div>' +
+    '<div class="ppaneel">' + paneel + '</div></div>';
+}
+// bord: klikken, slepen, "⋯ meer" per regel
+document.addEventListener('click', e => {
+  const m = e.target.closest && e.target.closest('#lijst .mini'); if (m) { sel = +m.dataset.sel; teken.moet = true; teken(); return; }
+}, false);
+document.addEventListener('click', e => { const k = e.target.closest && e.target.closest('.ppaneel .meerk'); if (!k) return; e.stopPropagation(); e.preventDefault(); k.parentElement.classList.add('meer'); }, true);
+$('lijst').addEventListener('toggle', e => { const el = e.target; if (el.matches && el.matches('.ppaneel details.a') && !el.open) el.open = true; }, true);
+new MutationObserver(() => { document.querySelectorAll('.ppaneel .r .kn:not([data-mk])').forEach(k => { k.dataset.mk = '1'; if (k.querySelectorAll('button').length > 1) k.insertAdjacentHTML('beforeend', '<button type="button" class="meerk" title="Deels, backorder, ander artikel, niet">⋯</button>'); }); }).observe($('lijst'), { childList: true, subtree: true });
+{ let sm = null;
+  const zones = () => document.querySelectorAll('#lijst .pk');
+  document.addEventListener('dragstart', e => { const m = e.target.closest && e.target.closest('#lijst .mini[draggable=true]'); if (!m) return; sm = m; m.classList.add('sleept'); try { e.dataTransfer.setData('text/plain', '#' + m.dataset.sel); e.dataTransfer.effectAllowed = 'move'; } catch (x) {}
+    zones().forEach(z => z.classList.toggle('niet', z.dataset.zone === 'nieuw')); });
+  document.addEventListener('dragend', () => { if (sm) sm.classList.remove('sleept'); zones().forEach(z => z.classList.remove('drop', 'niet')); sm = null; });
+  document.addEventListener('dragover', e => { if (!sm) return; const z = e.target.closest && e.target.closest('#lijst .pk'); zones().forEach(x => x.classList.toggle('drop', x === z && !x.classList.contains('niet'))); if (z && !z.classList.contains('niet')) e.preventDefault(); });
+  document.addEventListener('drop', e => { if (!sm) return; const z = e.target.closest && e.target.closest('#lijst .pk'); if (!z || z.classList.contains('niet')) return; e.preventDefault();
+    const nr = +sm.dataset.sel, zone = z.dataset.zone; sel = nr; teken.moet = true; teken();
+    const det = document.querySelector('.ppaneel details.a[data-nr="' + nr + '"]'); if (det && window.wiseSleepActie) window.wiseSleepActie(det, zone); });
+}
 function teken() {
   const groep = (titel, arr) => arr.length ? '<h2>' + titel + ' <span class="n">' + arr.length + '</span></h2>' + arr.map(kaart).join('') : '';
   const nw = lijst.filter(a => a.status === 'nieuw' && !a.wacht_levering);
@@ -321,7 +406,8 @@ function teken() {
   const nu = nw.filter(a => !a.wacht && !a.ter_goedkeuring), later = nw.filter(a => a.wacht && !a.ter_goedkeuring), lev = lijst.filter(a => a.status === 'nieuw' && a.wacht_levering);
   const bezig = lijst.filter(a => a.status === 'in_behandeling'), klaar = lijst.filter(a => a.status === 'klaar');
   const af = lijst.filter(a => a.status === 'opgehaald' || a.status === 'geannuleerd').reverse();
-  const html = groep('🛑 Ter goedkeuring', gk) + groep('📥 Te picken', nu) + groep('👷 In picking', bezig) + groep('✅ Klaar voor afhaling', klaar) + groep('🕓 Later te picken', later) + groep('🚚 Backorder', lev) + (alles ? groep('✔️ Afgehaald (7 dagen)', af) : '');
+  const html = bordModus() ? bordHtml(gk, nu, later, bezig, klaar, lev, af)
+    : groep('🛑 Ter goedkeuring', gk) + groep('📥 Te picken', nu) + groep('👷 In picking', bezig) + groep('✅ Klaar voor afhaling', klaar) + groep('🕓 Later te picken', later) + groep('🚚 Backorder', lev) + (alles ? groep('✔️ Afgehaald (7 dagen)', af) : '');
   // open zoekvakjes ("Artikel toevoegen") niet wegvegen tijdens het automatisch verversen
   if (document.querySelector('.extra form') && !teken.moet) return;
   teken.moet = false;
@@ -767,7 +853,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   balk.innerHTML = '<div data-z="pak">👷 In picking</div><div data-z="klaar">✅ Klaar voor afhaling</div>';
   document.body.appendChild(balk);
   let kaart = null;
-  function zet() { const aan = pc(); document.documentElement.classList.toggle('pc-sleep', aan); document.querySelectorAll('#lijst details.a>summary').forEach(s => { if (aan) s.setAttribute('draggable', 'true'); else s.removeAttribute('draggable'); }); }
+  function zet() { const aan = pc(); document.documentElement.classList.toggle('pc-sleep', aan); document.querySelectorAll('#lijst details.a>summary').forEach(s => { if (aan && !s.closest('.ppaneel')) s.setAttribute('draggable', 'true'); else s.removeAttribute('draggable'); }); }
   const lijst = document.getElementById('lijst');
   if (lijst) new MutationObserver(zet).observe(lijst, { childList: true });
   addEventListener('resize', zet); zet();
@@ -802,11 +888,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     k.open = true; k.scrollIntoView({ block: 'start', behavior: 'smooth' });
     melding(uit ? nr + ': ' + uit.textContent.trim() + '.' : nr + ' kan (nog) niet naar Klaar.');
   }
+  window.wiseSleepActie = actie;
   // 17/12: vanaf het bord op de startpagina gesleept naar Klaar -> hier verder (aanvragen.html#klaar=NR), met dezelfde controles en het ophaalvak
   const m = /^#(klaar|pak)=(\d+)$/.exec(location.hash);
   if (m) { let n = 0; const t = setInterval(() => { const k = document.querySelector('#lijst details.a[data-nr="' + m[2] + '"]'); if (k || ++n > 40) { clearInterval(t); try { history.replaceState(null, '', location.pathname + location.search); } catch (x) {} if (k) actie(k, m[1]); } }, 250); }
 })();
 </script>
-<script src="nav.js?v=20261217m"></script>
+<script src="nav.js?v=20261217n"></script>
 </body>
 </html>
