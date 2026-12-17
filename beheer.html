@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261217g"></script>
+<script src="auth.js?v=20261217h"></script>
 </head>
 <body>
 <main>
@@ -109,7 +109,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 <input class="zoek" id="bzoek" type="search" placeholder="🔎 Zoek in Beheer (bv. printer, 2FA, radio, rechten)" autocomplete="off" aria-label="Zoek in Beheer">
 <p class="sub" id="bzoekn" hidden></p>
 <div class="fout" id="fout"></div>
-<details class="groep" id="klaargroep" open><summary>🧭 Klaar voor 4/1 – wat moet er nog?<span class="n" id="klaarn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="klaar"><p class="sub">Laden…</p></div></details>
+<details class="groep" id="klaargroep" open><summary>🧭 Klaar voor de livegang – wat moet er nog?<span class="n" id="klaarn" style="visibility:hidden">0</span><i class="pijl">▸</i></summary><div class="inst" id="klaar"><p class="sub">Laden…</p></div></details>
 <h2 class="vak" id="v-mensen">👥 Mensen</h2>
 <p class="sub">Tik op een naam om de rechten te openen. Wijzigingen gelden meteen en komen in het logboek. Nieuwe mensen geef je toegang via <b>🚀 Uitrol en uitnodigen</b> (QR-code).</p>
 <input class="zoek" id="zoek" type="search" placeholder="🔍 Zoek een naam…" autocomplete="off">
@@ -953,7 +953,7 @@ async function laadKlaar() {
     const it = r.items || [], open = it.filter(x => !x.ok && !x.optioneel && !x.info).length;
     $('klaarn').textContent = open; $('klaarn').style.visibility = open ? 'visible' : 'hidden';
     // 6/12: alles in orde, of de livegang is voorbij? Dan dicht en onderaan, zodat Beheer rustig blijft
-    if (!open || new Date() >= new Date('2027-01-04T00:00:00+01:00')) { const kg = $('klaargroep'); kg.open = false; const sys = document.getElementById('v-systeem'); if (sys && kg.parentNode) sys.parentNode.appendChild(kg); kg.querySelector('summary').firstChild.textContent = open ? '🧭 Klaar voor 4/1 (voorbij) ' : '🧭 Klaar voor 4/1 – alles in orde ✓ '; }
+    if (!open) { const kg = $('klaargroep'); kg.open = false; const sys = document.getElementById('v-systeem'); if (sys && kg.parentNode) sys.parentNode.appendChild(kg); kg.querySelector('summary').firstChild.textContent = '🧭 Klaar voor de livegang – alles in orde ✓ '; }
     $('klaar').innerHTML = '<p class="sub" style="margin:0 0 6px">' + (open ? '<b>' + open + '</b> verplichte punten open.' : '✅ Alle verplichte punten zijn in orde.') + ' Grijs = mag, hoeft niet. Tik op <b>Ga naar</b> om meteen naar de juiste plaats te gaan.</p>' +
       Object.keys(FASE).map(f => { const l = it.filter(x => x.fase === f); if (!l.length) return '';
         return '<p class="sub" style="margin:10px 0 2px"><b>' + FASE[f] + '</b></p>' + l.map(x => '<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--lijn,#e4e7ec)' + (x.optioneel && !x.ok ? ';opacity:.7' : '') + '"><span style="font-size:20px">' + (x.info ? 'ℹ️' : x.ok ? '✅' : x.optioneel ? '◻️' : '⬜') + '</span><span style="flex:1"><b>' + esc(x.titel) + '</b><br><small>' + esc(x.tekst || '') + '</small></span>' +
@@ -1439,7 +1439,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261217g"></script>
+<script src="nav.js?v=20261217h"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
