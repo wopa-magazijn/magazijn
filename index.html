@@ -37,6 +37,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;gap:8px}
 .btn{min-height:56px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;padding:0 18px}
 #mic{background:var(--acc);color:#fff;font-size:24px}
 #mic.on{animation:p 1s infinite}
+#mic,#scan,#cam{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.05}#mic .lb,#scan .lb,#cam .lb{font-size:11px;font-weight:800}#cam{background:#2a347c!important;color:#fff!important}
 @keyframes p{50%{opacity:.55}}
 @media(prefers-reduced-motion:reduce){#mic.on{animation:none;outline:4px solid var(--acc)}}
 #go{grid-column:1/-1}
@@ -95,7 +96,7 @@ a.pick,a.kies{display:flex;align-items:center;justify-content:center;text-decora
 @media (prefers-color-scheme: dark){.alrust{background:#1f2c14;color:#9ad46a}}
 .zkop{font-size:18px;margin:4px 0 8px;color:var(--mute,#5b6472)}
 /* 6/12: zoekvak over de volle breedte, knoppen eronder */
-form{grid-template-columns:56px 56px 56px minmax(0,1fr)!important}#q{grid-column:1/-1}#go{grid-column:auto!important;min-height:56px}
+form{grid-template-columns:66px 66px 66px minmax(0,1fr)!important}#q{grid-column:1/-1}#go{grid-column:auto!important;min-height:56px}
 /* 6/12: groot scherm: tegels breder en het zoeken met resultaten naast elkaar */
 @media (min-width:1100px){
   main{max-width:1320px!important;padding:26px 32px 60px!important}
@@ -128,7 +129,7 @@ form{grid-template-columns:56px 56px 56px minmax(0,1fr)!important}#q{grid-column
 .gkblok{border:2px solid light-dark(#f2b8b5,#7a2e2a);border-radius:16px;padding:10px 12px;background:light-dark(#fef3f2,#2e1a19)}.gkr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e3e6ea);font-size:14px}.gkr span{font-size:13.5px}
 .gkk{display:flex;gap:6px}.gkk button{width:48px;height:48px;border:0;border-radius:12px;font-size:20px;font-weight:800;cursor:pointer;background:#079455;color:#fff}.gkk button[data-gk=nee]{background:#b42318}
 </style>
-<script src="auth.js?v=20261217q"></script>
+<script src="auth.js?v=20261217r"></script>
 </head>
 <body>
 <main>
@@ -144,9 +145,9 @@ form{grid-template-columns:56px 56px 56px minmax(0,1fr)!important}#q{grid-column
 <div class="who" style="display:none"><input id="who" type="hidden"><b data-swift-naam>aanmelden…</b></div>
 <form id="f" autocomplete="off">
 <input id="q" placeholder="Zoek artikel, bv. solis 8 kW" aria-label="Wat zoek je?" enterkeyhint="search">
-<button type="button" id="mic" class="btn" aria-label="Inspreken">🎤</button>
-<button type="button" id="cam" class="btn" aria-label="Foto trekken">📷</button>
-<button type="button" id="scan" class="btn" aria-label="Barcode scannen" title="Barcode / EAN scannen" style="background:#2a347c;color:#fff;font-size:26px">▥</button>
+<button type="button" id="mic" class="btn" aria-label="Inspreken">🎤<span class="lb">Inspreken</span></button>
+<button type="button" id="scan" class="btn" aria-label="Barcode scannen" title="Barcode / EAN scannen" style="background:#2a347c;color:#fff;font-size:26px">▥<span class="lb">Barcode</span></button>
+<button type="button" id="cam" class="btn" aria-label="Foto trekken">📷<span class="lb">Foto</span></button>
 <input type="file" id="foto" accept="image/*" capture="environment" hidden>
 <button id="go" class="btn">Zoeken</button>
 </form>
@@ -513,7 +514,7 @@ $('foto').addEventListener('change', async () => {
             o.insertAdjacentHTML('beforeend', '<a href="exact.html" id="beterkaart" data-op="exact.html"><i>🛠️</i><span>Exact verbeteren</span><em>' + Math.min(5, bv.open) + '</em><small>eerst: ' + top + '</small></a>'); } } } } catch (x) {}
       // 5/12: 🗃️ vrije bakken – link voor wie niet in het magazijn werkt (daar staat het in het menu), enkel als er bakken zijn
       try { const ik0 = WISE.ik && WISE.ik(); if (ik0 && !ik0.mag_uitgeven && !ik0.is_beheerder) { const bk = await WISE.rpc('swift_bakken', {}); const n = ((bk && bk.bakken) || []).filter(x => x.actief).length;
-        if (n && !document.getElementById('bakkaart')) document.getElementById('kaarten').insertAdjacentHTML('beforeend', '<a class="kaart" id="bakkaart" href="bakken.html"><i>🗃️</i><div><b>Vrije bakken</b><span>Neem zelf wat erin ligt. Bijna leeg? Meld het hier.</span></div><em>' + n + '</em></a>'); } } catch (e) {}
+        if (n && !document.getElementById('bakkaart')) document.getElementById('kaarten').insertAdjacentHTML('beforeend', '<a class="kaart" id="bakkaart" href="bakken.html"><i>🗃️</i><div><b>Vrije bakken</b><span>Neem zelf wat erin ligt. Bijna leeg? Meld het hier.</span></div></a>'); /* 17/12: geen los getal meer */ } } catch (e) {}
       // 9/12: 🔍 steekproef – kaart voor de tellers als er iets te tellen is (alleen als het aan staat)
       try { const ik1 = WISE.ik && WISE.ik(); if (ik1 && (ik1.mag_uitgeven || ik1.is_beheerder)) { const sp = await WISE.rpc('swift_steekproef_lijst'); const n = sp && sp.ok && sp.aan ? (sp.te_tellen || []).length : 0;
         if (n && !document.getElementById('spkaart')) document.getElementById('kaarten').insertAdjacentHTML('afterbegin', '<a class="kaart" id="spkaart" href="steekproef.html"><i>🔍</i><div><b>Steekproef tellen</b><span>Een paar artikels tellen. Je ziet niet hoeveel er hoort te liggen.</span></div><em>' + n + '</em></a>'); } } catch (x) {}
@@ -529,6 +530,6 @@ $('foto').addEventListener('change', async () => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && window.WISE && WISE.ik && WISE.ik()) vandaag(); });
 })();
 </script>
-<script src="nav.js?v=20261217q"></script>
+<script src="nav.js?v=20261217r"></script>
 </body>
 </html>
