@@ -112,12 +112,12 @@ details.a>summary::-webkit-details-marker{display:none}
 .aa img.rf{display:block;width:56px;height:56px;object-fit:contain;background:#fff;border:1px solid #e3e6ec;border-radius:8px;margin-top:6px;cursor:zoom-in}.fotogroot{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}.fotogroot img{max-width:100%;max-height:100%;background:#fff;border-radius:12px}
 .extra .res img.zf{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:6px;flex:none;margin-right:8px}
 /* 17/12: Picking-bord op de pc */
-.pbord{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,0.85fr);gap:16px;align-items:start}
+.pbord{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(400px,0.8fr);gap:16px;align-items:start}
 .pgk{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:2px solid #b3261e;border-radius:16px;padding:10px}
 .pgk .psub{width:100%;margin:0}.pgk .mini{flex:0 1 260px}
-.pkols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.pkols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
 .pk{background:light-dark(#f4f6fb,#161b26);border-radius:16px;padding:10px;min-height:260px;border-top:5px solid #e8590c;transition:background .15s}
-.pk[data-zone=pak]{border-top-color:#f2b705}.pk[data-zone=klaar]{border-top-color:#079455}
+.pk[data-zone=pak]{border-top-color:#f2b705}.pk[data-zone=mee]{border-top-color:#6b7280}.pk[data-zone=klaar]{border-top-color:#079455}
 .pk h3{margin:2px 4px 10px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
 .pk h3 span{background:light-dark(#fff,#0d1018);border-radius:99px;padding:1px 10px;font-size:14px}
 .pk.drop{background:light-dark(#e6ecff,#1f2a48);outline:3px dashed #2a347c;outline-offset:-4px}.pk[data-zone=klaar].drop{background:light-dark(#e3f6ea,#12301f);outline-color:#079455}
@@ -157,8 +157,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261217n"></script>
-<script src="bon.js?v=20261217n"></script>
+<script src="auth.js?v=20261217o"></script>
+<script src="bon.js?v=20261217o"></script>
 </head>
 <body>
 <main>
@@ -365,21 +365,21 @@ function mini(a) {
   else if (a.status === 'klaar') extra = '<span class="mt">📮 ' + esc(a.ophaalvak || 'geen vak') + '</span>';
   else if (a.status === 'opgehaald') extra = '<span class="mt">✔️ afgehaald</span>';
   else if (a.status === 'geannuleerd') extra = '<span class="mt">✕ geannuleerd</span>';
-  const sleep = ['nieuw', 'in_behandeling'].includes(a.status) && !a.ter_goedkeuring;
+  const sleep = ['nieuw', 'in_behandeling', 'klaar'].includes(a.status) && !a.ter_goedkeuring;
   return '<div class="mini' + (sel === a.nr ? ' gekozen' : '') + '" data-sel="' + a.nr + '" data-st="' + esc(a.status) + '"' + (sleep ? ' draggable="true"' : '') + '><b>#' + a.nr + ' · ' + esc(a.technieker) + '</b><small>' + o + '</small>' + extra + '</div>';
 }
 function bordHtml(gk, nu, later, bezig, klaar, lev, af) {
-  const alle = [...gk, ...nu, ...later, ...bezig, ...klaar, ...lev, ...(alles ? af : [])];
+  const alle = [...gk, ...nu, ...later, ...bezig, ...klaar, ...lev, ...af];
   if (sel != null && !alle.some(a => a.nr === sel)) sel = null;
   if (sel == null) { const eigenBezig = bezig.find(a => ik && a.behandelaar === ik.naam); if (eigenBezig) sel = eigenBezig.nr; }
-  const kol = (z, titel, arr, onder) => '<div class="pk" data-zone="' + z + '"><h3>' + titel + '<span>' + arr.length + '</span></h3>' + (arr.length ? arr.map(mini).join('') : '<div class="pleeg">' + (z === 'pak' ? 'Sleep een bestelling hierheen om te beginnen' : z === 'klaar' ? 'Sleep hierheen als alles aangeduid is' : 'Niets te picken 🎉') + '</div>') + (onder || '') + '</div>';
+  const kol = (z, titel, arr, onder) => '<div class="pk" data-zone="' + z + '"><h3>' + titel + '<span>' + arr.length + '</span></h3>' + (arr.length ? arr.map(mini).join('') : '<div class="pleeg">' + (z === 'pak' ? 'Sleep een bestelling hierheen om te beginnen' : z === 'klaar' ? 'Sleep hierheen als alles aangeduid is' : z === 'mee' ? 'Sleep een klaargezette bestelling hierheen als de technieker ze komt halen' : 'Niets te picken 🎉') + '</div>') + (onder || '') + '</div>';
   const sub = (titel, arr) => arr.length ? '<div class="psub">' + titel + ' <span>' + arr.length + '</span></div>' + arr.map(mini).join('') : '';
   const a = sel != null ? alle.find(x => x.nr === sel) : null;
   let paneel = a ? kaart(a).replace('<details class="a"', '<details class="a" open') : '<div class="phint"><b>👈 Kies een bestelling</b><br>Klik op een kaartje om de artikels te zien, of sleep het meteen naar <b>👷 In picking</b>.<br><br>Alles aangeduid? Sleep naar <b>✅ Klaar</b> of druk op de groene knop.</div>';
   if (a) paneel = paneel.replace(/^<details class="a" open open/, '<details class="a" open');
   return '<div class="pbord">' +
     (gk.length ? '<div class="pgk">' + sub('🛑 Ter goedkeuring', gk) + '</div>' : '') +
-    '<div class="pkols">' + kol('nieuw', '📥 Te picken', nu, sub('🕓 Later', later) + sub('🚚 Backorder', lev)) + kol('pak', '👷 In picking', bezig) + kol('klaar', '✅ Klaar', klaar, alles ? sub('✔️ Afgehaald (7 dagen)', af) : '') + '</div>' +
+    '<div class="pkols">' + kol('nieuw', '📥 Te picken', nu, sub('🕓 Later', later) + sub('🚚 Backorder', lev)) + kol('pak', '👷 In picking', bezig) + kol('klaar', '✅ Klaar', klaar) + kol('mee', '📦 Afgehaald', af.slice(0, alles ? 60 : 12), af.length > 12 && !alles ? '<div class="pleeg" style="padding:8px">+ ' + (af.length - 12) + ' ouder (7 dagen): "Toon ook afgewerkt"</div>' : '') + '</div>' +
     '<div class="ppaneel">' + paneel + '</div></div>';
 }
 // bord: klikken, slepen, "⋯ meer" per regel
@@ -392,7 +392,7 @@ new MutationObserver(() => { document.querySelectorAll('.ppaneel .r .kn:not([dat
 { let sm = null;
   const zones = () => document.querySelectorAll('#lijst .pk');
   document.addEventListener('dragstart', e => { const m = e.target.closest && e.target.closest('#lijst .mini[draggable=true]'); if (!m) return; sm = m; m.classList.add('sleept'); try { e.dataTransfer.setData('text/plain', '#' + m.dataset.sel); e.dataTransfer.effectAllowed = 'move'; } catch (x) {}
-    zones().forEach(z => z.classList.toggle('niet', z.dataset.zone === 'nieuw')); });
+    zones().forEach(z => z.classList.toggle('niet', z.dataset.zone === 'nieuw' || (m.dataset.st === 'klaar' ? z.dataset.zone !== 'mee' : z.dataset.zone === 'mee'))); });
   document.addEventListener('dragend', () => { if (sm) sm.classList.remove('sleept'); zones().forEach(z => z.classList.remove('drop', 'niet')); sm = null; });
   document.addEventListener('dragover', e => { if (!sm) return; const z = e.target.closest && e.target.closest('#lijst .pk'); zones().forEach(x => x.classList.toggle('drop', x === z && !x.classList.contains('niet'))); if (z && !z.classList.contains('niet')) e.preventDefault(); });
   document.addEventListener('drop', e => { if (!sm) return; const z = e.target.closest && e.target.closest('#lijst .pk'); if (!z || z.classList.contains('niet')) return; e.preventDefault();
@@ -535,7 +535,7 @@ $('vakin').addEventListener('change', async e => {
 async function laad(forceer) {
   const n = ++laadNr;
   try {
-    const [d, m, sp] = await Promise.all([WISE.rpc('swift_aanvraag_lijst', { p_alles: alles }), WISE.rpc('swift_meldingen'), WISE.rpc('swift_aanvraag_stempel', { p_alles: alles }).catch(() => null)]);
+    const [d, m, sp] = await Promise.all([WISE.rpc('swift_aanvraag_lijst', { p_alles: alles || bordModus() }), WISE.rpc('swift_meldingen'), WISE.rpc('swift_aanvraag_stempel', { p_alles: alles || bordModus() }).catch(() => null)]);
     if (n !== laadNr) return;
     stempel = sp; volLaad = Date.now();
     lijst = d || []; if (forceer) teken.moet = true; teken(); toonDienst(m); if (window.wiseMeldingKijk) window.wiseMeldingKijk(m);
@@ -827,7 +827,7 @@ document.addEventListener('swift-ik', e => { ik = e.detail; });
 async function kijk() {
   const n = laadNr;
   try {
-    const [sp, m] = await Promise.all([WISE.rpc('swift_aanvraag_stempel', { p_alles: alles }), WISE.rpc('swift_meldingen')]);
+    const [sp, m] = await Promise.all([WISE.rpc('swift_aanvraag_stempel', { p_alles: alles || bordModus() }), WISE.rpc('swift_meldingen')]);
     if (n !== laadNr) return;
     if (!sp || sp !== stempel || Date.now() - volLaad > 300000) return laad();
     toonDienst(m); if (window.wiseMeldingKijk) window.wiseMeldingKijk(m);
@@ -875,6 +875,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   });
   function actie(k, zone) {
     const nr = '#' + k.dataset.nr, melding = t => (window.toast ? window.toast(t) : alert(t));
+    if (zone === 'mee') { const b = knop(k, '[data-act=mee]'); if (b) { b.click(); return; } melding(nr + ' ligt nog niet klaar.'); return; }
     if (zone === 'pak') {
       const b = knop(k, '[data-act=pak]');
       if (b) { b.click(); return; }
@@ -894,6 +895,6 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   if (m) { let n = 0; const t = setInterval(() => { const k = document.querySelector('#lijst details.a[data-nr="' + m[2] + '"]'); if (k || ++n > 40) { clearInterval(t); try { history.replaceState(null, '', location.pathname + location.search); } catch (x) {} if (k) actie(k, m[1]); } }, 250); }
 })();
 </script>
-<script src="nav.js?v=20261217n"></script>
+<script src="nav.js?v=20261217o"></script>
 </body>
 </html>
