@@ -102,7 +102,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 #pickscan[hidden],#lopend[hidden]{display:none!important}#lopend{border:1px solid var(--line,#e3e6ea);border-radius:14px;padding:8px 12px;margin:0 0 10px;background:var(--card,#f6f7f9)}#lopend .lr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#e3e6ea);cursor:pointer}#lopend .lr:last-child{border-bottom:0}#lopend .lr b{font-size:15px}#lopend .lr span{font-size:13px;color:var(--mute,#5b6472)}#lopend h3{margin:2px 0 2px;font-size:14px}
 </style>
-<script src="auth.js?v=20261217o"></script>
+<script src="auth.js?v=20261217p"></script>
 </head>
 <body>
 <main>
@@ -863,13 +863,13 @@ function tekenMijn() {
     return '<div class="best"><div class="k"><div><b>#' + esc(a.nr) + ' · ' + esc(a.project) + '</b><div class="d">' + esc(wanneer(a.gemaakt)) + '</div></div><span class="tag t-' + ((a.wacht_levering || a.ter_goedkeuring) && a.status === 'nieuw' ? 'in_behandeling' : esc(a.status)) + '">' + esc(a.ter_goedkeuring && a.status === 'nieuw' ? 'Wordt nagekeken' : a.wacht_levering && a.status === 'nieuw' ? 'Backorder' : (STATUS[a.status] || a.status)) + '</span></div>' +
       '<div class="d">' + wie + '</div>' + (a.naleveringen && a.naleveringen.length ? '<div class="d">📦 Het bestelde komt op nalevering ' + a.naleveringen.map(n => '#' + esc(n)).join(', ') + '</div>' : '') + (a.opmerking ? '<div class="d">💬 ' + esc(a.opmerking) + '</div>' : '') + '<ul>' + regels + '</ul>' +
       (a.status === 'nieuw' ? '<div class="kn">' + (!a.wacht_levering && !a.behandelaar ? '<button data-bij="' + esc(a.nr) + '" data-werf="' + esc(a.project) + '">➕ Bijbestellen</button>' : '') + '<button data-annuleer="' + esc(a.nr) + '">✕ Annuleren</button></div>' : '') +
-      (a.status === 'klaar' ? '<div class="kn"><button data-zelfscan="1" style="background:var(--ok,#3f7d1c);color:#fff;border-color:transparent">📷 Scan je pickbon</button>' + (a.ophaalcode ? '<button data-qr="' + esc(a.nr) + '">📱 Toon ophaal-QR</button>' : '') + '</div><div class="kn"><button data-zonder="' + esc(a.nr) + '" style="font-size:13px">✔ Meegenomen zonder pickbon</button></div>' : '') +
+      (a.status === 'klaar' ? '<div class="kn"><button data-zelfscan="1" style="background:var(--ok,#3f7d1c);color:#fff;border-color:transparent">📷 Scan je pickbon</button>' + (a.ophaalcode ? '<button data-qr="' + esc(a.nr) + '">📱 Toon ophaal-QR</button>' : '') + '</div><div class="zonderuit" style="font-size:13px;opacity:.75;margin:4px 2px 0">Meenemen kan alleen met een scan: je pickbon, of het magazijn scant jouw ophaal-QR.</div>' : '') +
       ((a.regels || []).some(r => !r.door_magazijn) ? '<div class="kn"><button data-opnieuw="' + esc(a.nr) + '">🔁 Opnieuw bestellen</button></div>' : '') +
       (a.status === 'opgehaald' && !a.ontvangen_op && a.opgehaald_door && a.opgehaald_door !== a.technieker ? '<div class="kn"><button data-ontv="' + esc(a.nr) + '" style="background:var(--ok);color:#fff;border-color:var(--ok)">✓ Ik heb het ontvangen</button></div>' : '') + '</div>';
   }).join('');
 }
-// 9/12: zelf afhalen – pickbon scannen (of eigen order bevestigen zonder scan)
-const ZELF_FOUT = { al_afgehaald: 'Die order is al afgehaald.', geannuleerd: 'Die order is geannuleerd.', niet_klaar: 'Die order ligt nog niet klaar.', niet_gevonden: 'Deze QR-code hoort bij geen enkele order.', geen_ophaalcode: 'Dit is geen pickbon van WISE.', niet_van_jou: 'Dat is niet jouw order.', eigen_gepickt: 'Je pickte deze order zelf: een collega geeft ze mee.', geen_recht: 'Je mag geen orders afhalen.', niets_mee: 'Er ligt niets klaar op deze order.' };
+// 9/12: zelf afhalen – pickbon scannen (17/12: zonder scan kan niet meer)
+const ZELF_FOUT = { scan_nodig: 'Meenemen kan alleen met een scan van je pickbon (of laat het magazijn je ophaal-QR scannen).', al_afgehaald: 'Die order is al afgehaald.', geannuleerd: 'Die order is geannuleerd.', niet_klaar: 'Die order ligt nog niet klaar.', niet_gevonden: 'Deze QR-code hoort bij geen enkele order.', geen_ophaalcode: 'Dit is geen pickbon van WISE.', niet_van_jou: 'Dat is niet jouw order.', eigen_gepickt: 'Je pickte deze order zelf: een collega geeft ze mee.', geen_recht: 'Je mag geen orders afhalen.', niets_mee: 'Er ligt niets klaar op deze order.' };
 async function zelfAfhalen(tekst, nr) {
   let d; try { d = await WISE.rpc('swift_zelf_afhalen', { p_tekst: tekst, p_nr: nr }); } catch (e) { toast('Lukte niet: ' + e.message); return; }
   if (!d || !d.ok) { toast(ZELF_FOUT[d && d.reden] || 'Niet gelukt.'); laadMijn(); return; }
@@ -891,12 +891,7 @@ async function laadMijn() {
 }
 $('mijn').addEventListener('click', async e => {
   if (e.target.closest('button[data-zelfscan]')) { $('pickscan').click(); return; }
-  const bz = e.target.closest('button[data-zonder]');
-  if (bz) {
-    const a = mijn.find(x => String(x.nr) === bz.dataset.zonder); if (!a) return;
-    if (!confirm('Heb je order #' + a.nr + (a.ophaalvak ? ' uit ophaalvak ' + a.ophaalvak : '') + ' meegenomen?\n\nZonder pickbon te scannen. Het magazijn ziet dat jij het zelf bevestigde.')) return;
-    return zelfAfhalen(null, a.nr);
-  }
+  // 17/12: 'Meegenomen zonder pickbon' bestaat niet meer – alleen nog met scan
   // 4/12: vorige bestelling opnieuw in het mandje (aantallen zoals toen besteld; daarna aanpassen)
   const bopn = e.target.closest('button[data-opnieuw]');
   if (bopn) {
@@ -955,6 +950,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261217o"></script>
+<script src="nav.js?v=20261217p"></script>
 </body>
 </html>
