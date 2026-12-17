@@ -205,15 +205,16 @@ def bon_bestelling(o, w, logo):
             b += VET + tekst('[ ] ' + q + ' x ' + ('NIET IN EXACT' if r.get('vrij') else str(r.get('code') or ''))) + NIETVET + b'\n'
             for t in knip(r.get('omschrijving'), w - 11):
                 b += tekst(' ' * 11 + t) + b'\n'
-            plaats = ' - '.join(x for x in [r.get('locatie') or '', ('WERF ' + r['werf'].upper()) if r.get('werf') else 'VOOR DE BUS' if r.get('bus') else ''] if x)
-            if plaats:
-                b += tekst(' ' * 11 + '> ' + plaats) + b'\n'
+            plaats = ' - '.join(x for x in [r.get('locatie') or '', ('WERF ' + r['werf'].upper()) if r.get('werf') else 'VOOR DE BUS (geen werf)' if r.get('bus') else ''] if x)
+            if plaats:   # 17/12: afbreken i.p.v. van het papier lopen ("VOOR DE B")
+                for t in knip('> ' + plaats, w - 11):
+                    b += tekst(' ' * 11 + t) + b'\n'
             if r.get('opmerking'):
                 for t in knip(r['opmerking'], w - 11):
                     b += tekst(' ' * 11 + t) + b'\n'
         b += tekst('-' * w) + b'\n' + tekst(str(len(regels)) + ' regel(s) - afgedrukt ' + datetime.now().strftime('%d/%m %H:%M')) + b'\n'
         if lab != 'MAGAZIJN' and ophaal_tekst(a):
-            b += b'\n' + qr_bytes(ophaal_tekst(a)) + MIDDEN + tekst('Pickbon - scan bij het meenemen') + b'\n' + LINKS
+            b += b'\n' + qr_bytes(ophaal_tekst(a)) + MIDDEN + tekst('Scan deze QR bij het ophalen') + b'\n' + LINKS
         b += MIDDEN + tekst('WOPA - Biesenakkers 15 - 3770 Riemst') + b'\n' + LINKS + b'\n\n' + snij()
         uit += b
     return uit
@@ -252,7 +253,7 @@ def bon_los(o, w, logo):
     for v in j.get('handtekening') or []:
         b += b'\n\n' + tekst(v + ' ' + '_' * max(4, w - len(v) - 1)) + b'\n'
     if j.get('qr'):
-        b += b'\n' + qr_bytes(j['qr']) + MIDDEN + tekst('Pickbon - scan bij het meenemen') + b'\n' + LINKS
+        b += b'\n' + qr_bytes(j['qr']) + MIDDEN + tekst('Scan deze QR bij het ophalen') + b'\n' + LINKS
     b += b'\n' + MIDDEN
     for t in knip(j.get('voet') or 'WOPA - Biesenakkers 15 - 3770 Riemst', w):
         b += tekst(t) + b'\n'
