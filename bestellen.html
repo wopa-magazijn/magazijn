@@ -102,7 +102,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 #pickscan[hidden],#lopend[hidden]{display:none!important}#lopend{border:1px solid var(--line,#e3e6ea);border-radius:14px;padding:8px 12px;margin:0 0 10px;background:var(--card,#f6f7f9)}#lopend .lr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#e3e6ea);cursor:pointer}#lopend .lr:last-child{border-bottom:0}#lopend .lr b{font-size:15px}#lopend .lr span{font-size:13px;color:var(--mute,#5b6472)}#lopend h3{margin:2px 0 2px;font-size:14px}
 </style>
-<script src="auth.js?v=20261217c"></script>
+<script src="auth.js?v=20261217d"></script>
 </head>
 <body>
 <main>
@@ -834,7 +834,11 @@ function tekenMijn() {
   // 9/12: lopende orders compact bovenaan (Frederik: niet onder favorieten en vaak besteld moeten zoeken)
   { const lp = mijn.filter(a => ['nieuw', 'in_behandeling', 'klaar'].includes(a.status)), el = $('lopend');
     const tk = a => a.status === 'klaar' ? '✅ <b style="color:var(--ok,#3f7d1c)">Klaar voor afhaling</b>' + (a.ophaalvak ? ' · vak ' + esc(a.ophaalvak) : '') : a.status === 'in_behandeling' ? '👷 In picking' : a.wacht_levering ? '🚚 Backorder' : a.ter_goedkeuring ? '🛑 Wordt nagekeken' : '📥 Te picken';
-    el.hidden = !lp.length; $('pickscan').hidden = !lp.some(a => a.status === 'klaar');
+    el.hidden = !lp.length;
+    // 17/12: de scanknop altijd tonen, ook om voor een collega mee te nemen; groot en groen als je eigen order klaarligt
+    { const eigen = lp.some(a => a.status === 'klaar'), k = $('pickscan'); k.hidden = false;
+      k.textContent = eigen ? '📷 Pickbon scannen & meenemen' : '📷 Pickbon scannen (ook voor een collega)';
+      k.style.background = eigen ? 'var(--ok,#3f7d1c)' : 'var(--card,#f6f7f9)'; k.style.color = eigen ? '#fff' : 'var(--ink,#1b1d21)'; k.style.borderColor = eigen ? 'transparent' : 'var(--line,#d6dae1)'; }
     el.innerHTML = lp.length ? '<h3>📦 Je lopende orders</h3>' + lp.map(a => '<div class="lr" data-naar="' + esc(a.nr) + '"><div><b>#' + esc(a.nr) + ' · ' + esc(a.project || '') + '</b><br><span>' + tk(a) + '</span></div><span>›</span></div>').join('') : ''; }
   const open = mijn.filter(a => a.status !== 'opgehaald' && a.status !== 'geannuleerd').length;
   $('mtel').textContent = open ? open + ' lopend' : '';
@@ -949,6 +953,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261217c"></script>
+<script src="nav.js?v=20261217d"></script>
 </body>
 </html>
