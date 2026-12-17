@@ -125,8 +125,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261217b"></script>
-<script src="bon.js?v=20261217b"></script>
+<script src="auth.js?v=20261217c"></script>
+<script src="bon.js?v=20261217c"></script>
 </head>
 <body>
 <main>
@@ -712,7 +712,7 @@ async function drukBon(a) {
     (a.opmerking ? '<tr><td class="l">Opmerking</td><td>' + esc(a.opmerking) + '</td></tr>' : '') + (a.klaargezet_door ? '<tr><td class="l">Gepickt door</td><td class="w">' + esc(a.klaargezet_door) + '</td></tr>' : '') + '</table>' +
     '<table class="regels"><tr><th style="text-align:right;padding-right:2mm">Aantal</th><th>Artikel</th></tr>' +
     mee.map(r => '<tr><td class="a">' + (r.status === 'deels' ? getal(r.aantal_klaar) + '/' : '') + getal(r.aantal) + '</td><td><div class="c">' + (r.bus && !r.werf && !mee.some(x => x.werf) ? '🚐 ' : '') + (r.vrij ? 'NIET IN EXACT' : esc(r.code)) + (RUITLEG[r.status] ? ' – ' + esc(RUITLEG[r.status]) : '') + '</div><div>' + esc(r.omschrijving) + '</div>' + (r.werf ? '<div class="werf">📍 WERF ' + esc(r.werf) + '</div>' : (r.bus && mee.some(x => x.werf)) ? '<div class="werf">🚐 VOOR DE BUS</div>' : '') + (r.locatie ? '<div class="loc">🗄️ ' + esc(r.locatie) + '</div>' : '') + '</td></tr>').join('') +
-    '</table><div class="lijn">Handtekening technieker <span></span></div>' + (qr ? '<div class="qr" data-qr="' + esc(window.wiseOphaalTekst(a)) + '">' + qr + '<small>Scan bij het ophalen</small></div>' : '') + '<div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst<br>Gemaakt met WISE by WOPA</div>';
+    '</table><div class="lijn">Handtekening technieker <span></span></div>' + (qr ? '<div class="qr" data-qr="' + esc(window.wiseOphaalTekst(a)) + '">' + qr + '<small>Scan bij het ophalen</small></div>' : '') + '<div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst<br>Gemaakt met WISE</div>';
   WISEBON.druk();
 }
 
@@ -752,6 +752,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) kijk(); });
 }
 </script>
-<script src="nav.js?v=20261217b"></script>
+<script src="nav.js?v=20261217c"></script>
 </body>
 </html>

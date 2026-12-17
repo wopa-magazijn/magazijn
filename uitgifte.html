@@ -126,8 +126,8 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
   #res:not(:empty)~#snel{display:none}
 }
 </style>
-<script src="auth.js?v=20261217b"></script>
-<script src="bon.js?v=20261217b"></script>
+<script src="auth.js?v=20261217c"></script>
+<script src="bon.js?v=20261217c"></script>
 </head>
 <body>
 <main>
@@ -385,7 +385,7 @@ function maakBon(b) {
     '<div class="exact"><div class="k">' + (ret ? '☐ Terug op voorraad gezet in Exact (retour van klant)' : '☐ Geboekt in Exact op klant') + '</div><div class="n">' + esc(klant) + '</div>' +
       '<div class="lijn">Door <span></span> Datum <span></span></div></div>' +
     '<div class="lijn">' + (ret ? 'Handtekening magazijn' : 'Handtekening technieker') + ' <span></span></div>' +
-    '<div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst<br>Gemaakt met WISE by WOPA</div>';
+    '<div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst<br>Gemaakt met WISE</div>';
 }
 let bonnen = [];
 function tekenBonnen() {
@@ -583,6 +583,6 @@ $('res').addEventListener('click', e => {
 
 }
 </script>
-<script src="nav.js?v=20261217b"></script>
+<script src="nav.js?v=20261217c"></script>
 </body>
 </html>

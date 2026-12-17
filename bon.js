@@ -89,7 +89,7 @@
     bon.innerHTML = '<img class="logo" src="wopa-logo-zw.png" alt="WOPA"><div class="titel">TESTBON</div><div class="nr"><b>Nr. 0</b><span>' + new Date().toLocaleString('nl-BE') + '</span></div>' +
       '<table class="info"><tr><td class="l">Rol</td><td class="w">' + o.rol + ' mm · witrand ' + o.marge + ' mm · letters ' + (o.groot === 'ja' ? 'groter' : 'normaal') + '</td></tr></table>' +
       '<table class="regels"><tr><th class="a">Aantal</th><th>Artikel</th></tr><tr><td class="a">12</td><td><div class="c">ABCDEFGHIJ-1234567890</div><div>Staat deze regel volledig op het papier, links én rechts?</div></td></tr><tr><td class="a">1</td><td><div class="c">é ë ç € ½ – ✓</div><div>Speciale tekens</div></td></tr></table>' +
-      '<div class="tot"><span>2 regels</span><span>Totaal 13</span></div><div class="lijn">Handtekening <span></span></div><div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst<br>Gemaakt met WISE by WOPA</div>';
+      '<div class="tot"><span>2 regels</span><span>Totaal 13</span></div><div class="lijn">Handtekening <span></span></div><div class="voet">WOPA · Biesenakkers 15 · 3770 Riemst<br>Gemaakt met WISE</div>';
     druk('ticket');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', keuze); else keuze();

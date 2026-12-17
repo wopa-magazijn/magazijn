@@ -488,7 +488,7 @@ if __name__ == '__main__':
         testbon = {'soort': 'bon', 'inhoud': {'titel': 'TESTBON', 'nr': 'Nr. 0', 'tijd': datetime.now().strftime('%d/%m/%Y %H:%M'),
                    'info': [['Printer', c['printer']], ['Rol', c['breedte'] + ' mm']], 'kolommen': ['Aantal', 'Artikel'],
                    'regels': [['12', 'ABCDEFGHIJ-1234567890\nStaat deze regel volledig op het papier?'], ['1', 'é ë ç € ½\nSpeciale tekens']],
-                   'totaal': ['2 regels', 'Totaal 13'], 'vakken': ['[ ] Test geslaagd'], 'handtekening': ['Handtekening'], 'voet': 'WOPA - Biesenakkers 15 - 3770 Riemst\nGemaakt met WISE by WOPA'}}
+                   'totaal': ['2 regels', 'Totaal 13'], 'vakken': ['[ ] Test geslaagd'], 'handtekening': ['Handtekening'], 'voet': 'WOPA - Biesenakkers 15 - 3770 Riemst\nGemaakt met WISE'}}
         stuur(c, bon_los(testbon, w, logo))
         print('Testbon verstuurd naar', c['printer'])
     else:
