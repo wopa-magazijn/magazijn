@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261217d"></script>
+<script src="auth.js?v=20261217e"></script>
 </head>
 <body>
 <main>
@@ -322,6 +322,7 @@ async function laadInst() {
   try {
     const i = await WISE.rpc('swift_instellingen');
     $('inst').innerHTML = '<div id="tavond"></div><label class="tg"><span>🧾 Bonnetjes afdrukken bij een bestelling</span><input type="checkbox" id="i-bon"' + (i.bonnen_aan ? ' checked' : '') + '></label>' +
+      '<label class="tg"><span>🌙 Wachtdienst buiten de openingsuren<small style="display:block;font-weight:400;color:var(--mute)">Uit: een bestelling na sluitingstijd komt pas bij de opening binnen, ook als iemand later meldingsuren heeft. Niemand is dan "van wacht".</small></span><input type="checkbox" id="i-wacht"' + (i.wachtdienst ? ' checked' : '') + '></label>' +
       '<label class="tg"><span>🖨️ Bonprinter is aangesloten (pas aanzetten als de printer er staat)</span><input type="checkbox" id="i-prn"' + (i.printer_actief ? ' checked' : '') + '></label>' +
       (i.printer_actief ? '<p class="sub" style="margin:4px 0 6px">' + (i.printer_probleem ? '⚠️ <b>' + esc(i.printer_probleem) + '</b>' : '✅ Geen problemen') + (i.printer_gezien ? ' · laatst gezien ' + esc(new Date(i.printer_gezien).toLocaleString('nl-BE')) : '') + '</p>' : '') +
       '<div class="slnieuw" style="grid-template-columns:1fr"><button type="button" class="knop2" id="i-ps">🖨️ Printstation koppelen (toestel waar de bonprinter aan hangt)</button></div>' +
@@ -384,6 +385,8 @@ $('inst').addEventListener('change', async e => {
     try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'uitboek_klant', p_waarde: v }); toast('Klant in Exact: ' + v + '.'); laadInst(); } catch (er) { toast('Lukte niet: ' + er.message); laadInst(); } }
   if (e.target.id === 'i-bel') { const aan = e.target.checked;
     try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'beloningen', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'Beloningen staan aan.' : 'Beloningen staan uit: geen badges en geen WISE-ster meer op de tv.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
+  if (e.target.id === 'i-wacht') { const aan = e.target.checked; if (!confirm(aan ? 'Wachtdienst AAN? Wie meldingsuren heeft na sluitingstijd, krijgt bestellingen dan meteen binnen.' : 'Wachtdienst UIT? Bestellingen na sluitingstijd komen dan pas bij de opening binnen.')) { e.target.checked = !aan; return; }
+    try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'wachtdienst', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'Wachtdienst staat aan.' : 'Wachtdienst staat uit.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
   if (e.target.id === 'i-bon') { const aan = e.target.checked; if (!confirm(aan ? 'Bonnetjes weer afdrukken bij elke bestelling?' : 'Bonnetjes UITzetten? Bestellingen blijven gewoon in WISE zichtbaar.')) { e.target.checked = !aan; return; }
     try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'bonnen_aan', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? 'Bonnetjes aan.' : 'Bonnetjes uit.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } }
   if (e.target.id === 'i-prn') { const aan = e.target.checked; if (!confirm(aan ? 'Bonprinter aangesloten? Vanaf nu krijgt het team een melding als de printer niet bereikbaar is of een fout geeft.' : 'Bonprinter als NIET aangesloten zetten? Er komen dan geen printermeldingen meer.')) { e.target.checked = !aan; return; }
@@ -1426,7 +1429,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261217d"></script>
+<script src="nav.js?v=20261217e"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
