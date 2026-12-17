@@ -100,6 +100,8 @@ def tekst(t):
     for a, b in (('·', '-'), ('•', '-'), ('–', '-'), ('—', '-'), ('‘', "'"), ('’', "'"), ('“', '"'), ('”', '"'), ('☐', '[ ]'), ('✓', 'v'), ('✅', 'v'), ('↔', '<>')):
         t = t.replace(a, b)
     cp = 'ascii' if CP == 'ascii' else CP
+    if CP != 'cp858':
+        t = t.replace('€', 'EUR')   # 17/12: PC850/PC437 hebben geen €-teken
     try:
         return t.encode(cp)
     except UnicodeEncodeError:
