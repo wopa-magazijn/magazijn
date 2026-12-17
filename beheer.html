@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261212b"></script>
+<script src="auth.js?v=20261217a"></script>
 </head>
 <body>
 <main>
@@ -360,7 +360,9 @@ async function laadInst() {
 }
 $('inst').addEventListener('click', async e => {
   if (e.target.id !== 'i-ps') return;
-  if (!confirm('Een nieuwe printstation-sleutel maken?\n\nOpen de link daarna op het toestel waar de bonprinter aan hangt. Een eerder gekoppeld toestel drukt dan niets meer af.')) return;
+  // 17/12: wie dit per ongeluk drukt, koppelt het werkende kastje los (dat kan alleen via SSH opnieuw). Dus extra duidelijk + 2x bevestigen.
+  if (!confirm('⚠️ Alleen nodig voor een NIEUW toestel of als de sleutel gelekt is.\n\nVoor de printer instellen, een testbon of de tekenset heb je dit NIET nodig: dat doe je bij 🖨️ Bonprinter.\n\nToch een nieuwe sleutel maken?')) return;
+  if (!confirm('Zeker? Het kastje dat nu bonnetjes afdrukt, stopt meteen. Het werkt pas weer als je het installatiescript op het kastje opnieuw draait (via SSH) met de nieuwe link.')) return;
   try { const r = await WISE.rpc('swift_ps_sleutel_maak'); if (!r.ok) throw new Error(r.reden);
     const url = location.href.replace(/[^/]*$/, '') + 'printstation.html#k=' + r.sleutel;
     try { await navigator.clipboard.writeText(url); } catch (er) {}
@@ -1424,7 +1426,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261212b"></script>
+<script src="nav.js?v=20261217a"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
