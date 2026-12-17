@@ -102,7 +102,7 @@ h2 small{font-size:14px;color:var(--mute);font-weight:600}
 .spchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.spchips button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:auto}.spchips button.aan{background:#2a347c;color:#fff;border-color:#2a347c}
 #pickscan[hidden],#lopend[hidden]{display:none!important}#lopend{border:1px solid var(--line,#e3e6ea);border-radius:14px;padding:8px 12px;margin:0 0 10px;background:var(--card,#f6f7f9)}#lopend .lr{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#e3e6ea);cursor:pointer}#lopend .lr:last-child{border-bottom:0}#lopend .lr b{font-size:15px}#lopend .lr span{font-size:13px;color:var(--mute,#5b6472)}#lopend h3{margin:2px 0 2px;font-size:14px}
 </style>
-<script src="auth.js?v=20261217p"></script>
+<script src="auth.js?v=20261217q"></script>
 </head>
 <body>
 <main>
@@ -270,10 +270,14 @@ function toon() {
     ? '<p class="sub" style="margin:10px 0 4px">🔒 <b>Buiten je techniekerprofiel</b> – enkel met goedkeuring van een beheerder:</p>' + buiten.slice(0, 20).map((r, i) => '<div class="kaart" style="opacity:.75">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">🔒 ' + esc(r.omschrijving) + '</div><div class="code">' + esc(r.code) + '</div></div><button class="plus" data-b="' + i + '" style="background:#eef0f4;color:#14181f">Vragen</button></div>').join('')
     : '<button type="button" class="btn" id="buitenk" style="width:100%;background:var(--card);color:var(--ink);border:1px dashed var(--line);margin-top:6px">🔒 ' + buiten.length + ' buiten je techniekerprofiel tonen</button>');
   if (!laatste.length) { $('st').textContent = buiten.length ? 'Niets in jouw techniekerprofiel voor "' + vraag + '".' : 'Niets gevonden voor "' + vraag + '". Probeer een ander woord, het merk of de code – of zet het er toch op, dan zoekt het magazijn het op.'; $('res').innerHTML = slot + toch; return; }
-  const n = toonAlles ? laatste.length : Math.min(10, laatste.length);
-  $('st').textContent = laatste.length + ' gevonden voor "' + vraag + '"' + (laatste.length > 10 ? ' – tip: zeg er het merk of vermogen bij' : '');
+  // 17/12: woorden die het magazijn/de beheerder geleerd heeft (Werklijst → koppelen, score ≥ 1000) staan bovenaan;
+  // zijn er zo, dan eerst ALLEEN die tonen (bv. "meter" → enkel de energiemeters), de rest achter een knop
+  let k = 0; while (k < laatste.length && Number(laatste[k].score) >= 1000) k++;
+  const geleerd = !toonAlles && k > 0 && k < laatste.length;
+  const n = toonAlles ? laatste.length : geleerd ? k : Math.min(10, laatste.length);
+  $('st').textContent = geleerd ? k + ' artikel' + (k === 1 ? '' : 's') + ' voor "' + vraag + '"' : laatste.length + ' gevonden voor "' + vraag + '"' + (laatste.length > 10 ? ' – tip: zeg er het merk of vermogen bij' : '');
   $('res').innerHTML = laatste.slice(0, n).map((r, i) => '<div class="kaart">' + (r.foto ? '<img src="' + esc(r.foto) + '" alt="" loading="lazy">' : '<div class="geen"></div>') + '<div><div class="naam">' + esc(r.omschrijving) + '</div><div class="code">' + (r.exact_id ? '<button type="button" class="sterk" data-ster="' + esc(r.exact_id) + '" aria-label="Favoriet">' + (STER.has(r.exact_id) ? '★' : '☆') + '</button>' : '') + esc(r.code) + (r.voorraad != null ? ' · voorraad ' + esc(r.voorraad) : '') + '</div>' + (r.vz && window.wiseVz ? '<div>' + wiseVz(r.vz, r.verwacht) + '</div>' : '') + '</div><button class="plus" data-i="' + i + '">+ Toevoegen</button></div>').join('') +
-    (n < laatste.length ? '<button class="btn" id="meer" style="width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line)">Toon alle ' + laatste.length + '</button>' : '') + slot + toch;
+    (n < laatste.length ? '<button class="btn" id="meer" style="width:100%;background:var(--card);color:var(--ink);border:1px solid var(--line)">' + (geleerd ? 'Niet wat je zoekt? Toon ook de ' + (laatste.length - k) + ' andere resultaten' : 'Toon alle ' + laatste.length) + '</button>' : '') + slot + toch;
 }
 let zoekNr = 0;
 // ---- 4/12: offline – artikellijst op de gsm (alleen wat jij mag bestellen; max. 12 uur oud, ververst vanzelf met verbinding) ----
@@ -950,6 +954,6 @@ setInterval(() => { if (document.visibilityState === 'visible' && WISE.ik()) { l
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && WISE.ik()) { laadMijn(); laadInfo(); } });
 }
 </script>
-<script src="nav.js?v=20261217p"></script>
+<script src="nav.js?v=20261217q"></script>
 </body>
 </html>
