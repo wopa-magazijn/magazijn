@@ -125,8 +125,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261217l"></script>
-<script src="bon.js?v=20261217l"></script>
+<script src="auth.js?v=20261217m"></script>
+<script src="bon.js?v=20261217m"></script>
 </head>
 <body>
 <main>
@@ -785,8 +785,11 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   balk.addEventListener('dragleave', e => { const z = e.target.closest('[data-z]'); if (z) z.classList.remove('over'); });
   balk.addEventListener('drop', e => {
     e.preventDefault(); const z = e.target.closest('[data-z]'), k = kaart; if (!z || !k) return;
+    actie(k, z.dataset.z);
+  });
+  function actie(k, zone) {
     const nr = '#' + k.dataset.nr, melding = t => (window.toast ? window.toast(t) : alert(t));
-    if (z.dataset.z === 'pak') {
+    if (zone === 'pak') {
       const b = knop(k, '[data-act=pak]');
       if (b) { b.click(); return; }
       melding(knop(k, '[data-act=klaar]') || knop(k, '.b-klaar') ? nr + ' staat al in picking op jouw naam.' : nr + ' kan niet naar In picking (eigen bestelling of al klaar).');
@@ -798,9 +801,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     const uit = knop(k, '.b-klaar');
     k.open = true; k.scrollIntoView({ block: 'start', behavior: 'smooth' });
     melding(uit ? nr + ': ' + uit.textContent.trim() + '.' : nr + ' kan (nog) niet naar Klaar.');
-  });
+  }
+  // 17/12: vanaf het bord op de startpagina gesleept naar Klaar -> hier verder (aanvragen.html#klaar=NR), met dezelfde controles en het ophaalvak
+  const m = /^#(klaar|pak)=(\d+)$/.exec(location.hash);
+  if (m) { let n = 0; const t = setInterval(() => { const k = document.querySelector('#lijst details.a[data-nr="' + m[2] + '"]'); if (k || ++n > 40) { clearInterval(t); try { history.replaceState(null, '', location.pathname + location.search); } catch (x) {} if (k) actie(k, m[1]); } }, 250); }
 })();
 </script>
-<script src="nav.js?v=20261217l"></script>
+<script src="nav.js?v=20261217m"></script>
 </body>
 </html>
