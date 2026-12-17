@@ -54,7 +54,7 @@ select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;backgrou
 .leeg{color:var(--mute);font-size:15px}
 a{color:inherit}
 .nieuwrij{display:flex;flex-wrap:wrap;gap:8px;width:100%}.nieuwrij .btn{flex:1 1 260px}.of{width:100%;font-size:13px;color:var(--mute)}</style>
-<script src="auth.js?v=20261217i"></script>
+<script src="auth.js?v=20261217j"></script>
 </head>
 <body>
 <main>
@@ -377,7 +377,7 @@ async function laad() {
 }
 laad();
 </script>
-<script src="nav.js?v=20261217i"></script>
+<script src="nav.js?v=20261217j"></script>
 <script>
 // 6/12: zoekwoorden leren (0 n8n)
 (function () {
@@ -404,20 +404,35 @@ laad();
   }
   async function zoekIn(box, q) {
     const vs = box.querySelector('.vs'); vs.innerHTML = '<p class="leeg">Zoeken…</p>';
-    try { const d = await WISE.rpc('swift_zoek', { p_q: q }); const r = ((d && d.resultaten) || []).slice(0, 8);
-      vs.innerHTML = r.length ? r.map(a => '<button type="button" data-kies="' + esc(a.exact_id) + '">' + esc(a.omschrijving) + '<small>' + esc(a.code) + '</small></button>').join('') : '<p class="leeg">Niets gevonden. Probeer een ander woord (merk, type, code).</p>';
+    // 17/12: meerdere artikels kunnen aanduiden (bv. "stringkabel" = alle solarkabels) en alle resultaten tonen, niet alleen 8
+    try { const d = await WISE.rpc('swift_zoek', { p_q: q }); const r = ((d && d.resultaten) || []);
+      const gekozen = box._gekozen || (box._gekozen = new Map());
+      const knop = a => '<button type="button" data-tik="' + esc(a.exact_id) + '" data-code="' + esc(a.code) + '" aria-pressed="' + gekozen.has(a.exact_id) + '">' + (gekozen.has(a.exact_id) ? '☑️ ' : '⬜ ') + esc(a.omschrijving) + '<small>' + esc(a.code) + '</small></button>';
+      vs.innerHTML = r.length ? '<p class="sub" style="margin:4px 0">' + r.length + ' gevonden. Tik alles aan wat bij dit woord hoort (meerdere mag), en zoek gerust op een ander woord om er nog bij te zetten.</p>' + r.slice(0, 20).map(knop).join('') + (r.length > 20 ? '<button type="button" data-meer="1" class="sub">Toon alle ' + r.length + '</button>' : '') : '<p class="leeg">Niets gevonden. Probeer een ander woord (merk, type, code).</p>';
+      vs._r = r; vs._knop = knop;
     } catch (e) { vs.innerHTML = '<p class="leeg">Zoeken lukte niet.</p>'; }
   }
   document.addEventListener('click', async e => {
     const kaart = e.target.closest('#gemist .gm'); if (!kaart) return; const x = items[+kaart.dataset.i]; if (!x) return;
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.meer) { const vs = b.closest('.vs'); b.remove(); vs.insertAdjacentHTML('beforeend', vs._r.slice(20).map(vs._knop).join('')); return; }
+    if (b.dataset.tik) { const ex = kaart.querySelector('.extra'); const g = ex._gekozen || (ex._gekozen = new Map());
+      if (g.has(b.dataset.tik)) g.delete(b.dataset.tik); else g.set(b.dataset.tik, b.dataset.code);
+      const aan = g.has(b.dataset.tik); b.setAttribute('aria-pressed', aan); b.firstChild.textContent = (aan ? '☑️ ' : '⬜ ') + b.firstChild.textContent.replace(/^(☑️|⬜) /, '');
+      const k = ex.querySelector('.bewaar'); k.disabled = !g.size; k.textContent = g.size ? '✓ Koppel ' + g.size + ' artikel' + (g.size > 1 ? 's' : '') + ' aan "' + x.q + '"' : 'Duid hierboven één of meer artikels aan';
+      k.title = [...g.values()].join(', '); return; }
+    if (b.classList.contains('bewaar')) { const ex = kaart.querySelector('.extra'); const ids = [...(ex._gekozen || new Map()).keys()]; if (!ids.length) return; b.disabled = true;
+      try { for (const id of ids) { const d = await WISE.rpc('swift_zoek_gemist_actie', { p_q: x.q, p_exact_id: id }); if (!d || !d.ok) throw new Error((d && d.reden) || 'lukte niet'); }
+        items.splice(+kaart.dataset.i, 1); teken();
+        if (window.toast) window.toast('✅ "' + x.q + '" geleerd: zoeken vindt nu ' + ids.length + ' artikel' + (ids.length > 1 ? 's' : '') + '.');
+      } catch (er) { b.disabled = false; alert('Lukte niet: ' + er.message); } return; }
     if (b.dataset.a === 'koppel') {
-      const ex = kaart.querySelector('.extra');
-      ex.innerHTML = '<form class="zk"><input value="' + esc(x.q) + '" aria-label="Zoek het juiste artikel"><button type="submit" class="h" style="min-height:44px;border:0;border-radius:10px;background:#2a347c;color:#fff;font:inherit;font-weight:700;padding:0 12px">🔎</button></form><div class="vs"></div>';
+      const ex = kaart.querySelector('.extra'); ex._gekozen = new Map();
+      ex.innerHTML = '<form class="zk"><input value="' + esc(x.q) + '" aria-label="Zoek het juiste artikel"><button type="submit" class="h" style="min-height:44px;border:0;border-radius:10px;background:#2a347c;color:#fff;font:inherit;font-weight:700;padding:0 12px">🔎</button></form><div class="vs"></div><button type="button" class="bewaar h" disabled style="width:100%;margin-top:8px;min-height:48px;border:0;border-radius:12px;background:#3f7d1c;color:#fff;font:inherit;font-weight:800">Duid hierboven één of meer artikels aan</button>';
       ex.querySelector('form').onsubmit = ev => { ev.preventDefault(); zoekIn(ex, ex.querySelector('input').value.trim()); };
       ex.querySelector('input').focus(); zoekIn(ex, x.q); return;
     }
-    if (b.dataset.a === 'weg' || b.dataset.kies) {
+    if (b.dataset.a === 'weg') {
       b.disabled = true;
       try { const d = await WISE.rpc('swift_zoek_gemist_actie', { p_q: x.q, p_exact_id: b.dataset.kies || null });
         if (!d || !d.ok) throw new Error((d && d.reden) || 'lukte niet');
