@@ -125,8 +125,8 @@ details.a>summary::-webkit-details-marker{display:none}
   .balk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 }
 </style>
-<script src="auth.js?v=20261217k"></script>
-<script src="bon.js?v=20261217k"></script>
+<script src="auth.js?v=20261217l"></script>
+<script src="bon.js?v=20261217l"></script>
 </head>
 <body>
 <main>
@@ -752,6 +752,55 @@ setInterval(() => { if (document.visibilityState === 'visible' && ik && ik.mag_u
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ik && ik.mag_uitgeven) kijk(); });
 }
 </script>
-<script src="nav.js?v=20261217k"></script>
+<script>
+// 17/12: op een pc bestellingen slepen naar 👷 In picking of ✅ Klaar. Slepen = dezelfde knop indrukken (▶ Start picking / ✅ Klaar voor afhaling),
+// dus alle controles blijven: Klaar lukt alleen als elke regel aangeduid is, en het ophaalvak wordt gevraagd. Op gsm/tablet verandert niets.
+(function () {
+  const pc = () => matchMedia('(pointer:fine) and (min-width:1100px)').matches;
+  const st = document.createElement('style');
+  st.textContent = '#sleepbalk{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:5000;display:none;gap:14px}#sleepbalk.aan{display:flex}' +
+    '#sleepbalk div{min-width:280px;min-height:96px;border:4px dashed #2a347c;border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;line-height:1.2;color:#2a347c;box-shadow:0 14px 40px rgba(20,24,40,.25);padding:0 20px}' +
+    '#sleepbalk div[data-z=klaar]{border-color:#079455;color:#079455}#sleepbalk div.niet{opacity:.35}#sleepbalk div.over{background:#eef1ff;transform:scale(1.05)}#sleepbalk div[data-z=klaar].over{background:#e8f7ee}' +
+    'html.pc-sleep #lijst details.a>summary{cursor:grab}details.a.sleept{opacity:.45}';
+  document.head.appendChild(st);
+  const balk = document.createElement('div'); balk.id = 'sleepbalk';
+  balk.innerHTML = '<div data-z="pak">👷 In picking</div><div data-z="klaar">✅ Klaar voor afhaling</div>';
+  document.body.appendChild(balk);
+  let kaart = null;
+  function zet() { const aan = pc(); document.documentElement.classList.toggle('pc-sleep', aan); document.querySelectorAll('#lijst details.a>summary').forEach(s => { if (aan) s.setAttribute('draggable', 'true'); else s.removeAttribute('draggable'); }); }
+  const lijst = document.getElementById('lijst');
+  if (lijst) new MutationObserver(zet).observe(lijst, { childList: true });
+  addEventListener('resize', zet); zet();
+  const knop = (k, sel) => k.querySelector(':scope>.in ' + sel) || k.querySelector(sel);
+  document.addEventListener('dragstart', e => {
+    const s = e.target.closest && e.target.closest('#lijst details.a>summary'); if (!s || !pc()) return;
+    kaart = s.parentElement; kaart.classList.add('sleept');
+    try { e.dataTransfer.setData('text/plain', '#' + kaart.dataset.nr); e.dataTransfer.effectAllowed = 'move'; } catch (x) {}
+    balk.querySelector('[data-z=pak]').classList.toggle('niet', !knop(kaart, '[data-act=pak]'));
+    balk.querySelector('[data-z=klaar]').classList.toggle('niet', !knop(kaart, '[data-act=klaar]'));
+    balk.classList.add('aan');
+  });
+  document.addEventListener('dragend', () => { if (kaart) kaart.classList.remove('sleept'); balk.classList.remove('aan'); balk.querySelectorAll('div').forEach(d => d.classList.remove('over')); setTimeout(() => { kaart = null; }, 0); });
+  balk.addEventListener('dragover', e => { const z = e.target.closest('[data-z]'); if (!z || !kaart) return; e.preventDefault(); balk.querySelectorAll('div').forEach(d => d.classList.toggle('over', d === z)); });
+  balk.addEventListener('dragleave', e => { const z = e.target.closest('[data-z]'); if (z) z.classList.remove('over'); });
+  balk.addEventListener('drop', e => {
+    e.preventDefault(); const z = e.target.closest('[data-z]'), k = kaart; if (!z || !k) return;
+    const nr = '#' + k.dataset.nr, melding = t => (window.toast ? window.toast(t) : alert(t));
+    if (z.dataset.z === 'pak') {
+      const b = knop(k, '[data-act=pak]');
+      if (b) { b.click(); return; }
+      melding(knop(k, '[data-act=klaar]') || knop(k, '.b-klaar') ? nr + ' staat al in picking op jouw naam.' : nr + ' kan niet naar In picking (eigen bestelling of al klaar).');
+      return;
+    }
+    const b = knop(k, '[data-act=klaar]');
+    if (b) { b.click(); return; }
+    if (knop(k, '[data-act=pak]')) { melding('Start eerst de picking van ' + nr + ' (sleep naar 👷 In picking) en duid de artikels aan.'); return; }
+    const uit = knop(k, '.b-klaar');
+    k.open = true; k.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    melding(uit ? nr + ': ' + uit.textContent.trim() + '.' : nr + ' kan (nog) niet naar Klaar.');
+  });
+})();
+</script>
+<script src="nav.js?v=20261217l"></script>
 </body>
 </html>
