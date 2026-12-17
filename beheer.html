@@ -99,7 +99,7 @@ h2.vak{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.0
 .grote{font:inherit;font-size:16px;font-weight:800;border:0;border-radius:12px;background:#b3261e;color:#fff;min-height:50px;cursor:pointer;width:100%}
 @media print{body>*:not(.ov){display:none!important}.ov{position:static;background:none;padding:0}.ov .vk{max-height:none;box-shadow:none}.ov .kn{display:none}}
 </style>
-<script src="auth.js?v=20261217f"></script>
+<script src="auth.js?v=20261217g"></script>
 </head>
 <body>
 <main>
@@ -293,11 +293,15 @@ async function tekenTavond(p) {
   const el = $('tavond'); if (!el) return;
   try { const r = await WISE.rpc('swift_magazijn_testopen', p === undefined ? {} : { p_aan: p }); if (!r || !r.ok) { el.innerHTML = ''; return; }
     const tm = !!r.testmodus;
+    let nr = true; try { const ii = await WISE.rpc('swift_instellingen'); nr = ii.nachtreset !== false; } catch (e) {}
     el.innerHTML = '<div style="border:2px dashed ' + (r.aan ? '#e8590c' : '#d0d5dd') + ';border-radius:12px;padding:10px 12px;margin:0 0 10px">' +
       '<label class="tg" style="margin:0"><span>🧪 <b>Testmodus</b>' + (tm ? ' – <b style="color:#e8590c">staat aan' + (r.sinds ? ' sinds ' + esc(r.sinds) : '') + '</b>' : '') + '</span><input type="checkbox" id="i-tavond"' + (tm ? ' checked' : '') + '></label>' +
       '<p class="sub" style="margin:4px 0 0">Blijft aan tot je hem uitzet. Zolang hij aan staat: het magazijn is altijd open, bestellingen komen meteen binnen en meldingen gaan naar <b>iedereen die mag picken</b> (en de beheerders): iedereen mag meedoen. ' +
       '<b>Elke nacht om 00:00</b> worden alle bestellingen gewist (eerst bewaard in het archief) en begint de nummering terug bij 1. Ook alle uitgiftebonnen gaan mee; het logboek blijft. Na de livegang kan de testmodus niet meer aan.' +
       (r.laatste_reset ? ' Laatste nachtwis: ' + esc(r.laatste_reset) + '.' : '') + '</p>' +
+      // 17/12: Frederik bepaalt zelf wanneer de nachtelijke reset stopt, en kan ook meteen leegmaken
+      (tm ? '<label class="tg" style="margin:8px 0 0"><span>🌙 Elke nacht om 00:00 leegmaken<small style="display:block;font-weight:400;color:var(--mute)">Uit = de testbestellingen en -bonnen blijven staan tot je ze zelf leegmaakt of de schone start drukt.</small></span><input type="checkbox" id="i-nreset"' + (nr ? ' checked' : '') + '></label>' +
+        '<div class="slnieuw" style="grid-template-columns:1fr;margin-top:6px"><button type="button" class="knop2" id="i-leeg">🧹 Testgegevens nu leegmaken (bestellingen, bonnen, inkoop – teller terug op 1)</button></div>' : '') +
       ((r.test || []).length ? '<div class="kop2" style="margin-top:10px">🧪 Testaccounts op deze pc (elk in een eigen tabblad)</div><div class="slnieuw" style="grid-template-columns:1fr">' +
         r.test.map(t => '<button type="button" class="knop2" data-tabw="' + esc(t.id) + '" data-tabn="' + esc(t.naam) + '">' + (t.naam.includes('Uitgever') ? '📦 ' : '🔧 ') + esc(t.naam) + ': ' + (t.login ? 'nieuw wachtwoord kiezen' : 'eerste keer, wachtwoord kiezen') + '</button>').join('') +
         '<button type="button" class="knop2" data-tableeg="1">🗂️ Leeg testtabblad (aanmelden met gebruikersnaam en wachtwoord)</button></div>' +
@@ -317,6 +321,12 @@ document.addEventListener('click', async e => {
     tekenTavond();
   } catch (er) { if (w) w.close(); toast('Lukte niet: ' + er.message); }
 });
+document.addEventListener('change', async e => { if (!e.target || e.target.id !== 'i-nreset') return; const aan = e.target.checked;
+  if (!confirm(aan ? 'Elke nacht om 00:00 weer alles leegmaken?' : 'Nachtelijk leegmaken UIT? De testgegevens blijven dan staan tot je zelf leegmaakt of de schone start drukt.')) { e.target.checked = !aan; return; }
+  try { await WISE.rpc('swift_instelling_zet', { p_sleutel: 'nachtreset', p_waarde: aan ? 'ja' : 'nee' }); toast(aan ? '🌙 Elke nacht wordt weer leeggemaakt.' : '🌙 Nachtelijk leegmaken staat uit.'); } catch (er) { e.target.checked = !aan; toast('Lukte niet: ' + er.message); } });
+document.addEventListener('click', async e => { if (!e.target || e.target.id !== 'i-leeg') return;
+  if (!confirm('Nu alle testbestellingen, uitgiftebonnen, inkoopbonnen en ontvangsten wissen en de teller terug op 1 zetten?\n\nAlles gaat eerst naar het archief. Artikels, foto\'s, mensen en instellingen blijven.')) return;
+  try { const r = await WISE.rpc('swift_test_leegmaken'); if (!r.ok) throw new Error(r.reden === 'testmodus_uit' ? 'de testmodus staat uit' : r.reden); toast('🧹 ' + r.resultaat); tekenTavond(); } catch (er) { toast('Lukte niet: ' + er.message); } });
 document.addEventListener('change', e => { if (e.target && e.target.id === 'i-tavond') { const aan = e.target.checked; tekenTavond(aan).then(() => toast(aan ? '🧪 Testmodus aan: magazijn open, elke nacht om 00:00 worden de bestellingen gewist.' : 'Testmodus uit: gewone uren, niets wordt nog gewist.')); } });
 async function laadInst() {
   try {
@@ -1429,7 +1439,7 @@ $('schoon').addEventListener('click', e => {
 });
 }
 </script>
-<script src="nav.js?v=20261217f"></script>
+<script src="nav.js?v=20261217g"></script>
 <script>
 // 6/12: anonieme metingen (geen namen): duur van een bestelling en een uitgifte, leeggemaakte/verlaten mandjes, klaarzettijd, zoeken zonder resultaat
 (function () {
