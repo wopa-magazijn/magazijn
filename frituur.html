@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="nl" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Frituur Steegen</title>
+<meta name="theme-color" content="#e63b2e">
+<link rel="icon" href="frituur-logo.svg">
+<script src="auth.js?v=20261217k"></script>
+<!--
+  17/12: 🍟 Frituur Steegen – verborgen grapje. Alleen de eigenaar (instelling frituur_eigenaar = Frederik) kan het openen,
+  aanzetten en bonnen sturen (swift_frituur_status / _zet / _bon, SQL frituur_EH.sql). Openen: tik 5x snel op "WISE" bovenaan het menu.
+  De bonnen gaan als losse bon naar de bonprinter (print_opdracht soort 'bon', bon_soort 'frituur', met eigen logo) en raken
+  geen bestelling, voorraad, teller, tv of scherm. Prijs altijd 0,00 EUR.
+-->
+<style>
+:root{--rood:#e63b2e;--geel:#ffd23f;--ink:#1a1a1a;--bg:#fff8e6;--kaart:#fff;--lijn:#f0d9a8}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:18px/1.35 "Arial Rounded MT Bold",Arial,Helvetica,sans-serif;user-select:none}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:100dvh}
+.links{display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--geel);border-bottom:5px solid var(--ink)}
+header img{height:72px}
+header .uit{margin-left:auto;border:0;background:transparent;font-size:14px;color:#6b5a1f;text-decoration:underline;cursor:pointer}
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px 12px}
+nav button{min-height:78px;border:4px solid var(--ink);border-radius:18px;background:var(--kaart);font:inherit;font-size:19px;font-weight:900;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button i{font-style:normal;font-size:30px}
+nav button.aan{background:var(--rood);color:#fff}
+#items{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;padding:4px 12px 16px;align-content:start}
+#items button{min-height:118px;border:3px solid var(--ink);border-radius:20px;background:var(--kaart);font:inherit;font-size:20px;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;position:relative;box-shadow:0 5px 0 var(--ink)}
+#items button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+#items button i{font-style:normal;font-size:40px}
+#items button .n{position:absolute;top:6px;right:8px;background:var(--rood);color:#fff;border-radius:99px;min-width:32px;height:32px;display:grid;place-items:center;font-size:17px}
+aside{background:var(--kaart);border-left:5px solid var(--ink);display:flex;flex-direction:column;overflow:hidden}
+aside h2{margin:0;padding:14px 16px;background:var(--ink);color:var(--geel);font-size:24px}
+#mand{flex:1;overflow:auto;padding:8px 12px}
+.leeg{color:#8a7a4a;text-align:center;padding:30px 10px;font-size:17px}
+.rij{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;padding:6px 0;border-bottom:2px dashed var(--lijn)}
+.rij b{font-size:19px}
+.rij .m,.rij .p{height:44px;border:3px solid var(--ink);border-radius:12px;background:#fff;font:inherit;font-size:24px;font-weight:900;cursor:pointer}
+.rij .p{background:var(--geel)}
+.rij span{font-weight:800}
+.form{padding:10px 12px;border-top:3px solid var(--ink);display:grid;gap:8px}
+.form input{font:inherit;font-size:20px;padding:12px;border:3px solid var(--ink);border-radius:14px;width:100%;user-select:text}
+.pers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pers button{height:50px;border:3px solid var(--ink);border-radius:12px;background:#fff;font:inherit;font-size:20px;font-weight:900;cursor:pointer}
+.pers button.aan{background:var(--rood);color:#fff}
+.lbl{font-size:14px;font-weight:800;color:#6b5a1f}
+#stuur{min-height:84px;border:4px solid var(--ink);border-radius:20px;background:#1f9d4c;color:#fff;font:inherit;font-size:26px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 var(--ink)}
+#stuur:disabled{opacity:.45}
+.tot{display:flex;justify-content:space-between;font-weight:900;font-size:20px}
+#toast{position:fixed;left:50%;top:24px;transform:translateX(-50%);background:var(--ink);color:var(--geel);padding:16px 24px;border-radius:16px;font-size:22px;font-weight:900;display:none;z-index:9;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#dicht{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:20px;z-index:8}
+#dicht img{max-width:420px;width:80%}
+#dicht button{min-height:80px;padding:0 30px;border:4px solid var(--ink);border-radius:20px;background:var(--rood);color:#fff;font:inherit;font-size:24px;font-weight:900;cursor:pointer}
+#dicht a{color:#6b5a1f}
+@media (max-width:900px){#app{grid-template-columns:1fr;height:auto}aside{border-left:0;border-top:5px solid var(--ink)}nav{grid-template-columns:repeat(3,minmax(0,1fr))}#items{overflow:visible}header img{height:56px}}
+</style>
+</head>
+<body>
+<div id="app" hidden>
+  <div class="links">
+    <header><img src="frituur-logo.svg" alt="Frituur Steegen"><button class="uit" id="uitzet" type="button">Frituur sluiten</button></header>
+    <nav id="cats"></nav>
+    <div id="items"></div>
+  </div>
+  <aside>
+    <h2>🧾 Bestelling</h2>
+    <div id="mand"></div>
+    <div class="form">
+      <div class="tot"><span id="stuks">0 stuks</span><span>0,00 €</span></div>
+      <input id="naam" maxlength="30" placeholder="Op naam van…" autocomplete="off">
+      <div class="lbl">Aantal personen</div>
+      <div class="pers" id="pers"></div>
+      <input id="opm" maxlength="120" placeholder="Opmerking (bv. extra zout)" autocomplete="off">
+      <button id="stuur" type="button" disabled>🖨️ Bon sturen</button>
+    </div>
+  </aside>
+</div>
+<div id="dicht"><img src="frituur-logo.svg" alt="Frituur Steegen"><div id="dtekst" style="font-size:22px;font-weight:800">De frituur is gesloten.</div><button id="open" type="button" hidden>🍟 Frituur openen</button><a href="index.html">← terug naar WISE</a></div>
+<div id="toast"></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(t, ms) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', ms || 3000); }
+const MENU = [
+  ['frieten', '🍟', 'Frieten', [['🍟', 'Friet klein'], ['🍟', 'Friet middel'], ['🍟', 'Friet groot'], ['🍟', 'Familiefriet'], ['🧒', 'Kinderfriet'], ['🧂', 'Friet zonder zout']]],
+  ['snacks', '🌭', 'Snacks', [['🌭', 'Frikandel'], ['🌭', 'Frikandel speciaal'], ['🌭', 'Viandel'], ['🧆', 'Boulet'], ['🌭', 'Cervela'], ['🍗', 'Kipcorn'], ['🍗', 'Kipnuggets (6)'], ['🧆', 'Bitterballen (6)'], ['🌯', 'Mexicano'], ['🧀', 'Kaaskroket'], ['🦐', 'Garnaalkroket'], ['🍢', 'Brochette'], ['🍢', 'Saté'], ['🍜', 'Bamischijf'], ['🔥', 'Lucifer']]],
+  ['burgers', '🍔', 'Burgers', [['🍔', 'Bicky Burger'], ['🍔', 'Hamburger'], ['🧀', 'Cheeseburger'], ['🐔', 'Kipburger'], ['🥬', 'Veggieburger'], ['🥩', 'Stoofvlees']]],
+  ['sauzen', '🥫', 'Sauzen', [['🥚', 'Mayonaise'], ['🍅', 'Ketchup'], ['🌶️', 'Curry ketchup'], ['🧡', 'Andalouse'], ['🔥', 'Samurai'], ['💛', 'Joppie'], ['🍔', 'Bicky saus'], ['🥒', 'Tartaar'], ['🍤', 'Cocktail'], ['🥘', 'Stoofvleessaus'], ['🥒', 'Pickles'], ['🌿', 'Bearnaise'], ['🍍', 'Zoet-zuur'], ['🧅', 'Americain']]],
+  ['kids', '🧒', 'Kids', [['🎁', 'Kidsbox met verrassing'], ['🧒', 'Kinderfriet + frikandel'], ['🍭', 'Lolly'], ['🍦', 'IJsje'], ['🖍️', 'Kleurplaat'], ['🧃', 'Capri-Sun']]],
+  ['drank', '🥤', 'Drank', [['🥤', 'Cola'], ['🥤', 'Cola Zero'], ['🍊', 'Fanta'], ['🍋', 'Sprite'], ['🧊', 'Ice Tea'], ['💧', 'Water'], ['🍺', 'Pintje']]]
+];
+let cat = 'frieten', pers = 0;
+const mand = []; // [{naam, aantal}]
+const n = naam => (mand.find(m => m.naam === naam) || {}).aantal || 0;
+function tekenCats() { $('cats').innerHTML = MENU.map(([k, i, t]) => '<button type="button" data-c="' + k + '" class="' + (k === cat ? 'aan' : '') + '"><i>' + i + '</i>' + t + '</button>').join(''); }
+function tekenItems() { const c = MENU.find(m => m[0] === cat); $('items').innerHTML = c[3].map(([i, t]) => '<button type="button" data-i="' + esc(t) + '">' + (n(t) ? '<span class="n">' + n(t) + '</span>' : '') + '<i>' + i + '</i>' + esc(t) + '</button>').join(''); }
+function tekenMand() {
+  $('mand').innerHTML = mand.length ? mand.map((m, k) => '<div class="rij"><button type="button" class="m" data-m="' + k + '">−</button><div><span>' + m.aantal + '×</span> <b>' + esc(m.naam) + '</b></div><button type="button" class="p" data-p="' + k + '">+</button></div>').join('') : '<div class="leeg">Tik op wat je wil 🍟</div>';
+  const st = mand.reduce((s, m) => s + m.aantal, 0); $('stuks').textContent = st + ' stuk' + (st === 1 ? '' : 's'); $('stuur').disabled = !st;
+}
+function tekenPers() { $('pers').innerHTML = [1, 2, 3, 4, 5, 6].map(p => '<button type="button" data-pe="' + p + '" class="' + (p === pers ? 'aan' : '') + '">' + p + '</button>').join(''); }
+function voegToe(naam, d) { let m = mand.find(x => x.naam === naam); if (!m) { if (d < 0) return; m = { naam, aantal: 0 }; mand.push(m); } m.aantal = Math.min(99, m.aantal + d); if (m.aantal <= 0) mand.splice(mand.indexOf(m), 1); tekenMand(); tekenItems(); }
+$('cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; cat = b.dataset.c; tekenCats(); tekenItems(); });
+$('items').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) voegToe(b.dataset.i, 1); });
+$('mand').addEventListener('click', e => { const m = e.target.closest('[data-m]'), p = e.target.closest('[data-p]'); if (m) voegToe(mand[+m.dataset.m].naam, -1); if (p) voegToe(mand[+p.dataset.p].naam, 1); });
+$('pers').addEventListener('click', e => { const b = e.target.closest('[data-pe]'); if (!b) return; pers = +b.dataset.pe === pers ? 0 : +b.dataset.pe; tekenPers(); });
+$('stuur').addEventListener('click', async () => {
+  const b = $('stuur'); b.disabled = true;
+  try {
+    const r = await WISE.rpc('swift_frituur_bon', { p_naam: $('naam').value.trim() || null, p_personen: pers || null, p_regels: mand.map(m => ({ aantal: m.aantal, naam: m.naam })), p_opmerking: $('opm').value.trim() || null });
+    if (!r || !r.ok) { toast('🙈 ' + ((r && r.reden) || 'Lukte niet')); b.disabled = false; return; }
+    toast('🍟 Bon #' + r.nr + ' is weg naar de printer!', 3500);
+    mand.length = 0; pers = 0; $('naam').value = ''; $('opm').value = ''; tekenMand(); tekenItems(); tekenPers();
+  } catch (e) { toast('Lukte niet: ' + e.message); b.disabled = false; }
+});
+function dicht(tekst, kanOpen) { $('app').hidden = true; $('dicht').style.display = 'flex'; $('dtekst').textContent = tekst; $('open').hidden = !kanOpen; }
+async function start() {
+  let s; try { s = await WISE.rpc('swift_frituur_status'); } catch (e) { location.replace('index.html'); return; }
+  if (!s || !s.mag) { location.replace('index.html'); return; }
+  if (!s.aan) { dicht('De frituur is gesloten.', true); return; }
+  $('dicht').style.display = 'none'; $('app').hidden = false; tekenCats(); tekenItems(); tekenMand(); tekenPers();
+}
+$('open').addEventListener('click', async () => { const r = await WISE.rpc('swift_frituur_zet', { p_aan: true }).catch(() => null); if (r && r.ok) { toast('🍟 De frituur is open!'); start(); } else toast('Lukte niet.'); });
+$('uitzet').addEventListener('click', async () => { if (!confirm('Frituur Steegen sluiten? (je kan ze altijd weer openen met 5x tikken op WISE)')) return; await WISE.rpc('swift_frituur_zet', { p_aan: false }).catch(() => null); dicht('De frituur is gesloten. Tot de volgende keer!', true); });
+WISE.klaar().then(start).catch(() => location.replace('index.html'));
+}
+</script>
+</body>
+</html>

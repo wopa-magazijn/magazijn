@@ -2296,3 +2296,17 @@ window.wiseOpberg = function (naNa, items, titel) {
   window.addEventListener('unhandledrejection', e => { const r = e && e.reason; meld(r && (r.message || r) || 'onbekende fout', 'promise'); });
   window.wiseFout = meld;
 })();
+
+// 17/12: 🍟 verborgen: 5x snel tikken op "WISE" bovenaan het menu (pc) of op de grote titel van een pagina (gsm) opent Frituur Steegen (alleen voor de eigenaar; de databank beslist).
+(function () {
+  let tik = 0, t0 = 0;
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('#swnav > b, main h1');
+    if (!b) return;
+    const nu = Date.now(); if (nu - t0 > 2500) tik = 0; t0 = nu; tik++;
+    if (tik < 5) return; tik = 0;
+    const ik = window.WISE && window.WISE.ik && window.WISE.ik();
+    if (!ik || !ik.is_beheerder) return;
+    try { const s = await window.WISE.rpc('swift_frituur_status'); if (s && s.mag) location.href = 'frituur.html'; } catch (er) {}
+  });
+})();

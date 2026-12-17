@@ -158,6 +158,33 @@ def logo_bytes(breedte_dots):
     return r
 
 
+def logo_uit_bon(b64, breedte_dots):
+    """17/12: een eigen logo dat met de bon zelf meekomt (base64-PNG, bv. Frituur Steegen). Lukt het niet: niets."""
+    try:
+        import base64
+        import io
+        from PIL import Image
+        ruw = base64.b64decode(b64)
+        if len(ruw) > 60000:
+            return b''
+        im = Image.open(io.BytesIO(ruw)).convert('L')
+        w = int(breedte_dots * 0.8) // 8 * 8
+        h = min(400, max(1, int(im.height * w / im.width)))
+        im = im.resize((w, h)).point(lambda p: 0 if p < 140 else 255, '1')
+        px = im.load()
+        data = bytearray()
+        for y in range(h):
+            for xb in range(w // 8):
+                b = 0
+                for bit in range(8):
+                    if px[xb * 8 + bit, y] == 0:
+                        b |= 0x80 >> bit
+                data.append(b)
+        return MIDDEN + GS + b'v0\x00' + bytes([(w // 8) & 255, (w // 8) >> 8, h & 255, h >> 8]) + bytes(data) + b'\n' + LINKS
+    except Exception:
+        return b''
+
+
 DAGEN = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']
 
 
@@ -223,6 +250,8 @@ def bon_bestelling(o, w, logo):
 def bon_los(o, w, logo):
     """Losse bon uit WISE (uitgifte, telbon, …) met de opbouw van bon.js (WISEBON.bonJson)."""
     j = o.get('inhoud') or {}
+    if j.get('logo_png'):  # 17/12: bon met een eigen logo (in plaats van het WOPA-logo)
+        logo = logo_uit_bon(j['logo_png'], 576 if w >= 48 else 384)
     b = init() + (logo if logo else b'')
     b += MIDDEN + VET + MIDDEL + tekst(j.get('titel') or 'BON') + b'\n' + KLEIN + GROOT + tekst(j.get('nr') or '') + b'\n' + KLEIN + NIETVET
     b += tekst(j.get('tijd') or '') + b'\n' + LINKS + tekst('=' * w) + b'\n'
